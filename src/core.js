@@ -175,6 +175,10 @@ G.text = function (ctx, s, x, y, opt = {}) {
   ctx.font = `${size}px ${G.FONT}`;
   ctx.textAlign = opt.align || 'left';
   ctx.textBaseline = 'top';
+  if (opt.fit) { // espreme na horizontal para caber
+    const w = ctx.measureText(s).width;
+    if (w > opt.fit) { ctx.translate(Math.round(x), Math.round(y)); ctx.scale(opt.fit / w, 1); x = 0; y = 0; }
+  }
   if (opt.shadow !== false) {
     ctx.fillStyle = opt.shadowColor || '#120e1c';
     ctx.fillText(s, Math.round(x) + 1, Math.round(y) + 1);

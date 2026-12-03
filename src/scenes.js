@@ -202,7 +202,8 @@ G.HubScene = class {
     const keys = Object.keys(G.HEROES), n = keys.length;
     if (G.hit('right')) { this.heroSel = (this.heroSel + 1) % n; G.audio.sfx('select'); }
     if (G.hit('left')) { this.heroSel = (this.heroSel + n - 1) % n; G.audio.sfx('select'); }
-    if (G.hit('down') || G.hit('up')) { this.heroSel = (this.heroSel + 5) % n; G.audio.sfx('select'); }
+    if (G.hit('down')) { this.heroSel = (this.heroSel + 5) % n; G.audio.sfx('select'); }
+    if (G.hit('up')) { this.heroSel = (this.heroSel + n - 5) % n; G.audio.sfx('select'); }
     const k = keys[this.heroSel], H = G.HEROES[k];
     if (!G.heroUnlocked(k)) {
       const r = G.heroReq(k);
@@ -375,8 +376,11 @@ G.HubScene = class {
     const keys = Object.keys(G.HEROES);
     const partner = G.partnerOf();
     const owned = keys.filter(G.heroUnlocked).length;
+    const page = Math.floor(this.heroSel / 10), pages = Math.ceil(keys.length / 10);
     keys.forEach((k, i) => {
-      const x = 12 + (i % 5) * 46, y = 30 + Math.floor(i / 5) * 72;
+      if (Math.floor(i / 10) !== page) return;
+      const j = i % 10;
+      const x = 12 + (j % 5) * 46, y = 30 + Math.floor(j / 5) * 72;
       const on = i === this.heroSel, H = G.HEROES[k], open = G.heroUnlocked(k);
       ctx.fillStyle = on ? '#3a2a50' : '#221a34';
       ctx.fillRect(x, y, 44, 68);
@@ -386,13 +390,14 @@ G.HubScene = class {
         ctx.globalAlpha = 0.3; ctx.drawImage(G.img['portrait_' + k], x + 2, y + 3); ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(8,6,16,0.6)'; ctx.fillRect(x + 2, y + 3, 40, 34);
         G.text(ctx, '?', x + 22, y + 13, { align: 'center', size: 12, color: '#6a5a80' });
-        G.text(ctx, H.name.split(' ')[0], x + 22, y + 42, { align: 'center', color: '#8a7aa0', size: 8 });
+        G.text(ctx, H.name.split(' ')[0], x + 22, y + 42, { align: 'center', color: '#8a7aa0', size: 8, fit: 42 });
         const r = G.heroReq(k);
         G.text(ctx, r.short || '', x + 22, y + 54, { align: 'center', color: r.gold ? '#f2c040' : '#ff8a5a', size: 8 });
         return;
       }
       ctx.drawImage(G.img['portrait_' + k], x + 2, y + 3);
-      G.text(ctx, H.name.split(' ')[0], x + 22, y + 42, { align: 'center', color: H.color, size: 8 });
+      ctx.fillStyle = G.ELEM[H.el].col; ctx.fillRect(x + 36, y + 4, 5, 5); // elemento
+      G.text(ctx, H.name.split(' ')[0], x + 22, y + 42, { align: 'center', color: H.color, size: 8, fit: 42 });
       G.text(ctx, G.state.hero === k ? 'LIDER' : partner === k ? 'DUPLA' : `Nv${G.state.heroes[k].lv}`, x + 22, y + 54, { align: 'center', size: 8, color: G.state.hero === k ? '#ffe14a' : partner === k ? H.color : '#f6f1e7' });
     });
     // painel de detalhes do selecionado
@@ -403,14 +408,16 @@ G.HubScene = class {
     this.heroAnims[this.heroSel].draw(ctx, cx, 92, false);
     ctx.globalAlpha = 1;
     G.text(ctx, H.name, cx, 96, { align: 'center', color: open ? H.color : '#8a7aa0', size: 8 });
-    G.text(ctx, H.title, cx, 106, { align: 'center', color: '#c9c2d6', size: 8, maxW: 120 });
+    G.text(ctx, H.title, cx, 106, { align: 'center', color: '#c9c2d6', size: 8, fit: 120 });
     if (open) {
       const st = G.calcStats(G.state, k), h = G.state.heroes[k];
-      G.text(ctx, `Nv ${h.lv}  HP ${st.hp}  ATK ${st.atk}`, cx, 118, { align: 'center', size: 8 });
+      G.text(ctx, `Nv${h.lv} HP${st.hp} ATK${st.atk}`, cx, 118, { align: 'center', size: 8, fit: 120 });
       G.bar(ctx, dx + 12, 128, 100, 2, h.exp, G.expNext(h.lv), '#8be3d3');
-      G.text(ctx, `Dupla: ${H.super}`, cx, 134, { align: 'center', color: H.color, size: 8, maxW: 120 });
-      G.text(ctx, `${H.techs.up} · ${H.techs.down}`, cx, 146, { align: 'center', color: '#8a7aa0', size: 8, maxW: 120 });
-      G.text(ctx, `${H.techs.air} · ${H.techs.dive}`, cx, 156, { align: 'center', color: '#8a7aa0', size: 8, maxW: 120 });
+      G.text(ctx, `Dupla: ${H.super}`, cx, 134, { align: 'center', color: H.color, size: 8, fit: 120 });
+      G.text(ctx, `${H.techs.up} · ${H.techs.down}`, cx, 146, { align: 'center', color: '#8a7aa0', size: 8, fit: 120 });
+      const mate = k === G.state.hero ? partner : G.state.hero;
+      const syn = mate && mate !== k ? G.synergy(k, mate) : null;
+      G.text(ctx, syn ? `${syn.name}: ${syn.txt}` : `Elemento: ${G.ELEM[H.el].name}`, cx, 156, { align: 'center', color: syn ? '#7affa0' : G.ELEM[H.el].col, size: 8, fit: 120 });
     } else {
       const r = G.heroReq(k);
       G.text(ctx, 'BLOQUEADO', cx, 120, { align: 'center', color: '#ff8a5a', size: 8 });
@@ -418,6 +425,8 @@ G.HubScene = class {
       if (r.gold) G.text(ctx, G.state.gold >= r.gold ? (G.Touch && G.Touch.root ? '⚔ recrutar' : 'Z: recrutar') : 'Lúmens insuficientes', cx, 156, { align: 'center', color: G.state.gold >= r.gold ? '#7affa0' : '#8a7aa0', size: 8 });
     }
     G.text(ctx, `Time: ${owned}/${keys.length}`, dx + 4, 32, { color: '#8a7aa0', size: 8 });
+    G.text(ctx, G.ELEM[H.el].name, dx + 120, 32, { align: 'right', color: G.ELEM[H.el].col, size: 8 });
+    if (pages > 1) G.text(ctx, `Pág ${page + 1}/${pages}`, 12, 166, { color: '#8a7aa0', size: 8 });
     G.text(ctx, G.Touch && G.Touch.root ? '⚔ principal · ⤒ parceiro' : 'Z principal · X parceiro', G.W / 2, 166, { align: 'center', color: '#8a7aa0', size: 8 });
     G.text(ctx, H.desc, G.W / 2, 181, { align: 'center', color: '#ffe98a', maxW: G.W - 30 });
   }
@@ -498,6 +507,9 @@ G.StageScene = class {
     p.gainAura(o.special ? 1.5 : 3);
     if (!o.partner) p.gainPartner(o.special ? 1.2 : 2.2);
     if (p.H.lifesteal && !o.partner) p.hp = Math.min(p.st.hp, p.hp + Math.max(1, Math.round(p.st.hp * p.H.lifesteal)));
+    // elemento: técnicas e o parceiro sempre aplicam; golpes normais às vezes
+    const el = o.partner ? (o.el || (this.partnerActive && this.partnerActive.H.el)) : p.H.el;
+    if (el && e.hp > 0 && (o.special || o.partner || Math.random() < 0.3)) G.applyElem(e, el, p, o.special || o.partner ? 1 : 0.6);
     G.audio.sfx(crit || mult > 1.4 ? 'heavy' : 'hit');
     if (e.hp <= 0) this.kill(e);
     else e.takeHit(o);
@@ -654,6 +666,10 @@ G.StageScene = class {
     if (G.hit('start') && !this.koT && !this.endT) { this.paused = true; this.pauseSel = 0; G.audio.sfx('select'); return; }
     if (this.hitstop > 0) { this.hitstop--; return; }
     this.t++;
+    if (this.t === 110 && this.player.partner) { // sinergia da dupla
+      const syn = G.synergy(this.player.key, this.player.partner);
+      if (syn) this.banner(`SINERGIA ${syn.name.toUpperCase()}: ${syn.txt}`, '#7affa0');
+    }
     if (this.shakeT > 0) this.shakeT--;
     if (this.flash > 0) this.flash--;
     if (this.bannerT > 0) this.bannerT--;

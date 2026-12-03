@@ -25,6 +25,8 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
 |---|---|---|
 | Mover / mirar técnica | Setas ou WASD | Analógico / D-pad |
 | Ataque (combo de 3) | Z ou J | X |
+| ↑ + ataque: lançador (joga para cima) · ↓ + ataque: rasteira | ↑/↓ + Z | ↑/↓ + X |
+| No ar: ↑ + ataque corte alto · ↓ + ataque golpe meteoro | ↑/↓ + Z no ar | ↑/↓ + X no ar |
 | Pulo (duplo) | X ou K | A |
 | Descer da plataforma | ↓ + pulo | ↓ + A |
 | Técnica (↑C, C, no ar ↑C, C) | C ou L | Y |
@@ -38,7 +40,18 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
 
 ## O que tem
 
-- **10 heróis para conquistar e upar**: começa com Ren (katana). Vencer fases libera Mika (leque),
+- **21 heróis com elementos e sinergia de dupla**: 9 elementos (fogo, gelo, raio, vento, terra, água,
+  luz, sombra, veneno). Cada golpe pode queimar, envenenar, paralisar, deixar lento ou curar. A dupla
+  (herói + parceiro) ganha uma **sinergia** pela combinação dos elementos (ex.: Fogo + Vento = Tornado de
+  Brasas, ATK +12%; Gelo + Raio = Supercondutor, Crítico +8%; mesmo elemento = Ressonância). 11 novos:
+  Akira (manoplas de raio), Hotaru (leque de fogo), Nami (lança d'água), Hayate (arco de vento), Kuro
+  (adagas venenosas), Hana (cajado de luz que cura), Daichi (martelo de terra), Tsubaki (foice de fogo),
+  Sakura (katana de vento), Jun (cajado de raio que salta entre inimigos) e Touya (**espada de gelo** 3D).
+- **Golpes direcionais**: ↑ + ataque lança o inimigo para o alto, ↓ + ataque é uma rasteira; no ar,
+  ↑ + ataque corta para cima e ↓ + ataque desce como meteoro e solta uma onda ao tocar o chão.
+  Arqueiros e magos atiram na diagonal.
+- **Cabelo cheio que balança** com a corrida, e boca anime com expressões (sorriso, grito, dentes cerrados).
+- **10 heróis originais para conquistar e upar**: começa com Ren (katana). Vencer fases libera Mika (leque),
   Aiko (arco), Bram (martelo) e Tetsu (lança); conquistas liberam Kaito (adagas: rank A na Fase 1),
   Yuki (cajado de gelo: 250 abates), Goro (manoplas: recrutar por 1500 Lúmens), Rin (foice: rank S)
   e Haru (espada e escudo: somar 25 níveis). Cada um tem nível próprio e o parceiro ganha metade da EXP.
@@ -121,4 +134,6 @@ Para reempacotar os modelos 3D:
 - Modelos 3D de esqueletos e natureza: **KayKit** por Kay Lousberg, www.kaylousberg.com
   (CC0, licenças em `assets/models/`).
 - Monstros: **Ultimate Monsters** por Quaternius, quaternius.com (CC0).
+- Espada de gelo (Touya): modelo **Ice Sword** por veransi7 (`assets/models/w_icesword.glb`,
+  otimizado). Confirmar a licença do autor antes de distribuir.
 - three.js (MIT), licença em `vendor/THREE_LICENSE`.

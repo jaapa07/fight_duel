@@ -413,6 +413,10 @@ def build_all():
         A.ARMS_STD, A.LEGS_STD, A.WEAPON_SCYTHE, (72, 56), (28, 52), head_off=(-1, 0)), FIGHTER_ANIMS)
     sheets['haru'] = build_fighter('haru', Rig(A.PALETTES['haru'], A.HEAD_REN, A.TORSO_REN,
         A.ARMS_STD, A.LEGS_STD, A.WEAPON_SWORD, (64, 56), (24, 52)), FIGHTER_ANIMS)
+    # heróis de elemento (rodada 3)
+    for k, (hd, ts, ar, lg, wp, cell, orig) in A.NEW_HEROES.items():
+        sheets[k] = build_fighter(k, Rig(A.PALETTES[k], getattr(A, 'HEAD_' + hd), getattr(A, 'TORSO_' + ts), getattr(A, 'ARMS_' + ar),
+            getattr(A, 'LEGS_' + lg), getattr(A, 'WEAPON_' + wp), cell, orig, head_off=(-1, 0) if hd == 'MIKA' else (0, 0)), FIGHTER_ANIMS)
     # inimigos
     sheets['brute'] = build_fighter('brute', Rig(A.PALETTES['brute'], A.HEAD_BRUTE, A.TORSO_BRUTE,
         A.ARMS_BIG, A.LEGS_BIG, A.WEAPON_CLAW, (64, 60), (26, 56)), BRUTE_ANIMS)
@@ -446,7 +450,7 @@ def build_all():
     ATLAS['sigilOrder'] = list(A.SIGILS.keys())
     # retratos (cabeças 2x)
     for who, head in (('ren', A.HEAD_REN), ('mika', A.HEAD_MIKA), ('bram', A.HEAD_BRAM), ('aiko', A.HEAD_MIKA), ('tetsu', A.HEAD_REN),
-                      ('kaito', A.HEAD_REN), ('yuki', A.HEAD_MIKA), ('goro', A.HEAD_BRAM), ('rin', A.HEAD_MIKA), ('haru', A.HEAD_REN)):
+                      ('kaito', A.HEAD_REN), ('yuki', A.HEAD_MIKA), ('goro', A.HEAD_BRAM), ('rin', A.HEAD_MIKA), ('haru', A.HEAD_REN)) + tuple((k, getattr(A, 'HEAD_' + v[0])) for k, v in A.NEW_HEROES.items()):
         im = render(head, A.PALETTES[who])
         im = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
         f = Image.new('RGBA', (40, 34), (0, 0, 0, 0))

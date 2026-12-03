@@ -32,13 +32,17 @@ G.Kit = {
   },
   // materiais -> toon (mesmo estilo do resto do jogo) + contorno
   prepare(scene) {
+    const weapon = /^w_/.test(scene.name); // armas importadas: mantêm textura + brilho emissivo
     const meshes = [];
     scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
     for (const o of meshes) {
       const src = o.material;
       if (src.map) src.map.colorSpace = THREE.NoColorSpace;
       const glow = /glow/i.test(src.name);
-      o.material = glow
+      if (weapon) {
+        if (src.emissiveMap) src.emissiveMap.colorSpace = THREE.NoColorSpace;
+        o.material = G.Models.toon(0xffffff, { map: src.map || null, emissive: src.emissiveMap ? 0xffffff : 0x000000, emissiveMap: src.emissiveMap || null, emissiveIntensity: 1.6 });
+      } else o.material = glow
         ? new THREE.MeshBasicMaterial({ color: 0xff3a5a })
         : G.Models.toon(0xffffff, { map: src.map || null, color: src.map ? 0xffffff : src.color });
       o.material.name = glow ? 'glow' : 'kit';

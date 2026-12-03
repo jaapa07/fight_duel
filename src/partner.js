@@ -54,13 +54,40 @@
       for (const e of sc.enemies) e.slowT = Math.max(e.slowT || 0, 3); // o tempo pesa para os inimigos
       if (t <= 14) { this.set('call', t / 14); this.trail = false; return; }
       const k = t - 14;
-      const end = this[this.key] ? this[this.key](k, f, c) : this.ren(k, f, c);
+      const end = this[this.key] ? this[this.key](k, f, c) : this.elem(k, f, c);
       this.x = G.clamp(this.x, 8, sc.S.length - 8);
       if (end) {
         G.VFX.energySmoke(this.x, this.y, c, 10, 11);
         G.VFX.smoke(this.x, this.y, 0x5a5070, 4, 10);
         this.done = true;
       }
+    }
+
+    // super genérico de elemento: salta, cai sobre o grupo e explode no elemento
+    elem(k, f, c) {
+      const sc = this.sc, el = this.H.el, C = G.ELEM[el].col;
+      if (k < 10) { this.set('spup', k / 10); this.trail = true; this.y = this.y0 - k * 6; return; }
+      if (k === 10) {
+        let tgt = null;
+        for (const e of sc.enemies) if (!e.dead && !e.dying && Math.abs(e.x - this.x) < 220 && (!tgt || Math.abs(e.x - this.x) < Math.abs(tgt.x - this.x))) tgt = e;
+        if (tgt) { this.x = tgt.x - f * 8; this.face = f = Math.sign(tgt.x - this.p.x) || f; }
+      }
+      if (k < 18) { this.set('spdown', (k - 10) / 8); this.y = Math.min(this.y0, this.y + 8); return; }
+      if (k === 18) {
+        this.y = this.y0; sc.shake(14); sc.flash = Math.max(sc.flash, 6); G.audio.sfx('stomp');
+        sc.fx.push(new G.Ring(this.x, this.y, C, 110, 4));
+        for (const dx of [-90, -45, 0, 45, 90]) sc.fx.push(new G.Pillar(this.x + dx, C, 26, 14));
+        this.reset(); this.strike(this.x - 110, this.x + 110, this.y - 90, this.y + 4, 2.4, 2.5, -4);
+      }
+      if (k < 44) {
+        this.set('atk3', Math.min(1, (k - 18) / 12)); this.trail = false;
+        if (k === 28 || k === 38) {
+          this.reset();
+          for (const d of [-1, 1]) this.shot({ x: this.x + d * 14, y: this.y - 16, vx: d * 5, w: 30, h: 30, life: 50, pierce: true, huge: k === 38, mult: 1.3 * this.pow, kb: 2.5, launch: -2.5, col: G.elemHex(el) });
+        }
+        return false;
+      }
+      return true;
     }
 
     // Ren: avanço relâmpago atravessando tudo + meia-lua gigante

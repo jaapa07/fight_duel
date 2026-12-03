@@ -64,6 +64,11 @@ G.calcStats = function (state, key) {
     const stat = G.COLORS[c].stat;
     st[stat] = Math.round(st[stat] * (1 + 0.05 * n));
   }
+  // sinergia de dupla (só para o herói em campo)
+  if (state === G.state && key === state.hero && G.partnerOf) {
+    const syn = G.synergy(key, G.partnerOf());
+    if (syn) for (const [k, v] of Object.entries(syn.fx)) st[k] = v < 1 ? Math.round(st[k] * (1 + v)) : (st[k] || 0) + v;
+  }
   return st;
 };
 
@@ -731,6 +736,7 @@ G.Enemy = class {
     this.t++; this.stateT++;
     if (this.flashT > 0) this.flashT--;
     if (this.slowT > 0) this.slowT--;
+    this.tickStatus();
     if (this.contactCd > 0) this.contactCd--;
     if (this.dying) {
       this.dying++;
@@ -744,7 +750,9 @@ G.Enemy = class {
     const dist = Math.abs(dx);
     if (this.state !== 'hurt' && this.state !== 'attack') this.face = Math.sign(dx) || this.face;
 
-    if (this.state === 'hurt') {
+    if (this.stunT > 0 && this.state !== 'hurt') {
+      this.vx *= 0.8; // paralisado / atordoado
+    } else if (this.state === 'hurt') {
       this.vx *= 0.88;
       if (this.stateT > 20 && this.onGround()) this.set('idle', 'idle');
     } else if ((this.D.ai || this.type) === 'imp') this.aiImp(dist, dx);
@@ -770,6 +778,24 @@ G.Enemy = class {
     this.anim.update(dt);
   }
   onGround() { return this.D.fly || this.y >= G.GROUND; }
+  // efeitos de elemento: queimar/veneno/corrosão tiram vida aos poucos; paralisia trava
+  tickStatus() {
+    if (this.dying || this.dead) return;
+    const sc = this.scene;
+    if (this.stunT > 0) { this.stunT--; if (sc.t % 5 === 0) G.VFX.sparks(this.x + G.rand(-6, 6), this.y - this.h - 2, this.stunCol || 0xffe23a, 1, 1.5); }
+    for (const [k, every, col, css] of [['burn', 20, 0xff6a1a, '#ff9a4a'], ['poison', 30, 0x8aff3a, '#aaff6a'], ['rot', 25, 0x9a5aff, '#c89aff']]) {
+      const T = k + 'T';
+      if (!(this[T] > 0)) continue;
+      this[T]--;
+      if (sc.t % 4 === 0) G.VFX.energySmoke(this.x + G.rand(-5, 5), this.y - this.h * 0.6, col, 1, 6);
+      if (this[T] % every === 0) {
+        const n = Math.max(1, Math.round(this[k + 'D'] || 1));
+        this.hp -= n; this.flashT = 2;
+        sc.popup(String(n), this.x + G.rand(-6, 6), this.y - this.h - 4, css, 7);
+        if (this.hp <= 0) { sc.kill(this); return; }
+      }
+    }
+  }
 
   aiImp(dist, dx) {
     if (this.onGround()) {
@@ -886,6 +912,7 @@ G.Boss = class extends G.Enemy {
     this.t++; this.stateT++;
     if (this.flashT > 0) this.flashT--;
     if (this.slowT > 0) this.slowT--;
+    this.tickStatus();
     if (this.dying) {
       this.dying++;
       if (this.dying % 6 === 0) {

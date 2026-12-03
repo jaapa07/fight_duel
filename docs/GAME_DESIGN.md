@@ -76,6 +76,65 @@ Começa só com Ren. Os outros chegam por conquistas diferentes (a tela de resul
 **Upar vários:** cada herói tem nível próprio (até 50). O parceiro escolhido ganha **metade da EXP**
 do herói principal, então dá para treinar dois de cada vez.
 
+### Golpes direcionais
+
+| Comando | Golpe |
+|---|---|
+| ↑ + ataque (chão) | Lançador: pulinho e corte que joga o inimigo para cima (para emendar no ar) |
+| ↓ + ataque (chão) | Rasteira: baixa, larga, derruba |
+| ↑ + ataque (ar) | Corte alto em arco |
+| ↓ + ataque (ar) | Meteoro: desce cravando e solta uma onda ao tocar o chão |
+
+Arqueiros e magos fazem a versão com disparo na diagonal (para cima, rasante e para baixo).
+
+### Elementos e sinergia de dupla
+
+Cada herói tem um elemento. Técnicas e o super do parceiro sempre aplicam o efeito; golpes
+normais aplicam 30% das vezes (mais fraco).
+
+| Elemento | Efeito | Heróis |
+|---|---|---|
+| Fogo | Queima (dano a cada 1/3 s) | Bram, Tetsu, Hotaru, Tsubaki |
+| Gelo | Lentidão | Yuki, Touya |
+| Raio | Paralisa (não em chefes) | Ren, Akira, Jun |
+| Vento | Arremessa para cima | Mika, Hayate, Sakura |
+| Terra | Atordoa | Goro, Daichi |
+| Água | Lentidão e empurra | Nami |
+| Luz | Cura o herói ao bater | Aiko, Haru, Hana |
+| Sombra | Corrói (dano contínuo) | Kaito, Rin |
+| Veneno | Veneno que acumula | Kuro |
+
+Sinergias (herói + parceiro): Fogo+Vento Tornado de Brasas (ATK +12%), Gelo+Raio Supercondutor
+(Crítico +8%), Água+Raio Tempestade (ESP +15%), Fogo+Terra Magma (DEF +15% ATK +5%), Luz+Sombra
+Eclipse (ATK/ESP +10%), Água+Gelo Inverno Profundo (HP +12%), Sombra+Veneno Peste Noturna,
+Terra+Vento Tempestade de Areia, Fogo+Luz Sol Nascente (regenera), Água+Terra Fonte da Vida,
+Gelo+Vento Nevasca, Água+Veneno Pântano, Raio+Vento Trovoada, Fogo+Gelo Choque Térmico (ATK +15%),
+Luz+Terra Templo, Raio+Sombra Relâmpago Negro, Luz+Veneno Antídoto, Fogo+Veneno Fumaça Tóxica.
+Mesmo elemento: Ressonância (ATK/HP +6%). A aba Heróis mostra a sinergia com o líder, e a fase
+anuncia a sinergia no começo.
+
+### Heróis de elemento (11)
+
+| Herói | Arma / elemento | Passiva | Como conquistar |
+|---|---|---|---|
+| Akira Ikazuchi | Manoplas, raio | Golpes rápidos | 400 abates |
+| Hotaru Hi | Leque, fogo | Plana | Rank A na Fase 2 |
+| Nami Umi | Lança, água | Alcance longo | 2500 Lúmens |
+| Hayate Kaze | Arco, vento | Flechas, dash no ar | Somar 40 níveis |
+| Kuro Hebi | Adagas, veneno | Rápido, dash de sombra | 600 abates |
+| Hana Iyashi | Cajado, luz | Orbes que curam | 3000 Lúmens |
+| Daichi Iwao | Martelo, terra | Armadura e onda de choque | Rank A na Fase 3 |
+| Tsubaki Hono | Foice, fogo | Acerta atrás, rouba vida | Somar 60 níveis |
+| Sakura Mai | Katana, vento | Rápida, dash no ar | 900 abates |
+| Jun Kaminari | Cajado, raio | Raio que salta entre inimigos | 4000 Lúmens |
+| Touya Hyou | Espada de gelo (modelo 3D importado) | Gelo | Rank S na Fase 4 |
+
+Eles usam o kit de técnicas do seu elemento (`G.TL.elemKit` em `src/techs.js`): subida giratória,
+técnica no chão própria do elemento (bolas de fogo, espinhos de gelo, raios do céu, lâmina de vento
+que volta, terremoto, onda gigante, pilares de luz que curam, foice de sombra, nuvem tóxica), técnica
+no ar (rajada ou investida) e queda com explosão. O super de dupla deles cai sobre o grupo com
+pilares e ondas do elemento. A aba Heróis tem 3 páginas (↑/↓ pula linha).
+
 ### Golpe em Dupla (super do parceiro)
 
 No hub (aba Heróis): **Z** escolhe o herói principal e **X** escolhe o **parceiro**.

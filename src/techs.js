@@ -63,9 +63,33 @@
     },
   };
 
+  // ------------------------------------------------- efeitos de elemento
+  G.applyElem = (e, el, p, k = 1) => {
+    if (e.dead || e.dying) return;
+    const boss = e.D.boss;
+    const base = Math.max(1, (p ? p.atk : 10) * 0.22 * k);
+    if (el === 'fogo') { e.burnT = Math.max(e.burnT || 0, Math.round(100 * k) + 1); e.burnD = base; }
+    else if (el === 'veneno') { e.poisonT = Math.min(360, (e.poisonT || 0) + Math.round(120 * k)); e.poisonD = Math.min(base * 3, (e.poisonD || 0) * 0.8 + base * 0.6); }
+    else if (el === 'sombra') { e.rotT = Math.max(e.rotT || 0, Math.round(90 * k) + 1); e.rotD = base * 0.9; }
+    else if (el === 'gelo') L.slow(e, Math.round(140 * k));
+    else if (el === 'agua') { L.slow(e, Math.round(80 * k)); if (!boss) e.vx += Math.sign(e.x - (p ? p.x : e.x)) * 1.2 * k; }
+    else if (el === 'raio') { if (!boss) { e.stunT = Math.max(e.stunT || 0, Math.round(34 * k)); e.stunCol = 0xffe23a; } }
+    else if (el === 'terra') { if (!boss) { e.stunT = Math.max(e.stunT || 0, Math.round(22 * k)); e.stunCol = 0xd8b070; } }
+    else if (el === 'vento') { if (!boss && !e.D.mini && e.onGround()) { e.vy = -2.2 * k; e.launched = true; } }
+    else if (el === 'luz' && p) { if (Math.random() < 0.5 * k) p.hp = Math.min(p.st.hp, p.hp + Math.max(1, Math.round(p.st.hp * 0.006))); }
+  };
+  G.elemHex = (el) => parseInt(((G.ELEM[el] || {}).col || '#ffffff').slice(1), 16);
+
   // --------------------------------------------- disparos de cada arma
   L.iceBolt = (p, n) => {
     const f = p.face;
+    if (p.H.el && p.H.el !== 'gelo') { // cajado de outro elemento: orbe da cor dele
+      const big = n === 2, c = G.elemHex(p.H.el);
+      L.shot(p, { big, x: p.x + f * 14, y: p.y - 18, vx: f * (big ? 4.6 : 5.6), w: big ? 18 : 12, h: big ? 16 : 10, life: big ? 46 : 36,
+        pierce: big, mult: p.H.dmg[n], kb: big ? 2 : 0.8, launch: big ? -1.5 : 0, col: c, col2: 0xffffff,
+        onHit: (e) => { if (p.H.healer) L.heal(p, 0.01); if (p.H.el === 'raio') L.chain(p, e, 2); } });
+      return;
+    }
     const big = n === 2;
     L.shot(p, { kind: 'ice', big, x: p.x + f * 14, y: p.y - 18, vx: f * (big ? 4.6 : 5.6), w: big ? 18 : 12, h: big ? 16 : 10, life: big ? 46 : 36,
       pierce: big, mult: p.H.dmg[n], kb: big ? 2 : 0.8, launch: big ? -1.5 : 0, col: 0x6ad8ff, onHit: (e) => L.slow(e, big ? 150 : 90) });
@@ -256,4 +280,113 @@
       land(p) { for (const dx of [-80, -40, 0, 40, 80]) L.pillar(p.x + dx, '#ffe060', 26, 12); L.around(p, 90, 1.2, 2, -3.5, new Set()); L.heal(p, 0.04); },
     },
   };
+
+  // ------------------------------------------- raio que salta entre inimigos
+  L.chain = (p, e0, n) => {
+    let cur = e0; const hit = new Set([e0]);
+    for (let i = 0; i < n; i++) {
+      let best = null;
+      for (const e of p.scene.enemies) if (!e.dead && !e.dying && !hit.has(e) && Math.abs(e.x - cur.x) < 80 && (!best || Math.abs(e.x - cur.x) < Math.abs(best.x - cur.x))) best = e;
+      if (!best) break;
+      hit.add(best);
+      L.pillar(best.x, '#ffe23a', 10, 6);
+      p.scene.damageEnemy(best, p.specMult(0.4), { special: true, kb: 0, x: best.x, y: best.y - best.h / 2 });
+      cur = best;
+    }
+  };
+
+  // ------------------------------------------- kit de técnicas por elemento
+  // (heróis sem técnicas próprias usam o do seu elemento)
+  L.elemKit = (el) => {
+    const C = G.ELEM[el].col, X = G.elemHex(el);
+    const fx = (p, e) => G.applyElem(e, el, p, 1);
+    const march = (n, step, w, mult, launch, after) => ({
+      start(p, d) { d.pose = 'atk3'; d.prog = 0.4; },
+      update(p, t) {
+        p.vx = 0;
+        for (let i = 0; i < n; i++) if (t === 6 + i * 5) {
+          const x = p.x + p.face * (28 + i * step);
+          L.pillar(x, C, 22, w);
+          L.area(p, x - w, x + w, p.y - 60, p.y + 4, mult, 1.5, launch, null, (e) => fx(p, e));
+        }
+        if (t === 6 && after) after(p);
+        return t > 10 + n * 5;
+      },
+    });
+    const throwShot = (o) => ({
+      start(p, d) { d.pose = 'atk3'; d.prog = 0.3; },
+      update(p, t) {
+        p.vx = 0;
+        if (t === 8) for (const vy of (o.multi || [0])) L.shot(p, Object.assign({ x: p.x + p.face * 16, y: p.y - (o.y || 16), vx: p.face * (o.vx || 5), vy,
+          w: o.w || 20, h: o.h || 18, life: o.life || 50, pierce: true, mult: p.specMult(o.mult || 1), kb: o.kb || 2, launch: o.launch === undefined ? -1.5 : o.launch,
+          col: X, col2: 0xffffff, onHit: (e) => fx(p, e) }, o.extra || {}));
+        return t > 20;
+      },
+    });
+    const strikes = { // raios caem sobre os inimigos mais próximos
+      start(p, d) { d.pose = 'spup'; d.prog = 0.6; d.done = new Set(); },
+      update(p, t, d) {
+        p.vx = 0;
+        if (t === 6 || t === 12 || t === 18) {
+          let tgt = null;
+          for (const e of p.scene.enemies) if (!e.dead && !e.dying && !d.done.has(e) && Math.abs(e.x - p.x) < 170 && (!tgt || Math.abs(e.x - p.x) < Math.abs(tgt.x - p.x))) tgt = e;
+          const x = tgt ? tgt.x : p.x + p.face * (30 + t * 3);
+          if (tgt) d.done.add(tgt);
+          L.pillar(x, C, 16, 10); p.scene.shake(4); G.audio.sfx('heavy');
+          L.area(p, x - 16, x + 16, p.y - 90, p.y + 4, 1.0, 0.5, -2.5, null, (e) => fx(p, e));
+        }
+        return t > 24;
+      },
+    };
+    const quake = {
+      start(p, d) { d.pose = 'atk3'; d.prog = 0.5; },
+      update(p, t) {
+        p.vx = 0;
+        if (t === 8) {
+          p.scene.shake(10); G.audio.sfx('stomp');
+          for (let i = 0; i < 6; i++) L.shot(p, { sheet: 'dust', x: p.x + p.face * (20 + i * 22), y: p.y - 8, w: 24, h: 20, life: 6 + i * 4, pierce: true,
+            mult: p.specMult(1.0), kb: 3 * p.face, launch: -3.5, col: X, onHit: (e) => fx(p, e) });
+        }
+        return t > 24;
+      },
+    };
+    const DOWN = {
+      fogo: throwShot({ multi: [-0.6, 0, 0.6], vx: 4.5, extra: { big: true } }),
+      gelo: march(5, 22, 12, 0.8, -2.5),
+      raio: strikes,
+      vento: throwShot({ w: 34, h: 34, life: 80, vx: 5, extra: { sheet: 'slash', boomerang: 40 } }),
+      terra: quake,
+      agua: throwShot({ w: 40, h: 40, vx: 4, life: 60, kb: 3.5, mult: 1.3, extra: { huge: true } }),
+      luz: march(4, 30, 14, 0.9, -3, (p) => L.heal(p, 0.05)),
+      sombra: throwShot({ w: 30, h: 30, life: 80, vx: 5.5, mult: 1.1, extra: { sheet: 'slash', boomerang: 40 } }),
+      veneno: throwShot({ multi: [-0.3, 0, 0.3], vx: 1.4, life: 110, w: 26, h: 24, mult: 0.5, kb: 0.3, launch: 0, extra: { big: true } }),
+    };
+    const volley = L.hover({ len: 26, pose: 'spup', tick(p, t) {
+      if (t % 6 === 2) L.shot(p, { kind: el === 'gelo' ? 'ice' : undefined, x: p.x + p.face * 8, y: p.y - 14, vx: p.face * 3.6, vy: 2.6, w: 14, h: 12, life: 40,
+        mult: p.specMult(0.6), kb: 1, launch: -1, col: X, col2: 0xffffff, onHit: (e) => fx(p, e) });
+    } });
+    const airDash = {
+      start(p, d) { p.vy = -1.5; d.hits = new Set(); d.pose = 'dash'; },
+      update(p, t, d) {
+        p.vx = p.face * 4; p.vy = Math.min(p.vy, 0.3);
+        if (t % 5 === 1) d.hits = new Set();
+        L.around(p, 30, 0.55, 1, -1.5, d.hits, (e) => fx(p, e));
+        if (t % 2 === 0) G.VFX.energySmoke(p.x, p.y - 12, X, 1, 7);
+        return t > 24;
+      },
+    };
+    return {
+      up: L.riseSpin({ vy: el === 'vento' ? -6 : -5, r: el === 'terra' ? 34 : 28, mult: 0.75, every: 6, vx: 0.6, launch: el === 'vento' ? -6 : -4, extra: fx,
+        tick(p, t) { if (t % 3 === 0) G.VFX.energySmoke(p.x, p.y - 12, X, 2, 8); if (t === 1 && el === 'terra') L.pillar(p.x, C, 24, 16); if (t === 1 && el === 'luz') L.heal(p, 0.04); } }),
+      down: DOWN[el],
+      air: (el === 'vento' || el === 'raio' || el === 'sombra') ? airDash : volley,
+      land(p) {
+        p.scene.shake(10); L.ring(p, 70, C);
+        L.around(p, 70, 1.1, 2.5, -3.5, new Set(), (e) => fx(p, e));
+        for (const dx of [-40, 40]) L.pillar(p.x + dx, C, 20, 10);
+        if (el === 'luz') L.heal(p, 0.04);
+      },
+    };
+  };
+  for (const k of Object.keys(G.HEROES)) if (!G.TECH[k]) G.TECH[k] = L.elemKit(G.HEROES[k].el);
 })();

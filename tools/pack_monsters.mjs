@@ -23,7 +23,7 @@ for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.gltf'))) {
 }
 
 // models.js = todos os GLB de assets/models em base64
-let js = '// gerado por tools/pack_models.mjs / pack_monsters.mjs — KayKit (Kay Lousberg) e Quaternius, CC0\nwindow.MODELS = {\n';
+let js = '// gerado por tools/pack_models.mjs / pack_monsters.mjs — KayKit (Kay Lousberg) e Quaternius, CC0; w_icesword: Ice Sword por veransi7\nwindow.MODELS = {\n';
 for (const f of fs.readdirSync(OUT).filter((f) => f.endsWith('.glb')).sort()) js += ` ${f.replace('.glb', '')}: '${fs.readFileSync(path.join(OUT, f)).toString('base64')}',\n`;
 js += '};\n';
 fs.writeFileSync(path.join(OUT, '..', 'models.js'), js);

@@ -95,6 +95,17 @@ PALETTES = {
         'e': '#5ab8ff',
         'p': '#2a3a6a', 'P': '#1a2448',
     },
+    'akira': {**BASE, 'h': '#e8c020', 'H': '#fff08a', 'c': '#2a2a3a', 'C': '#18181f', 'a': '#ffe23a', 'A': '#998722', 'e': '#ffe23a', 'p': '#2a2a38', 'P': '#1d1d27', 's': '#f2c8a4', 'S': '#bc9c7f'},
+    'hotaru': {**BASE, 'h': '#e83a1a', 'H': '#ff9a4a', 'c': '#f2e8d8', 'C': '#c8b8a0', 'a': '#ff6a2a', 'A': '#993f19', 'e': '#ff8a3a', 'p': '#4a1a1a', 'P': '#331212', 's': '#f8d8bc', 'S': '#c1a892'},
+    'nami': {**BASE, 'h': '#1a5ab0', 'H': '#4aa8ff', 'c': '#1a3a6a', 'C': '#0e2448', 'a': '#3a9aff', 'A': '#225c99', 'e': '#3a9aff', 'p': '#e8f0ff', 'P': '#a2a8b2', 's': '#f0c8a8', 'S': '#bb9c83'},
+    'hayate': {**BASE, 'h': '#2a6a4a', 'H': '#5ae8a0', 'c': '#e8f0e0', 'C': '#a8c0a0', 'a': '#2a8a5a', 'A': '#195236', 'e': '#5affb0', 'p': '#3a4a3a', 'P': '#283328', 's': '#eec4a0', 'S': '#b9987c'},
+    'kuro': {**BASE, 'h': '#101018', 'H': '#3a5a2a', 'c': '#1a2418', 'C': '#0e140e', 'a': '#8aff3a', 'A': '#529922', 'e': '#8aff3a', 'p': '#161c16', 'P': '#0f130f', 's': '#e0c0a8', 'S': '#ae9583'},
+    'hana': {**BASE, 'h': '#f8a8d0', 'H': '#fff0f8', 'c': '#fff8f0', 'C': '#e8d8e0', 'a': '#ffb0e0', 'A': '#996986', 'e': '#ff8ad0', 'p': '#f0e0f0', 'P': '#a89ca8', 's': '#fae0cc', 'S': '#c3ae9f'},
+    'daichi': {**BASE, 'h': '#1e1610', 'H': '#4a3420', 'c': '#6a5030', 'C': '#4a3820', 'a': '#c8963a', 'A': '#785a22', 'e': '#e8b050', 'p': '#4a3a2a', 'P': '#33281d', 's': '#e0b088', 'S': '#ae896a'},
+    'tsubaki': {**BASE, 'h': '#a01020', 'H': '#ff3a5a', 'c': '#1a1018', 'C': '#0e080c', 'a': '#ff3a5a', 'A': '#992236', 'e': '#ff3a5a', 'p': '#2a1018', 'P': '#1d0b10', 's': '#f6d0bc', 'S': '#bfa292'},
+    'sakura': {**BASE, 'h': '#ff8ac0', 'H': '#ffd0e8', 'c': '#f8f0f4', 'C': '#e0c8d4', 'a': '#5affb0', 'A': '#369969', 'e': '#ff7ab8', 'p': '#4a3a5a', 'P': '#33283e', 's': '#fad8c4', 'S': '#c3a898'},
+    'jun': {**BASE, 'h': '#6a4ac8', 'H': '#b08aff', 'c': '#2a2050', 'C': '#1a143a', 'a': '#b08aff', 'A': '#695299', 'e': '#b08aff', 'p': '#2a2440', 'P': '#1d192c', 's': '#f0cca8', 'S': '#bb9f83'},
+    'touya': {**BASE, 'h': '#e8f4ff', 'H': '#8ae8ff', 'c': '#2a4a7a', 'C': '#1a2e50', 'a': '#8ae8ff', 'A': '#528b99', 'e': '#8ae8ff', 'p': '#1a2a48', 'P': '#121d32', 's': '#f4dcc8', 'S': '#beab9c'},
     'brute': {**BASE,
         'h': '#3a2f4a', 'H': '#5a4a6e',
         'c': '#4a2a5a', 'C': '#2e1a3a',   # carne umbral
@@ -1429,3 +1440,18 @@ PROP_CRYSTAL = """
 ...kPPPPk...
 ....kkkk....
 """
+
+# heróis de elemento: cabeça, torso, braços, pernas, arma, célula, origem
+NEW_HEROES = {
+    'akira': ('REN', 'REN', 'STD', 'STD', 'FIST', (64, 56), (24, 52)),
+    'hotaru': ('MIKA', 'MIKA', 'STD', 'STD', 'FAN', (64, 56), (24, 52)),
+    'nami': ('MIKA', 'MIKA', 'STD', 'STD', 'SPEAR', (72, 56), (28, 52)),
+    'hayate': ('REN', 'REN', 'STD', 'STD', 'BOW', (64, 56), (24, 52)),
+    'kuro': ('REN', 'REN', 'STD', 'STD', 'DAGGER', (64, 56), (24, 52)),
+    'hana': ('MIKA', 'MIKA', 'STD', 'STD', 'STAFF', (72, 56), (28, 52)),
+    'daichi': ('BRAM', 'BRAM', 'BIG', 'BIG', 'HAMMER', (72, 60), (28, 56)),
+    'tsubaki': ('MIKA', 'MIKA', 'STD', 'STD', 'SCYTHE', (72, 56), (28, 52)),
+    'sakura': ('MIKA', 'MIKA', 'STD', 'STD', 'KATANA', (64, 56), (24, 52)),
+    'jun': ('REN', 'REN', 'STD', 'STD', 'STAFF', (72, 56), (28, 52)),
+    'touya': ('REN', 'REN', 'STD', 'STD', 'SWORD', (64, 56), (24, 52)),
+}

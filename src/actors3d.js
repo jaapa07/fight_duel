@@ -386,7 +386,7 @@
     const was = this.awakenT;
     awaken0.call(this);
     if (was > 0 || this.awakenT !== 600) return;
-    const [c1, c2] = DRAGON[this.key] || DRAGON.ren;
+    const [c1, c2] = DRAGON[this.key] || (G.Models.HERO_SPECS[this.key] ? [G.Models.HERO_SPECS[this.key].energy, G.Models.HERO_SPECS[this.key].energy2] : DRAGON.ren);
     const form = G.formOf(this.key);
     G.VFX.dragon(this.x, this.y, this.face, c1, c2);
     G.VFX.energySmoke(this.x, this.y, c1, 14, 14);

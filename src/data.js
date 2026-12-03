@@ -107,8 +107,149 @@ G.HEROES = {
     airDash: false, glide: false, armor: false, color: '#ffe060',
     req: { levels: 25 }, super: 'Aurora Sagrada',
   },
+  // ------------------------------------------- heróis de elemento (rodada 3)
+  akira: {
+    name: 'Akira Ikazuchi', title: 'Punho do Trovão', sheet: 'akira', el: 'raio',
+    desc: 'Manoplas elétricas: socos rápidos que paralisam.',
+    hp: 270, sp: 55, atk: 15, esp: 9, def: 8, speed: 1.85, jump: 5.3,
+    reach: [22, 22, 26], dmg: [0.8, 0.85, 1.3], fast: true,
+    techs: { up: 'Gancho Trovejante', down: 'Descarga', air: 'Martelo Voltaico', dive: 'Queda do Raio' },
+    core: ['Y', 'W', 'Y', 'R'], color: '#ffe23a',
+    req: { kills: 400 }, super: 'Mil Trovões',
+  },
+  hotaru: {
+    name: 'Hotaru Hi', title: 'Leque Incandescente', sheet: 'hotaru', el: 'fogo',
+    desc: 'Leque de brasas: incendeia tudo e plana no ar.',
+    hp: 240, sp: 75, atk: 12, esp: 14, def: 6, speed: 1.7, jump: 5.4,
+    reach: [26, 28, 32], dmg: [0.9, 0.95, 1.4], glide: true,
+    techs: { up: 'Redemoinho de Brasas', down: 'Leque Flamejante', air: 'Chuva de Fagulhas', dive: 'Flor de Fogo' },
+    core: ['R', 'Y', 'R', 'W'], color: '#ff6a2a',
+    req: { rank: ['telhado', 'A'] }, super: 'Dança da Fênix',
+  },
+  nami: {
+    name: 'Nami Umi', title: 'Lança das Marés', sheet: 'nami', el: 'agua',
+    desc: 'Lança das ondas: empurra, afoga e deixa lentos.',
+    hp: 290, sp: 65, atk: 13, esp: 12, def: 9, speed: 1.65, jump: 5.2,
+    reach: [34, 36, 42], dmg: [0.95, 1.0, 1.45],
+    techs: { up: 'Gêiser', down: 'Maré Alta', air: 'Bolhas Abissais', dive: 'Tsunami' },
+    core: ['B', 'W', 'B', 'G'], color: '#3a9aff',
+    req: { gold: 2500 }, super: 'Fúria do Oceano',
+  },
+  hayate: {
+    name: 'Hayate Kaze', title: 'Flecha do Vendaval', sheet: 'hayate', el: 'vento',
+    desc: 'Arco do vento: flechas que atravessam e dash no ar.',
+    hp: 230, sp: 60, atk: 12, esp: 12, def: 5, speed: 1.8, jump: 5.6,
+    reach: [24, 24, 28], dmg: [0.75, 0.8, 1.0], ranged: true, airDash: true,
+    techs: { up: 'Ciclone', down: 'Lâmina de Vento', air: 'Rajada Celeste', dive: 'Furacão' },
+    core: ['G', 'W', 'G', 'B'], color: '#5affb0',
+    req: { levels: 40 }, super: 'Olho do Furacão',
+  },
+  kuro: {
+    name: 'Kuro Hebi', title: 'Presa Venenosa', sheet: 'kuro', el: 'veneno',
+    desc: 'Adagas envenenadas: veneno acumula e o dash vira sombra.',
+    hp: 235, sp: 60, atk: 13, esp: 10, def: 6, speed: 1.9, jump: 5.4,
+    reach: [20, 22, 24], dmg: [0.7, 0.75, 1.1], fast: true, shadowDash: true,
+    techs: { up: 'Bote da Serpente', down: 'Névoa Tóxica', air: 'Agulhas', dive: 'Picada Mortal' },
+    core: ['G', 'R', 'G', 'W'], color: '#8aff3a',
+    req: { kills: 600 }, super: 'Ninho de Víboras',
+  },
+  hana: {
+    name: 'Hana Iyashi', title: 'Flor Curandeira', sheet: 'hana', el: 'luz',
+    desc: 'Cajado de luz: cura a cada golpe e protege o time.',
+    hp: 250, sp: 80, atk: 11, esp: 15, def: 8, speed: 1.6, jump: 5.2,
+    reach: [24, 24, 28], dmg: [0.75, 0.8, 1.0], magic: true, healer: true,
+    techs: { up: 'Botão de Luz', down: 'Jardim Sagrado', air: 'Pétalas Brilhantes', dive: 'Florescer' },
+    core: ['Y', 'G', 'W', 'G'], color: '#ffd0f0',
+    req: { gold: 3000 }, super: 'Primavera Eterna',
+  },
+  daichi: {
+    name: 'Daichi Iwao', title: 'Martelo da Montanha', sheet: 'daichi', el: 'terra',
+    desc: 'Martelo de pedra: tremores e armadura de rocha.',
+    hp: 380, sp: 50, atk: 18, esp: 8, def: 14, speed: 1.4, jump: 4.8,
+    reach: [32, 34, 40], dmg: [1.2, 1.3, 1.9], armor: true, shockwave: true,
+    techs: { up: 'Pilar de Pedra', down: 'Terremoto', air: 'Rocha Cadente', dive: 'Cratera' },
+    core: ['Y', 'R', 'Y', 'B'], color: '#c8963a',
+    req: { rank: ['bosque', 'A'] }, super: 'Fúria da Montanha',
+  },
+  tsubaki: {
+    name: 'Tsubaki Hono', title: 'Foice Rubra', sheet: 'tsubaki', el: 'fogo',
+    desc: 'Foice flamejante: acerta atrás e rouba vida das brasas.',
+    hp: 270, sp: 60, atk: 15, esp: 11, def: 7, speed: 1.7, jump: 5.3,
+    reach: [34, 36, 40], dmg: [0.95, 1.0, 1.5], wide: true, lifesteal: 0.01,
+    techs: { up: 'Giro Carmesim', down: 'Ceifa Ardente', air: 'Lua de Fogo', dive: 'Inferno' },
+    core: ['R', 'W', 'R', 'R'], color: '#ff3a5a',
+    req: { levels: 60 }, super: 'Jardim de Chamas',
+  },
+  sakura: {
+    name: 'Sakura Mai', title: 'Dança das Pétalas', sheet: 'sakura', el: 'vento',
+    desc: 'Katana do vento: rápida, salta duas vezes no ar.',
+    hp: 240, sp: 65, atk: 14, esp: 11, def: 6, speed: 1.95, jump: 5.6,
+    reach: [26, 28, 32], dmg: [0.9, 1.0, 1.4], fast: true, airDash: true,
+    techs: { up: 'Pétala Ascendente', down: 'Vendaval Rosa', air: 'Dança Aérea', dive: 'Tempestade de Pétalas' },
+    core: ['G', 'R', 'W', 'G'], color: '#ff9ad0',
+    req: { kills: 900 }, super: 'Mil Pétalas',
+  },
+  jun: {
+    name: 'Jun Kaminari', title: 'Cajado Tempestade', sheet: 'jun', el: 'raio',
+    desc: 'Cajado do trovão: raios que saltam entre inimigos.',
+    hp: 230, sp: 85, atk: 10, esp: 16, def: 6, speed: 1.6, jump: 5.2,
+    reach: [24, 24, 28], dmg: [0.8, 0.85, 1.1], magic: true,
+    techs: { up: 'Coluna de Raios', down: 'Corrente Elétrica', air: 'Nuvem de Tempestade', dive: 'Juízo do Céu' },
+    core: ['Y', 'B', 'Y', 'W'], color: '#b08aff',
+    req: { gold: 4000 }, super: 'Tempestade Final',
+  },
+  touya: {
+    name: 'Touya Hyou', title: 'Lâmina Glacial', sheet: 'touya', el: 'gelo',
+    desc: 'Espada de gelo eterno: congela e estilhaça.',
+    hp: 300, sp: 70, atk: 16, esp: 13, def: 9, speed: 1.7, jump: 5.2,
+    reach: [30, 32, 38], dmg: [1.0, 1.1, 1.6], chill: true,
+    techs: { up: 'Espinhos de Gelo', down: 'Corte Glacial', air: 'Prisma Congelado', dive: 'Era do Gelo' },
+    core: ['B', 'W', 'W', 'B'], color: '#8ae8ff',
+    req: { rank: ['portao', 'S'] }, super: 'Zero Absoluto',
+  },
 };
-for (const k of Object.keys(G.HEROES)) { const H = G.HEROES[k]; H.specUp = H.specUp || H.techs.up; H.specDown = H.specDown || H.techs.down; }
+const OLD_EL = {'ren': 'raio', 'mika': 'vento', 'bram': 'fogo', 'aiko': 'luz', 'tetsu': 'fogo', 'kaito': 'sombra', 'yuki': 'gelo', 'goro': 'terra', 'rin': 'sombra', 'haru': 'luz'};
+for (const k of Object.keys(G.HEROES)) { const H = G.HEROES[k]; H.el = H.el || OLD_EL[k]; H.specUp = H.specUp || H.techs.up; H.specDown = H.specDown || H.techs.down; }
+// Elementos: cada golpe pode deixar um efeito no inimigo.
+G.ELEM = {
+  fogo:   { name: 'Fogo',   col: '#ff6a2a', fx: 'Queima (dano contínuo)' },
+  gelo:   { name: 'Gelo',   col: '#8ae8ff', fx: 'Lentidão' },
+  raio:   { name: 'Raio',   col: '#ffe23a', fx: 'Paralisa' },
+  vento:  { name: 'Vento',  col: '#5affb0', fx: 'Arremessa' },
+  terra:  { name: 'Terra',  col: '#c8963a', fx: 'Atordoa' },
+  agua:   { name: 'Água',   col: '#3a9aff', fx: 'Lentidão + empurra' },
+  luz:    { name: 'Luz',    col: '#ffe060', fx: 'Cura ao bater' },
+  sombra: { name: 'Sombra', col: '#9a5aff', fx: 'Corrói (dano contínuo)' },
+  veneno: { name: 'Veneno', col: '#8aff3a', fx: 'Veneno acumula' },
+};
+// Sinergia de dupla (elemento do herói + do parceiro): bônus de status.
+// Valores < 1 são porcentagem; crit/regen somam direto.
+G.SYNERGY = {
+  'fogo+vento':   { name: 'Tornado de Brasas',  fx: { atk: 0.12 },            txt: 'ATK +12%' },
+  'gelo+raio':    { name: 'Supercondutor',      fx: { crit: 8 },              txt: 'Crítico +8%' },
+  'agua+raio':    { name: 'Tempestade',         fx: { esp: 0.15 },            txt: 'ESP +15%' },
+  'fogo+terra':   { name: 'Magma',              fx: { def: 0.15, atk: 0.05 }, txt: 'DEF +15% ATK +5%' },
+  'luz+sombra':   { name: 'Eclipse',            fx: { atk: 0.1, esp: 0.1 },   txt: 'ATK/ESP +10%' },
+  'agua+gelo':    { name: 'Inverno Profundo',   fx: { hp: 0.12 },             txt: 'HP +12%' },
+  'sombra+veneno':{ name: 'Peste Noturna',      fx: { crit: 5, atk: 0.06 },   txt: 'Crítico +5% ATK +6%' },
+  'terra+vento':  { name: 'Tempestade de Areia',fx: { def: 0.1, sp: 0.1 },    txt: 'DEF/SP +10%' },
+  'fogo+luz':     { name: 'Sol Nascente',       fx: { atk: 0.08, regen: 1 },  txt: 'ATK +8% e regenera' },
+  'agua+terra':   { name: 'Fonte da Vida',      fx: { hp: 0.1, regen: 1 },    txt: 'HP +10% e regenera' },
+  'gelo+vento':   { name: 'Nevasca',            fx: { esp: 0.1, sp: 0.1 },    txt: 'ESP/SP +10%' },
+  'agua+veneno':  { name: 'Pântano',            fx: { esp: 0.12 },            txt: 'ESP +12%' },
+  'raio+vento':   { name: 'Trovoada',           fx: { atk: 0.08, crit: 4 },   txt: 'ATK +8% Crítico +4%' },
+  'fogo+gelo':    { name: 'Choque Térmico',     fx: { atk: 0.15 },            txt: 'ATK +15%' },
+  'luz+terra':    { name: 'Templo',             fx: { def: 0.12, hp: 0.06 },  txt: 'DEF +12% HP +6%' },
+  'raio+sombra':  { name: 'Relâmpago Negro',    fx: { crit: 6, esp: 0.06 },   txt: 'Crítico +6% ESP +6%' },
+  'luz+veneno':   { name: 'Antídoto',           fx: { hp: 0.08, regen: 1 },   txt: 'HP +8% e regenera' },
+  'fogo+veneno':  { name: 'Fumaça Tóxica',      fx: { atk: 0.1 },             txt: 'ATK +10%' },
+};
+G.synergy = (a, b) => {
+  if (!a || !b) return null;
+  const ea = G.HEROES[a].el, eb = G.HEROES[b].el;
+  if (ea === eb) return { name: 'Ressonância de ' + G.ELEM[ea].name, fx: { atk: 0.06, hp: 0.06 }, txt: 'ATK/HP +6%' };
+  return G.SYNERGY[[ea, eb].sort().join('+')] || null;
+};
 // herói liberado? (cada um chega ao vencer uma fase)
 // Conquista: fase vencida, rank numa fase, abates, soma de níveis ou recrutar com Lúmens.
 const RANK_ORDER = { D: 0, C: 1, B: 2, A: 3, S: 4 };

@@ -41,7 +41,7 @@ packs.weapons = await pack('weapons', ['Blade', 'Axe', 'Staff', 'Shield_Small_A'
 packs.forest = await pack('forest', ['Tree_1_A', 'Tree_1_B', 'Tree_2_A', 'Tree_2_C', 'Tree_3_A', 'Tree_4_A', 'Tree_4_B', 'Tree_Bare_1_A', 'Tree_Bare_2_A',
   'Bush_1_A', 'Bush_2_A', 'Bush_3_A', 'Bush_4_A', 'Rock_1_A', 'Rock_1_D', 'Rock_2_A', 'Rock_3_A', 'Rock_3_E', 'Grass_1_A', 'Grass_2_A'].map(fo));
 // models.js = todos os GLB de assets/models (inclui os monstros de pack_monsters.mjs)
-let js = '// gerado por tools/pack_models.mjs / pack_monsters.mjs — KayKit (Kay Lousberg) e Quaternius, CC0\nwindow.MODELS = {\n';
+let js = '// gerado por tools/pack_models.mjs / pack_monsters.mjs — KayKit (Kay Lousberg) e Quaternius, CC0; w_icesword: Ice Sword por veransi7\nwindow.MODELS = {\n';
 for (const f of fs.readdirSync(path.join(OUT, 'models')).filter((f) => f.endsWith('.glb')).sort()) js += ` ${f.replace('.glb', '')}: '${fs.readFileSync(path.join(OUT, 'models', f)).toString('base64')}',\n`;
 js += '};\n';
 fs.writeFileSync(path.join(OUT, 'models.js'), js);

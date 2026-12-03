@@ -122,6 +122,28 @@ G.Models = {
       pants: 0x2a1838, boots: 0x1a1024, eye: 0xff5ad8, energy: 0xff5ad8, energy2: 0xffd0f4, weapon: 'scythe', hairStyle: 'long', scale: 0.96 },
     haru: { skin: 0xf6d2b0, hair: 0xf2d050, hair2: 0xfff2a0, cloth: 0xe8ecf6, cloth2: 0xa8b4cc, trim: 0xf2c040, accent: 0x3a6ae8,
       pants: 0x2a3a6a, boots: 0x3a3048, eye: 0x5ab8ff, energy: 0xffe060, energy2: 0xffffff, weapon: 'sword', offhand: 'shield', hairStyle: 'spiky', scale: 1.02 },
+    akira: { skin: 0xf2c8a4, hair: 0xe8c020, hair2: 0xfff08a, cloth: 0x2a2a3a, cloth2: 0x18181f, trim: 0xffe23a, accent: 0xffe23a,
+      pants: 0x2a2a38, boots: 0x1a1418, eye: 0xffe23a, energy: 0xffe23a, energy2: 0xffffff, weapon: 'fist', offhand: 'fist', hairStyle: 'spiky', scale: 1.0 },
+    hotaru: { skin: 0xf8d8bc, hair: 0xe83a1a, hair2: 0xff9a4a, cloth: 0xf2e8d8, cloth2: 0xc8b8a0, trim: 0xff6a2a, accent: 0xff6a2a,
+      pants: 0x4a1a1a, boots: 0x2a1010, eye: 0xff8a3a, energy: 0xff6a2a, energy2: 0xffd040, weapon: 'fan', hairStyle: 'pony', scale: 0.94 },
+    nami: { skin: 0xf0c8a8, hair: 0x1a5ab0, hair2: 0x4aa8ff, cloth: 0x1a3a6a, cloth2: 0x0e2448, trim: 0xe8f4ff, accent: 0x3a9aff,
+      pants: 0xe8f0ff, boots: 0x2a3a5a, eye: 0x3a9aff, energy: 0x3a9aff, energy2: 0xe0f4ff, weapon: 'spear', hairStyle: 'long', scale: 0.95 },
+    hayate: { skin: 0xeec4a0, hair: 0x2a6a4a, hair2: 0x5ae8a0, cloth: 0xe8f0e0, cloth2: 0xa8c0a0, trim: 0x5affb0, accent: 0x2a8a5a,
+      pants: 0x3a4a3a, boots: 0x2a2018, eye: 0x5affb0, energy: 0x5affb0, energy2: 0xffffff, weapon: 'bow', hairStyle: 'spiky', scale: 1.0 },
+    kuro: { skin: 0xe0c0a8, hair: 0x101018, hair2: 0x3a5a2a, cloth: 0x1a2418, cloth2: 0x0e140e, trim: 0x8aff3a, accent: 0x8aff3a,
+      pants: 0x161c16, boots: 0x0e100e, eye: 0x8aff3a, energy: 0x8aff3a, energy2: 0xe0ffb0, weapon: 'dagger', offhand: 'dagger', mask: true, hairStyle: 'spiky', scale: 0.97 },
+    hana: { skin: 0xfae0cc, hair: 0xf8a8d0, hair2: 0xfff0f8, cloth: 0xfff8f0, cloth2: 0xe8d8e0, trim: 0xffd060, accent: 0xffb0e0,
+      pants: 0xf0e0f0, boots: 0xb08aa0, eye: 0xff8ad0, energy: 0xffd0f0, energy2: 0xfff8a0, weapon: 'staff', hairStyle: 'long', scale: 0.92 },
+    daichi: { skin: 0xe0b088, hair: 0x1e1610, hair2: 0x4a3420, cloth: 0x6a5030, cloth2: 0x4a3820, trim: 0xc8963a, accent: 0xc8963a,
+      pants: 0x4a3a2a, boots: 0x2a1c14, eye: 0xe8b050, energy: 0xc8963a, energy2: 0xffe0a0, weapon: 'hammer', bulky: true, hairStyle: 'band', scale: 1.14 },
+    tsubaki: { skin: 0xf6d0bc, hair: 0xa01020, hair2: 0xff3a5a, cloth: 0x1a1018, cloth2: 0x0e080c, trim: 0xff3a5a, accent: 0xff3a5a,
+      pants: 0x2a1018, boots: 0x1a0a10, eye: 0xff3a5a, energy: 0xff3a5a, energy2: 0xffd040, weapon: 'scythe', hairStyle: 'long', scale: 0.96 },
+    sakura: { skin: 0xfad8c4, hair: 0xff8ac0, hair2: 0xffd0e8, cloth: 0xf8f0f4, cloth2: 0xe0c8d4, trim: 0xff9ad0, accent: 0x5affb0,
+      pants: 0x4a3a5a, boots: 0x3a2a3a, eye: 0xff7ab8, energy: 0xff9ad0, energy2: 0xffffff, weapon: 'katana', hairStyle: 'pony', scale: 0.93 },
+    jun: { skin: 0xf0cca8, hair: 0x6a4ac8, hair2: 0xb08aff, cloth: 0x2a2050, cloth2: 0x1a143a, trim: 0xffe23a, accent: 0xb08aff,
+      pants: 0x2a2440, boots: 0x1a1428, eye: 0xb08aff, energy: 0xb08aff, energy2: 0xffe23a, weapon: 'staff', hairStyle: 'spiky', scale: 0.98 },
+    touya: { skin: 0xf4dcc8, hair: 0xe8f4ff, hair2: 0x8ae8ff, cloth: 0x2a4a7a, cloth2: 0x1a2e50, trim: 0xdff8ff, accent: 0x8ae8ff,
+      pants: 0x1a2a48, boots: 0x2a3a5a, eye: 0x8ae8ff, energy: 0x8ae8ff, energy2: 0xffffff, weapon: 'icesword', hairStyle: 'spiky', scale: 1.02 },
     brute: { skin: 0x7a3c8a, hair: 0x1a1222, hair2: 0x3a2a4a, cloth: 0x3a1a2a, cloth2: 0x24101a, trim: 0xb0a080, accent: 0xe8e0d0,
       pants: 0x2a1420, boots: 0x1a0e14, eye: 0xff4a6a, energy: 0xff4a6a, energy2: 0xffffff, weapon: 'club', hairStyle: 'oni', scale: 1.3, bulky: true, oni: true },
     elite: { skin: 0x2f7a5a, hair: 0xe8e0d0, hair2: 0xffffff, cloth: 0x1a3a30, cloth2: 0x10261e, trim: 0xd8b04a, accent: 0xf0e8c0,
@@ -682,6 +704,20 @@ G.Models = {
       glowMats.push(bladeMat);
       w.userData.edgeMat = edgeMat;
       tip.position.set(0, -26, 0); base.position.set(0, -6, 0);
+    } else if (S.weapon === 'icesword' && G.Kit.scenes.w_icesword) {
+      // espada de gelo importada (GLB): lâmina para baixo, cabo na mão
+      const m = G.Kit.scenes.w_icesword.clone(true);
+      const sc = 6.8;
+      m.scale.setScalar(sc); m.rotation.set(Math.PI, Math.PI / 2, 0); m.position.y = -5.7;
+      m.traverse((o) => { if (o.isMesh && o.name !== 'outline') { o.material = o.material.clone(); glowMats.push(o.material); } });
+      w.add(m);
+      const edgeMat = this.glow(0x8ae8ff, 0.5);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.05, 20, 5), edgeMat);
+      core.position.y = -16; w.add(core);
+      w.userData.edgeMat = edgeMat;
+      tip.position.set(0, -27, 0); base.position.set(0, -6, 0);
+    } else if (S.weapon === 'icesword') {
+      S.weapon = 'katana'; w.parent.remove(w); return this.weapon(S, hand, key);
     } else if (S.weapon === 'club') {
       // kanabō: clava de ferro com cravos
       this.part(new THREE.CylinderGeometry(0.8, 0.9, 8, 8), T(0x3a2a22), w, [0, -1, 0], 0.2);
