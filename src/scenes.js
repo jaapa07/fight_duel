@@ -199,12 +199,19 @@ G.HubScene = class {
   }
   // ---- heróis
   updHero() {
-    const keys = Object.keys(G.HEROES);
-    if (G.hit('right')) { this.heroSel = (this.heroSel + 1) % keys.length; G.audio.sfx('select'); }
-    if (G.hit('left')) { this.heroSel = (this.heroSel + keys.length - 1) % keys.length; G.audio.sfx('select'); }
+    const keys = Object.keys(G.HEROES), n = keys.length;
+    if (G.hit('right')) { this.heroSel = (this.heroSel + 1) % n; G.audio.sfx('select'); }
+    if (G.hit('left')) { this.heroSel = (this.heroSel + n - 1) % n; G.audio.sfx('select'); }
+    if (G.hit('down') || G.hit('up')) { this.heroSel = (this.heroSel + 5) % n; G.audio.sfx('select'); }
     const k = keys[this.heroSel], H = G.HEROES[k];
     if (!G.heroUnlocked(k)) {
-      if (G.confirm() || G.hit('jump')) { G.audio.sfx('deny'); this.say(`Vença ${G.STAGES.find((s) => s.id === H.unlock).name} para liberar ${H.name}`); }
+      const r = G.heroReq(k);
+      if (G.confirm()) {
+        if (r.gold && G.state.gold >= r.gold) {
+          G.state.gold -= r.gold; G.state.recruited[k] = true; G.save();
+          G.audio.sfx('levelup'); this.say(`${H.name} entrou para o time!`);
+        } else { G.audio.sfx('deny'); this.say(r.gold ? `Faltam ${r.gold - G.state.gold} Lúmens` : r.text); }
+      } else if (G.hit('jump')) { G.audio.sfx('deny'); this.say(r.text); }
       return;
     }
     if (G.confirm()) {
@@ -367,41 +374,52 @@ G.HubScene = class {
     G.panel(ctx, 8, 26, G.W - 16, 150, { fill: '#1a1430' });
     const keys = Object.keys(G.HEROES);
     const partner = G.partnerOf();
+    const owned = keys.filter(G.heroUnlocked).length;
     keys.forEach((k, i) => {
-      const x = 44 + i * 74;
-      const on = i === this.heroSel;
-      const H = G.HEROES[k];
-      const open = G.heroUnlocked(k);
+      const x = 12 + (i % 5) * 46, y = 30 + Math.floor(i / 5) * 72;
+      const on = i === this.heroSel, H = G.HEROES[k], open = G.heroUnlocked(k);
       ctx.fillStyle = on ? '#3a2a50' : '#221a34';
-      ctx.fillRect(x - 35, 32, 70, 132);
-      if (G.state.hero === k || partner === k) { ctx.strokeStyle = H.color; ctx.strokeRect(x - 34.5, 32.5, 69, 131); }
-      if (on) { ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 2; ctx.strokeRect(x - 35, 32, 70, 132); ctx.lineWidth = 1; }
+      ctx.fillRect(x, y, 44, 68);
+      if (open && (G.state.hero === k || partner === k)) { ctx.strokeStyle = G.state.hero === k ? '#ffe14a' : H.color; ctx.strokeRect(x + 0.5, y + 0.5, 43, 67); }
+      if (on) { ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 2; ctx.strokeRect(x, y, 44, 68); ctx.lineWidth = 1; }
       if (!open) {
-        ctx.globalAlpha = 0.35;
-        ctx.drawImage(G.img['portrait_' + k], x - 20, 38);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = 'rgba(8,6,16,0.7)'; ctx.fillRect(x - 20, 38, 40, 34);
-        G.text(ctx, '?', x, 76, { align: 'center', size: 16, color: '#6a5a80' });
-        G.text(ctx, H.name.split(' ')[0], x, 100, { align: 'center', color: '#8a7aa0' });
-        G.text(ctx, 'Vença a', x, 124, { align: 'center', color: '#ff8a5a', size: 8 });
-        G.text(ctx, `Fase ${G.STAGES.findIndex((s) => s.id === H.unlock) + 1}`, x, 136, { align: 'center', color: '#ffe98a', size: 8 });
+        ctx.globalAlpha = 0.3; ctx.drawImage(G.img['portrait_' + k], x + 2, y + 3); ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(8,6,16,0.6)'; ctx.fillRect(x + 2, y + 3, 40, 34);
+        G.text(ctx, '?', x + 22, y + 13, { align: 'center', size: 12, color: '#6a5a80' });
+        G.text(ctx, H.name.split(' ')[0], x + 22, y + 42, { align: 'center', color: '#8a7aa0', size: 8 });
+        const r = G.heroReq(k);
+        G.text(ctx, r.short || '', x + 22, y + 54, { align: 'center', color: r.gold ? '#f2c040' : '#ff8a5a', size: 8 });
         return;
       }
-      ctx.drawImage(G.img['portrait_' + k], x - 20, 36);
-      this.heroAnims[i].draw(ctx, x, 104, false);
-      G.text(ctx, H.name.split(' ')[0], x, 106, { align: 'center', color: H.color });
-      const st = G.calcStats(G.state, k);
-      G.text(ctx, `Nv ${G.state.heroes[k].lv}`, x, 117, { align: 'center', size: 8 });
-      G.text(ctx, `HP ${st.hp}`, x, 127, { align: 'center', color: '#5ac85a', size: 8 });
-      G.text(ctx, `ATK ${st.atk}`, x, 137, { align: 'center', color: '#ff8a5a', size: 8 });
-      if (G.state.hero === k) G.text(ctx, 'PRINCIPAL', x, 151, { align: 'center', color: '#ffe14a', size: 8 });
-      else if (partner === k) G.text(ctx, 'PARCEIRO', x, 151, { align: 'center', color: H.color, size: 8 });
-      else { const fm = G.formOf ? G.formOf(k) : 0; G.text(ctx, G.FORMS[fm], x, 151, { align: 'center', color: fm ? H.color : '#8a7aa0', size: 8 }); }
+      ctx.drawImage(G.img['portrait_' + k], x + 2, y + 3);
+      G.text(ctx, H.name.split(' ')[0], x + 22, y + 42, { align: 'center', color: H.color, size: 8 });
+      G.text(ctx, G.state.hero === k ? 'LIDER' : partner === k ? 'DUPLA' : `Nv${G.state.heroes[k].lv}`, x + 22, y + 54, { align: 'center', size: 8, color: G.state.hero === k ? '#ffe14a' : partner === k ? H.color : '#f6f1e7' });
     });
-    const Hs = G.HEROES[keys[this.heroSel]];
-    G.text(ctx, G.Touch && G.Touch.root ? '⚔ principal · ⤒ parceiro (golpe em dupla)' : 'Z principal · X parceiro (golpe em dupla: F)', G.W / 2, 166, { align: 'center', color: '#8a7aa0', size: 8 });
-    const sup = Hs.super ? ` Dupla: ${Hs.super}.` : '';
-    G.text(ctx, `${Hs.title}: ${Hs.desc}${sup}`, G.W / 2, 179, { align: 'center', color: '#ffe98a', maxW: G.W - 30 });
+    // painel de detalhes do selecionado
+    const k = keys[this.heroSel], H = G.HEROES[k], open = G.heroUnlocked(k);
+    const dx = 248, cx = dx + 62;
+    ctx.fillStyle = '#120e1c'; ctx.fillRect(dx, 30, 124, 140);
+    ctx.globalAlpha = open ? 1 : 0.25;
+    this.heroAnims[this.heroSel].draw(ctx, cx, 92, false);
+    ctx.globalAlpha = 1;
+    G.text(ctx, H.name, cx, 96, { align: 'center', color: open ? H.color : '#8a7aa0', size: 8 });
+    G.text(ctx, H.title, cx, 106, { align: 'center', color: '#c9c2d6', size: 8, maxW: 120 });
+    if (open) {
+      const st = G.calcStats(G.state, k), h = G.state.heroes[k];
+      G.text(ctx, `Nv ${h.lv}  HP ${st.hp}  ATK ${st.atk}`, cx, 118, { align: 'center', size: 8 });
+      G.bar(ctx, dx + 12, 128, 100, 2, h.exp, G.expNext(h.lv), '#8be3d3');
+      G.text(ctx, `Dupla: ${H.super}`, cx, 134, { align: 'center', color: H.color, size: 8, maxW: 120 });
+      G.text(ctx, `${H.techs.up} · ${H.techs.down}`, cx, 146, { align: 'center', color: '#8a7aa0', size: 8, maxW: 120 });
+      G.text(ctx, `${H.techs.air} · ${H.techs.dive}`, cx, 156, { align: 'center', color: '#8a7aa0', size: 8, maxW: 120 });
+    } else {
+      const r = G.heroReq(k);
+      G.text(ctx, 'BLOQUEADO', cx, 120, { align: 'center', color: '#ff8a5a', size: 8 });
+      G.text(ctx, r.text, cx, 132, { align: 'center', color: '#ffe98a', size: 8, maxW: 118 });
+      if (r.gold) G.text(ctx, G.state.gold >= r.gold ? (G.Touch && G.Touch.root ? '⚔ recrutar' : 'Z: recrutar') : 'Lúmens insuficientes', cx, 156, { align: 'center', color: G.state.gold >= r.gold ? '#7affa0' : '#8a7aa0', size: 8 });
+    }
+    G.text(ctx, `Time: ${owned}/${keys.length}`, dx + 4, 32, { color: '#8a7aa0', size: 8 });
+    G.text(ctx, G.Touch && G.Touch.root ? '⚔ principal · ⤒ parceiro' : 'Z principal · X parceiro', G.W / 2, 166, { align: 'center', color: '#8a7aa0', size: 8 });
+    G.text(ctx, H.desc, G.W / 2, 181, { align: 'center', color: '#ffe98a', maxW: G.W - 30 });
   }
 };
 G.forgeCost = (star) => 120 * star * star;
@@ -479,6 +497,7 @@ G.StageScene = class {
     if (this.combo % 10 === 0) { this.popup(`${this.combo} CORTES!`, p.x, p.y - 50, '#ff8a5a'); this.dropCoins(p.x, p.y - 30, Math.floor(this.combo / 10)); }
     p.gainAura(o.special ? 1.5 : 3);
     if (!o.partner) p.gainPartner(o.special ? 1.2 : 2.2);
+    if (p.H.lifesteal && !o.partner) p.hp = Math.min(p.st.hp, p.hp + Math.max(1, Math.round(p.st.hp * p.H.lifesteal)));
     G.audio.sfx(crit || mult > 1.4 ? 'heavy' : 'hit');
     if (e.hp <= 0) this.kill(e);
     else e.takeHit(o);
@@ -491,6 +510,7 @@ G.StageScene = class {
     this.dropCoins(e.x, e.y - e.h / 2, Math.ceil(D.gold / 10));
     if (Math.random() < 0.35) this.pickups.push(new G.Pickup('orb', e.x, e.y - 10));
     if (Math.random() < (D.mini || D.boss ? 1 : 0.08)) this.pickups.push(new G.Pickup('heart', e.x, e.y - 10));
+    G.state.kills = (G.state.kills || 0) + 1;
     this.gainExp(Math.round(D.exp * (1 + this.player.st.exp / 100)));
     if (D.boss) { this.flash = 30; this.shake(30); this.banner('VITÓRIA!', '#ffe14a'); }
   }
@@ -500,6 +520,13 @@ G.StageScene = class {
   gainExp(n) {
     const key = this.player.key;
     const h = G.state.heroes[key];
+    // o parceiro também treina: metade da EXP
+    const pk = this.player.partner;
+    if (pk && G.state.heroes[pk]) {
+      const ph = G.state.heroes[pk];
+      ph.exp += Math.ceil(n / 2);
+      while (ph.lv < 50 && ph.exp >= G.expNext(ph.lv)) { ph.exp -= G.expNext(ph.lv); ph.lv++; this.popup(`${G.HEROES[pk].name.split(' ')[0]} Nv ${ph.lv}!`, this.player.x, this.player.y - 56, G.HEROES[pk].color, 8); }
+    }
     this.runExp += n;
     this.popup(`+${n} EXP`, this.player.x, this.player.y - 40, '#8be3d3');
     if (h.lv >= 50) return;
@@ -528,6 +555,16 @@ G.StageScene = class {
       return true;
     }
     const d = Math.max(1, Math.round((dmg * G.rand(0.9, 1.1) - p.st.def * 0.6) * (p.awakenT > 0 ? 0.5 : 1)));
+    // paladino: o escudo segura golpes de frente (sem cambalear)
+    if (p.H.shield && dir === -p.face && ['idle', 'run', 'atk'].includes(p.state)) {
+      const b = Math.max(1, Math.round(d * 0.3));
+      p.hp = Math.max(1, p.hp - b); p.dmgTaken += b; p.gainPartner(4);
+      p.inv = 36; p.x -= p.face * 3;
+      this.popup('DEFESA ' + b, p.x, p.y - 40, '#ffe060');
+      this.fx.push(new G.Ring(p.x + p.face * 8, p.y - 14, '#ffe060', 22, 2));
+      G.audio.sfx('hit');
+      return true;
+    }
     p.hp -= d;
     p.dmgTaken += d;
     p.gainPartner(6);
@@ -863,13 +900,15 @@ G.ResultScene = class {
     this.prize = null;
     // recompensa fixa da primeira vitória
     const S = st.S;
+    const had = G.unlockedHeroes();
     this.firstClear = !G.state.cleared[S.id];
     G.state.cleared[S.id] = true;
     const order = { S: 4, A: 3, B: 2, C: 1, D: 0 };
     if (!G.state.best[S.id] || order[this.total] > order[G.state.best[S.id]]) G.state.best[S.id] = this.total;
     this.newSigil = null;
     if (this.firstClear && !G.state.owned[S.reward]) { G.state.owned[S.reward] = 1; this.newSigil = S.reward; }
-    this.newHero = this.firstClear ? Object.keys(G.HEROES).find((k) => G.HEROES[k].unlock === S.id) : null;
+    this.newHeroes = G.unlockedHeroes().filter((k) => !had.includes(k));
+    this.newHero = this.newHeroes[0] || null;
     if (this.newHero && !G.state.partner) G.state.partner = this.newHero;
     G.state.gold += st.runGold;
     G.save();
@@ -930,7 +969,7 @@ G.ResultScene = class {
       const H = G.HEROES[this.newHero];
       G.panel(ctx, 196, 4, 176, 24, { fill: '#3a1a40', border: H.color });
       ctx.drawImage(G.img['portrait_' + this.newHero], 198, 5, 26, 22);
-      G.text(ctx, `NOVO ALIADO: ${H.name.split(' ')[0]}!`, 298, 8, { align: 'center', color: this.t % 30 < 20 ? '#ffe14a' : H.color, size: 8 });
+      G.text(ctx, `NOVO ALIADO: ${H.name.split(' ')[0]}!${this.newHeroes.length > 1 ? ' +' + (this.newHeroes.length - 1) : ''}`, 298, 8, { align: 'center', color: this.t % 30 < 20 ? '#ffe14a' : H.color, size: 8 });
       G.text(ctx, H.super, 298, 18, { align: 'center', color: H.color, size: 8 });
     }
     for (let k = -2; k <= 2; k++) {

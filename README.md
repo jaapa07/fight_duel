@@ -38,11 +38,17 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
 
 ## O que tem
 
-- **5 heróis, ganhos ao longo da campanha**: começa com Ren (katana); vencer cada fase libera
-  Mika (leque), Aiko (**arco**, ataca de longe com flechas), Bram (martelo) e Tetsu (**lança**, alcance longo).
+- **10 heróis para conquistar e upar**: começa com Ren (katana). Vencer fases libera Mika (leque),
+  Aiko (arco), Bram (martelo) e Tetsu (lança); conquistas liberam Kaito (adagas: rank A na Fase 1),
+  Yuki (cajado de gelo: 250 abates), Goro (manoplas: recrutar por 1500 Lúmens), Rin (foice: rank S)
+  e Haru (espada e escudo: somar 25 níveis). Cada um tem nível próprio e o parceiro ganha metade da EXP.
+- **Poderes diferentes para cada herói**: passiva própria (flechas, gelo que deixa lento, socos com
+  onda de choque, foice que acerta atrás e rouba vida, escudo que segura golpes, dash que corta...),
+  4 técnicas próprias e um super de dupla próprio.
+- **Rostos anime**: olhos grandes com brilhos e cílios em alta resolução; a cabeça vira para a câmera.
 - **Golpe em Dupla**: escolha um parceiro no hub. O medidor enche batendo e apanhando; cheio, aperte F
   (ou 友 no celular) e o parceiro entra para soltar o super dele (Chuva de Flechas, Mil Estocadas,
-  Martelo do Trovão, Tufão de Pétalas, Corte do Dragão Azul).
+  Martelo do Trovão, Tufão de Pétalas, Corte do Dragão Azul, Era do Gelo, Eclipse Carmesim...).
 - **Heróis em 3D estilo anime**: rosto desenhado com 5 expressões (normal, piscar, raiva,
   dor, grito), cabelo em mechas espetadas, roupas (casaco, quimono, colete), cachecol e
   rabo de cavalo com física. Cores de energia: Ren (azul), Mika (verde/rosa), Bram (fogo), Aiko (âmbar), Tetsu (laranja).
@@ -92,6 +98,7 @@ src/entities.js       lógica do jogador, inimigos, chefe, projéteis (plano 2D)
 src/render3d.js       cena, câmera e cenários 3D
 src/models.js         modelos 3D dos personagens + poses
 src/vfx.js            partículas, fumaça, cortes, rastros, dragões
+src/techs.js          técnicas e passivas próprias de cada herói
 src/partner.js        Golpe em Dupla: o parceiro entra e solta o super
 src/kaykit.js         carrega os modelos KayKit (GLB), animações, esqueletos e cenário
 assets/models.js      modelos GLB embutidos em base64 (gerado por tools/pack_models.mjs)

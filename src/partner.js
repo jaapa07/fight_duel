@@ -5,7 +5,7 @@
 
 (function () {
   const V3 = THREE.Vector3;
-  const HUMAN = { yawR: Math.PI / 2 - 0.6, yawL: -Math.PI / 2 + 0.6, scale: 1.22 };
+  const HUMAN = () => G.HERO_YAW;
 
   G.Partner = class {
     constructor(sc, key, p) {
@@ -209,11 +209,117 @@
       return k > 82;
     }
 
+    // Kaito: some e corta todo mundo várias vezes deixando sombras
+    kaito(k, f, c) {
+      if (k < 6) { this.set('atk3', 0.1); return; }
+      if (k < 54) {
+        this.trail = true;
+        if (k % 6 === 0) {
+          const live = this.sc.enemies.filter((e) => !e.dead && !e.dying && Math.abs(e.x - this.p.x) < 220);
+          const e = live.length ? live[(k / 6) % live.length | 0] : null;
+          G.VFX.energySmoke(this.x, this.y, c, 4, 8);
+          if (e) { this.x = e.x - Math.sign(e.x - this.p.x || 1) * 18; this.face = Math.sign(e.x - this.x) || 1; this.y = Math.min(this.y0, e.y); }
+          else this.x += f * 30;
+          G.VFX.energySmoke(this.x, this.y, c, 4, 8);
+          this.reset();
+          this.strike(this.x - 30, this.x + 30, this.y - 40, this.y + 4, 0.55, 1, -1.5);
+          this.sc.fx.push(new G.FX('slash', this.x + this.face * 12, this.y - 16, { flip: this.face < 0 }));
+        }
+        this.set(k % 12 < 6 ? 'atk1' : 'atk2', 0.5);
+        return;
+      }
+      if (k === 54) { this.reset(); this.strike(this.p.x - 200, this.p.x + 200, G.GROUND - 80, G.GROUND + 20, 1.2, 2, -4); G.VFX.flash(this.x, this.y - 20, c, 80); this.sc.shake(12); G.audio.sfx('heavy'); }
+      this.trail = false; this.y = this.y0;
+      this.set('win', Math.min(1, (k - 54) / 16));
+      return k > 72;
+    }
+
+    // Yuki: congela a tela inteira e estilhaça
+    yuki(k, f, c) {
+      if (k < 20) { this.set('spup', k / 20); this.y = this.y0 - k * 1.2; if (k % 4 === 0) G.VFX.ring(this.x, this.y - 14, c, 30 + k * 3, 'v'); return; }
+      if (k === 20) {
+        for (const e of this.sc.enemies) if (!e.dead && !e.dying && Math.abs(e.x - this.p.x) < 240) { e.slowT = Math.max(e.slowT || 0, 300); G.VFX.flash(e.x, e.y - e.h / 2, 0xcff4ff, 30); }
+        G.VFX.flash(this.x, this.y, 0xcff4ff, 120); this.sc.flash = Math.max(this.sc.flash, 14);
+      }
+      if (k < 60) {
+        this.set('spup', 0.6);
+        if (k % 3 === 0) this.shot({ kind: 'ice', x: this.p.x + G.rand(-200, 200), y: -10, vx: G.rand(-0.5, 0.5), vy: 7, w: 12, h: 12, life: Math.ceil((G.GROUND + 14) / 7), mult: 0.35 * this.pow, kb: 0.3, col: 0x8ae8ff });
+        return;
+      }
+      if (k === 60) { this.reset(); this.strike(this.p.x - 240, this.p.x + 240, G.GROUND - 90, G.GROUND + 20, 1.8, 1, -3); this.sc.shake(14); G.audio.sfx('heavy'); }
+      this.set('fall', 0.5); this.y = Math.min(this.y0, this.y + 2);
+      return k > 78;
+    }
+
+    // Goro: avanço com rajada de socos e gancho vulcânico
+    goro(k, f, c) {
+      if (k < 10) { this.set('dash', 0); this.x += f * 8; this.trail = true; return; }
+      if (k < 42) {
+        this.set(k % 4 < 2 ? 'atk1' : 'atk2', 0.45);
+        if (k % 3 === 0) { this.reset(); this.strike(this.x, this.x + f * 36, this.y - 34, this.y + 2, 0.3, 0.2, 0); G.VFX.sparks(this.x + f * G.rand(14, 30), this.y - G.rand(10, 28), this.S.energy2, 3, 3); }
+        return;
+      }
+      if (k === 44) {
+        this.reset(); this.strike(this.x - 10, this.x + f * 60, this.y - 70, this.y + 4, 2.2, 2, -7);
+        for (const dx of [10, 40, 70]) this.sc.fx.push(new G.Pillar(this.x + f * dx, c, 30, 18));
+        this.sc.shake(20); G.audio.sfx('heavy');
+      }
+      this.trail = false;
+      this.set('spup', Math.min(1, (k - 42) / 20));
+      return k > 70;
+    }
+
+    // Rin: eclipse que puxa, ceifa e cura o herói
+    rin(k, f, c) {
+      const R = 110;
+      if (k < 14) { this.set('spup', k / 14); this.y = this.y0 - k * 2; return; }
+      if (k < 60) {
+        this.set('spup', 0.55); this.trail = true;
+        this.face = (k >> 2) % 2 ? 1 : -1;
+        for (const e of this.sc.enemies) if (!e.dead && !e.dying && !e.D.boss && Math.abs(e.x - this.x) < R + 40) e.x += Math.sign(this.x - e.x) * 1.4;
+        if (k % 8 === 0) {
+          this.reset();
+          const n = this.strike(this.x - R, this.x + R, this.y - 40, this.y0 + 4, 0.55, 0, -0.5);
+          if (n) { this.p.hp = Math.min(this.p.st.hp, this.p.hp + Math.round(this.p.st.hp * 0.015 * n)); }
+          G.VFX.ring(this.x, this.y - 6, c, R, 'v');
+        }
+        return;
+      }
+      if (k === 60) { this.reset(); this.strike(this.x - R, this.x + R, this.y - 60, this.y0 + 4, 1.6, 3, -4); G.VFX.flash(this.x, this.y, 0xff2a6a, 90); this.sc.shake(12); G.audio.sfx('heavy'); }
+      this.trail = false; this.set('fall', 0.5); this.y = Math.min(this.y0, this.y + 3);
+      return k > 80;
+    }
+
+    // Haru: aurora — cura o herói e pilares de luz por toda a tela
+    haru(k, f, c) {
+      if (k < 16) { this.set('call', k / 16); return; }
+      if (k === 16) {
+        const n = Math.round(this.p.st.hp * 0.25);
+        this.p.hp = Math.min(this.p.st.hp, this.p.hp + n);
+        this.p.shieldT = Math.max(this.p.shieldT || 0, 180);
+        this.sc.popup('+' + n, this.p.x, this.p.y - 46, '#7affa0', 10);
+        G.VFX.flash(this.p.x, this.p.y - 14, 0xffffff, 70);
+      }
+      if (k < 56) {
+        this.set('spup', 0.4);
+        if (k % 5 === 0) {
+          const x = this.p.x + ((k / 5) % 2 ? 1 : -1) * (20 + (k - 16) * 4.5);
+          this.sc.fx.push(new G.Pillar(x, c, 26, 16));
+          this.reset();
+          this.strike(x - 14, x + 14, G.GROUND - 80, G.GROUND + 10, 0.9, 1.5, -3);
+        }
+        return;
+      }
+      this.set('win', Math.min(1, (k - 56) / 16));
+      return k > 74;
+    }
+
     draw(ctx, R) {
       const S = this.S, sc = this.sc;
-      const v = R.model(this, this.key, Object.assign({ x: this.x, y: this.y, face: this.face, z: -6, glow: S.energy }, HUMAN));
+      const v = R.model(this, this.key, Object.assign({ x: this.x, y: this.y, face: this.face, z: -6, glow: S.energy }, HUMAN()));
       const J = v.J;
       G.applyPose(J, G.samplePose(this.pose, this.prog, this.loop));
+      G.lookCam(J, this.face);
       if (J.scarf) R.scarf(J, this.face, false);
       J.face.set(this.t < 14 ? 4 : 2);
       if (J.pony) J.pony.forEach((sj, i) => { sj.rotation.x = (i ? 0.12 : 0.7) + Math.sin(sc.t * 0.2 + i) * 0.12; });

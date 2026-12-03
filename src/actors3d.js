@@ -124,6 +124,10 @@
   };
 
   const HUMAN_YAW = { yawR: Math.PI / 2 - 0.6, yawL: -Math.PI / 2 + 0.6, scale: 1.22 };
+  // heróis ficam mais de 3/4 de frente e viram a cabeça para a câmera (rosto legível)
+  const HERO_YAW = { yawR: Math.PI / 2 - 0.78, yawL: -Math.PI / 2 + 0.78, scale: 1.22 };
+  G.HERO_YAW = HERO_YAW;
+  G.lookCam = (J, face, amt = 0.42) => { if (J.head) J.head.rotation.y = -Math.sign(face || 1) * amt; };
   const progOf = (anim) => {
     const a = anim.meta.anims[anim.name];
     if (!a) return 0;
@@ -140,7 +144,7 @@
     if ((t + 37) % 190 < 7) return 1;
     return 0;
   };
-  const ATTACK_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'dash'];
+  const ATTACK_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'dash', 'tech'];
 
   // ----------------------------------------------------------- efeitos
   G.FX = class {
@@ -234,7 +238,21 @@
       this.col2 = S.energy2;
       this.mika = G.scene.player.key === 'mika';
     }
-    if (this.kind === 'arrow') {
+    if (this.kind === 'ice') {
+      // cristal de gelo girando com halo e neve
+      const k = this.huge ? 2.6 : this.big ? 1.6 : 1;
+      const o = R.obj(this, () => {
+        const g = new THREE.Group();
+        const c = new THREE.Mesh(new THREE.OctahedronGeometry(2.2 * k, 0), new THREE.MeshPhongMaterial({ color: 0xdff8ff, emissive: 0x3ab0ff, emissiveIntensity: 0.6, specular: 0xffffff, shininess: 100 }));
+        c.scale.set(1.7, 0.8, 0.8); g.add(c);
+        g.add(new THREE.Mesh(new THREE.SphereGeometry(4 * k, 8, 6), G.Models.glow(this.col || 0x6ad8ff, 0.4)));
+        return g;
+      });
+      o.position.set(this.x, G.GROUND - this.y, 7);
+      o.rotation.z = Math.atan2(-this.vy, this.vx);
+      o.children[0].rotation.x = this.life * 0.3;
+      if (this.life % 2 === 0) V.particle({ tex: 'smoke', additive: true, color: 0xcff4ff, pos: new V3(this.x, G.GROUND - this.y, 7), vel: new V3(-this.vx * 0.2, G.rand(-0.3, 0.3), 0), life: 16, size: 4 * k, size1: 1, alpha: 0.7 });
+    } else if (this.kind === 'arrow') {
       // flecha de energia: haste, ponta luminosa e rastro
       const c = this.col || 0xffb030;
       const k = this.big ? 2 : 1;
@@ -306,20 +324,22 @@
   };
 
   // ------------------------------------------------------------- herói
-  const TRAIL_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive'];
+  const TRAIL_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'tech'];
   const POSE_OF = { airatk: 'air', spdive: 'spdown' };
   G.Player.prototype.draw = function (ctx, R) {
     const S = specOf(this.key);
     const sc = this.scene;
     const blink = this.inv > 0 && !['dash', 'awaken', 'spup', 'spdown'].includes(this.state) && Math.floor(this.inv / 3) % 2 === 0;
     const aw = this.awakenT > 0;
-    const v = R.model(this, this.key, Object.assign({ x: this.x, y: this.y, face: this.face, z: 2, hidden: blink && sc.t % 2 === 0, glow: aw ? S.energy : 0 }, HUMAN_YAW));
+    const v = R.model(this, this.key, Object.assign({ x: this.x, y: this.y, face: this.face, z: 2, hidden: blink && sc.t % 2 === 0, glow: aw ? S.energy : 0 }, HERO_YAW));
     const J = v.J;
     let pose = POSE_OF[this.state] || this.anim.name;
     let prog = progOf(this.anim);
     if (this.state === 'spdive') prog = 0.7;
+    if (this.state === 'tech' && this.techData && this.techData.pose) { pose = this.techData.pose; if (this.techData.prog !== undefined) prog = this.techData.prog; }
     if (this.state === 'dash' && this.dashDir !== 'h') pose = this.dashDir === 'up' ? 'jump' : 'fall';
     G.applyPose(J, G.samplePose(pose, prog, loops(this.anim)));
+    G.lookCam(J, this.face, this.state === 'ko' ? 0 : 0.42);
     // evolução visível
     const form = G.formOf(this.key);
     const lvl = aw ? Math.max(1, form) : Math.min(form, 1);
@@ -357,7 +377,7 @@
   };
 
   // Despertar: além da explosão, invoca o dragão do herói.
-  const DRAGON = { ren: [0x3ad0ff, 0xffffff], mika: [0x7affc8, 0xff7ac0], bram: [0xff5a1a, 0xffd040], aiko: [0xffb030, 0xfff0b0], tetsu: [0xff6a3a, 0xffe0a0] };
+  const DRAGON = { ren: [0x3ad0ff, 0xffffff], mika: [0x7affc8, 0xff7ac0], bram: [0xff5a1a, 0xffd040], aiko: [0xffb030, 0xfff0b0], tetsu: [0xff6a3a, 0xffe0a0], kaito: [0x9a5aff, 0xe0c8ff], yuki: [0x6ad8ff, 0xffffff], goro: [0xff8a2a, 0xffe080], rin: [0xff5ad8, 0xffd0f4], haru: [0xffe060, 0xffffff] };
   const awaken0 = G.Player.prototype.startAwaken;
   G.Player.prototype.startAwaken = function () {
     const was = this.awakenT;

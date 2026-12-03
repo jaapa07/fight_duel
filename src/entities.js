@@ -166,6 +166,7 @@ G.Shot = class {
   box() { return { x: this.x - this.w / 2, y: this.y - this.h / 2, w: this.w, h: this.h }; }
   update(dt, scene) {
     this.x += this.vx; this.y += this.vy; this.vy += this.grav;
+    if (this.boomerang && this.life === this.boomerang) { this.vx = -this.vx; this.vy = -this.vy; this.hits = new Set(); }
     if (this.anim) this.anim.update(dt);
     if (--this.life <= 0) this.dead = true;
     if (this.owner === 'player') {
@@ -174,6 +175,7 @@ G.Shot = class {
         if (G.overlap(this.box(), e.hurtbox())) {
           this.hits.add(e);
           scene.damageEnemy(e, this.mult, { partner: this.partner, kb: this.kb * Math.sign(this.vx || 1), launch: this.launch, special: true, x: this.x, y: this.y });
+          if (this.onHit) this.onHit(e, scene);
           if (!this.pierce) { this.dead = true; break; }
         }
       }
@@ -297,6 +299,8 @@ G.Player = class {
       this.updateSpDown();
     } else if (this.state === 'spdive') {
       this.updateDive();
+    } else if (this.state === 'tech') {
+      if (this.tech.update(this, this.stateT, this.techData)) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
     } else if (this.state === 'dash' && this.dashDir !== 'h') {
       // passo relâmpago vertical (↑ ou ↓ + dash)
       if (this.dashDir === 'up') { this.vy = this.stateT < 8 ? -5.5 : this.vy; this.vx = this.face * 1.2; }
@@ -307,7 +311,11 @@ G.Player = class {
       const len = this.H.airDash ? 16 : 12;
       this.vx = this.face * (this.H.airDash ? 5.2 : 4.4);
       if (!this.ground) this.vy = Math.min(this.vy, 0.2);
-      if (this.stateT % 3 === 0) sc.fx.push(new G.FX(this.H.sheet === 'ren' ? 'dust' : 'dust', this.x - this.face * 6, this.y - 4, { alpha: 0.7 }));
+      if (this.stateT % 3 === 0) sc.fx.push(new G.FX('dust', this.x - this.face * 6, this.y - 4, { alpha: 0.7 }));
+      if (this.H.shadowDash) { // ninja: atravessa cortando e deixa sombras
+        this.hitbox(true, 0.55, 22, 26, -26, 1, -1);
+        if (this.stateT % 2 === 0) G.VFX.energySmoke(this.x - this.face * 8, this.y - 6, 0x9a5aff, 1, 8);
+      }
       if (this.stateT > len) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
     } else if (this.state === 'call' || this.state === 'awaken') {
       this.vx = 0;
@@ -340,6 +348,7 @@ G.Player = class {
     } else this.ground = false;
     this.x = G.clamp(this.x, sc.minX + 8, sc.maxX - 8);
     this.anim.update(dt);
+    if (this.H.fast && this.state === 'atk') this.anim.update(dt * 0.6); // golpes mais rápidos
   }
 
   // caiu no buraco: perde um pouco de vida e volta para a beirada
@@ -379,7 +388,10 @@ G.Player = class {
     const reach = H.reach[n];
     if (f === strikeFrame && !this._swung) {
       this._swung = true;
+      if (H.shockwave && n === 2) G.TL.shock(this);
+      if (H.wide) this.scene.fx.push(new G.FX('slash', this.x - this.face * (reach * 0.3), this.y - 16, { flip: this.face > 0 }));
       if (H.ranged) this.shootArrows(n);
+      else if (H.magic) G.TL.iceBolt(this, n);
       else this.scene.fx.push(new G.FX('slash', this.x + this.face * (reach / 2 + 2), this.y - 16, { flip: this.face < 0 }));
     }
     this.hitbox(f === strikeFrame, H.dmg[n], reach, 24, -24, n === 2 ? 3.5 : 1.2, n === 2 ? -2.6 : 0);
@@ -412,7 +424,8 @@ G.Player = class {
   }
   hitbox(active, mult, w, h, oy, kb, launch) {
     if (!active) return;
-    const box = { x: this.face > 0 ? this.x : this.x - w, y: this.y + oy, w, h };
+    const back = this.H.wide && this.state === 'atk' ? w * 0.6 : 0; // foice: acerta atrás também
+    const box = { x: this.face > 0 ? this.x - back : this.x - w, y: this.y + oy, w: w + back, h };
     for (const e of this.scene.enemies) {
       if (e.dead || e.dying || this.attackHits.has(e)) continue;
       if (G.overlap(box, e.hurtbox())) {
@@ -449,6 +462,14 @@ G.Player = class {
     this.sp -= cost;
     this.useTech(slot);
     G.audio.sfx('special');
+    const tech = G.TECH && G.TECH[this.key] && slot !== 'dive' && G.TECH[this.key][slot];
+    if (tech) {
+      this.set('tech', slot === 'down' ? 'spdown' : 'spup');
+      this.tech = tech; this.techData = {};
+      if (tech.start) tech.start(this, this.techData);
+      this.inv = Math.max(this.inv, 12);
+      return;
+    }
     if (slot === 'up' || slot === 'air') {
       this.set('spup', 'spup');
       this.vy = slot === 'air' ? -4 : this.key === 'bram' ? -3.5 : -5.4;
@@ -472,6 +493,8 @@ G.Player = class {
       if (e.dead || e.dying || Math.abs(e.x - this.x) > r || e.y < G.GROUND - 30) continue;
       sc.damageEnemy(e, this.specMult(1.3), { kb: Math.sign(e.x - this.x) * 3, launch: -3, special: true });
     }
+    const T = G.TECH && G.TECH[this.key];
+    if (T && T.land) T.land(this);
     this.set('idle', 'idle');
   }
   updateSpUp() {

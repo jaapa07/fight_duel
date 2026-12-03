@@ -59,6 +59,42 @@ PALETTES = {
         'e': '#ff6a3a',
         'p': '#2a2430', 'P': '#1a1620',
     },
+    'kaito': {**BASE,
+        'h': '#2a1e3a', 'H': '#5a4278',   # cabelo roxo-noite
+        'c': '#2a2a38', 'C': '#18181f',   # roupa de ninja
+        'a': '#9a5aff', 'A': '#5a2aa8',   # lenço violeta
+        'e': '#b88aff',
+        'p': '#202028', 'P': '#141418',
+    },
+    'yuki': {**BASE,
+        'h': '#dcecff', 'H': '#ffffff',   # cabelo branco-gelo
+        'c': '#6aa8e8', 'C': '#3a70b0',   # manto azul
+        'a': '#8ae8ff', 'A': '#3ab0d8',   # cristal
+        'e': '#6ad8ff',
+        'p': '#e8f0ff', 'P': '#b0c0dc',
+    },
+    'goro': {**BASE,
+        'h': '#e86a1a', 'H': '#ffa040',   # cabelo laranja
+        'c': '#c84a2a', 'C': '#8a2a18',   # quimono de luta
+        'a': '#3a3a48', 'A': '#22222c',   # faixa preta
+        'e': '#ffc040',
+        'p': '#f0e4cc', 'P': '#c0b098',
+        's': '#d89a6a', 'S': '#a86a44',
+    },
+    'rin': {**BASE,
+        'h': '#1a1424', 'H': '#4a3a6a',   # cabelo preto-azulado
+        'c': '#4a2a5a', 'C': '#2a1838',   # quimono roxo
+        'a': '#d8d8f0', 'A': '#9090b0',   # faixa prateada
+        'e': '#ff5ad8',
+        'p': '#2a1838', 'P': '#1a1024',
+    },
+    'haru': {**BASE,
+        'h': '#f2d050', 'H': '#fff2a0',   # cabelo dourado
+        'c': '#e8ecf6', 'C': '#a8b4cc',   # armadura branca
+        'a': '#3a6ae8', 'A': '#1a3aa0',   # capa azul
+        'e': '#5ab8ff',
+        'p': '#2a3a6a', 'P': '#1a2448',
+    },
     'brute': {**BASE,
         'h': '#3a2f4a', 'H': '#5a4a6e',
         'c': '#4a2a5a', 'C': '#2e1a3a',   # carne umbral
@@ -506,6 +542,119 @@ kkkkkkkkkkkkkkkkkkgmmmmk.
 kAk............
 kk.............
 """, (4, 9)),
+}
+
+WEAPON_DAGGER = {  # adagas gêmeas (a do fundo fica na outra mão)
+    'fwd': ("""
+.k.kkkkkk.
+kAgkwwwwwk
+.k.kmmmmk.
+...kkkkk..
+""", (1, 1)),
+    'diag': ("""
+.......kk
+......kwk
+.....kwmk
+....kwmk.
+..kgkmk..
+...gkk...
+..kAk....
+.kk......
+""", (2, 6)),
+}
+
+WEAPON_STAFF = {  # cajado com cristal de gelo
+    'fwd': ("""
+...................kk..
+.................kkaak..
+kkkkkkkkkkkkkkkkkgawwak.
+kGGGGGGGGGGGGGGGkgaawak.
+kkkkkkkkkkkkkkkkkgaaak..
+.................kkak...
+...................k....
+""", (5, 3)),
+    'diag': ("""
+...........kkk
+..........kawk
+.........kawak
+.........kaak.
+........kgkk..
+.......kGk....
+......kGk.....
+.....kGk......
+....kGk.......
+...kGk........
+..kGk.........
+.kGk..........
+kGk...........
+kk............
+""", (4, 9)),
+}
+
+WEAPON_FIST = {  # manopla de ferro
+    'fwd': ("""
+.kkkkk.
+kmmmmMk
+kmwmmMk
+kmmmmMk
+kMMMMMk
+.kkkkk.
+""", (1, 3)),
+    'diag': ("""
+..kkkk.
+.kmmmMk
+kmwmmMk
+kmmmMk.
+kMMMk..
+.kkk...
+""", (1, 4)),
+}
+
+WEAPON_SCYTHE = {  # foice lunar
+    'fwd': ("""
+..................kkkkk...
+................kkwwwmmk..
+...............kwmkkkkmMk.
+kkkkkkkkkkkkkkkkmk....kMk.
+kAAAAAAAAAAAAAAkgk.....kk.
+kkkkkkkkkkkkkkkkk.........
+""", (6, 4)),
+    'diag': ("""
+.......kkkkk..
+.....kkwwmmMk.
+....kwmkkkkMMk
+...kmkk....kk.
+..kgk.........
+.kAk..........
+kAk...........
+kAk...........
+.kk...........
+""", (2, 6)),
+}
+
+WEAPON_SWORD = {  # espada larga sagrada
+    'fwd': ("""
+...k..kkkkkkkkkkkk..
+.kkgk.kwwwwwwwwwwwk.
+kAAgkkmmmmmmmmmmmmyk
+.kkgk.kMMMMMMMMMMMk.
+...k..kkkkkkkkkkkk..
+""", (2, 2)),
+    'diag': ("""
+...........kkk
+..........kwyk
+.........kwmMk
+........kwmMk.
+.......kwmMk..
+......kwmMk...
+..k..kwmMk....
+..kgkkmMk.....
+...kgkMk......
+...kAgk.......
+..kAk.kk......
+.kAk..........
+.kk...........
+""", (3, 10)),
 }
 
 WEAPON_CLAW = {  # o brutamontes usa garras de osso

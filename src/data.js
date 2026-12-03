@@ -57,9 +57,78 @@ G.HEROES = {
     airDash: true, glide: false, armor: false, color: '#ff6a3a',
     unlock: 'portao', super: 'Mil Estocadas',
   },
+  kaito: {
+    name: 'Kaito Kage', title: 'Adagas da Sombra', sheet: 'kaito',
+    desc: 'Golpes rapidíssimos; o dash atravessa cortando.',
+    hp: 200, sp: 70, atk: 11, esp: 12, def: 4, speed: 2.0, jump: 5.6,
+    reach: [20, 22, 26], dmg: [0.75, 0.75, 1.3], fast: true, shadowDash: true,
+    techs: { up: 'Ascensão Sombria', down: 'Leque de Kunais', air: 'Passo Fantasma', dive: 'Lua Negra' },
+    core: ['B', 'W', 'B', 'R'],
+    airDash: true, glide: false, armor: false, color: '#9a5aff',
+    req: { rank: ['rua', 'A'] }, super: 'Dança das Mil Sombras',
+  },
+  yuki: {
+    name: 'Yuki Shimo', title: 'Cajado da Geada', sheet: 'yuki',
+    desc: 'Gelo à distância que deixa os inimigos lentos.',
+    hp: 200, sp: 95, atk: 10, esp: 17, def: 4, speed: 1.65, jump: 5.3,
+    reach: [24, 24, 28], dmg: [0.7, 0.75, 0.9], magic: true, chill: true,
+    techs: { up: 'Pilar de Gelo', down: 'Lança Glacial', air: 'Nevasca', dive: 'Cometa de Gelo' },
+    core: ['B', 'W', 'G', 'B'],
+    airDash: false, glide: true, armor: false, color: '#6ad8ff',
+    req: { kills: 250 }, super: 'Era do Gelo',
+  },
+  goro: {
+    name: 'Goro Iwa', title: 'Punhos de Pedra', sheet: 'goro',
+    desc: 'Socos pesados, não recua; o 3º soco solta onda de choque.',
+    hp: 360, sp: 50, atk: 19, esp: 8, def: 11, speed: 1.55, jump: 5.0,
+    reach: [18, 18, 26], dmg: [1.0, 1.0, 1.9], shockwave: true,
+    techs: { up: 'Gancho Vulcânico', down: 'Punho Sísmico', air: 'Chuva de Socos', dive: 'Queda de Rocha' },
+    core: ['R', 'Y', 'R', 'Y'],
+    airDash: false, glide: false, armor: true, color: '#ff8a2a',
+    req: { gold: 1500 }, super: 'Punho do Vulcão',
+  },
+  rin: {
+    name: 'Rin Tsukuyo', title: 'Foice da Lua', sheet: 'rin',
+    desc: 'A foice acerta na frente e atrás; cada golpe rouba vida.',
+    hp: 240, sp: 70, atk: 14, esp: 13, def: 5, speed: 1.75, jump: 5.4,
+    reach: [34, 34, 40], dmg: [0.9, 0.95, 1.4], wide: true, lifesteal: 0.012,
+    techs: { up: 'Lua Crescente', down: 'Ceifa Fantasma', air: 'Roda Lunar', dive: 'Ceifa Final' },
+    core: ['W', 'R', 'W', 'B'],
+    airDash: true, glide: false, armor: false, color: '#ff5ad8',
+    req: { rankAny: 'S' }, super: 'Eclipse Carmesim',
+  },
+  haru: {
+    name: 'Haru Hikari', title: 'Espada da Aurora', sheet: 'haru',
+    desc: 'O escudo segura golpes de frente; a luz cura.',
+    hp: 320, sp: 65, atk: 15, esp: 12, def: 12, speed: 1.6, jump: 5.1,
+    reach: [28, 30, 36], dmg: [1.0, 1.05, 1.5], shield: true,
+    techs: { up: 'Escudo Ascendente', down: 'Lâmina da Aurora', air: 'Cruz de Luz', dive: 'Julgamento' },
+    core: ['Y', 'W', 'Y', 'B'],
+    airDash: false, glide: false, armor: false, color: '#ffe060',
+    req: { levels: 25 }, super: 'Aurora Sagrada',
+  },
 };
+for (const k of Object.keys(G.HEROES)) { const H = G.HEROES[k]; H.specUp = H.specUp || H.techs.up; H.specDown = H.specDown || H.techs.down; }
 // herói liberado? (cada um chega ao vencer uma fase)
-G.heroUnlocked = (k) => !G.HEROES[k].unlock || !!(G.state && G.state.cleared[G.HEROES[k].unlock]);
+// Conquista: fase vencida, rank numa fase, abates, soma de níveis ou recrutar com Lúmens.
+const RANK_ORDER = { D: 0, C: 1, B: 2, A: 3, S: 4 };
+G.heroReq = (k) => {
+  const H = G.HEROES[k], st = G.state || {};
+  if (H.unlock) { const s = G.STAGES.find((x) => x.id === H.unlock); const i = G.STAGES.indexOf(s);
+    return { ok: !!(st.cleared && st.cleared[H.unlock]), text: `Vença a Fase ${i + 1}`, short: `F${i + 1}` }; }
+  const r = H.req;
+  if (!r) return { ok: true, text: '' };
+  if (r.rank) { const [id, rk] = r.rank; const i = G.STAGES.findIndex((x) => x.id === id); const b = st.best && st.best[id];
+    return { ok: !!b && RANK_ORDER[b] >= RANK_ORDER[rk], text: `Rank ${rk} ou melhor na Fase ${i + 1}`, short: `${rk}·F${i + 1}` }; }
+  if (r.rankAny) { const ok = Object.values(st.best || {}).some((b) => RANK_ORDER[b] >= RANK_ORDER[r.rankAny]);
+    return { ok, text: `Rank ${r.rankAny} em qualquer fase`, short: `Rank ${r.rankAny}` }; }
+  if (r.kills) { const n = st.kills || 0; return { ok: n >= r.kills, text: `Derrote ${r.kills} inimigos (${Math.min(n, r.kills)}/${r.kills})`, short: `${Math.floor(Math.min(1, n / r.kills) * 100)}%`, prog: n / r.kills }; }
+  if (r.levels) { const n = Object.values(st.heroes || {}).reduce((a, h) => a + h.lv, 0);
+    return { ok: n >= r.levels, text: `Soma dos níveis dos heróis: ${Math.min(n, r.levels)}/${r.levels}`, short: `${Math.floor(Math.min(1, n / r.levels) * 100)}%`, prog: n / r.levels }; }
+  if (r.gold) return { ok: !!(st.recruited && st.recruited[k]), text: `Recrute por ${r.gold} Lúmens`, short: `${r.gold} ◆`, gold: r.gold };
+  return { ok: false, text: '?' };
+};
+G.heroUnlocked = (k) => !!(G.state && G.state.recruited && G.state.recruited[k]) || G.heroReq(k).ok;
 G.unlockedHeroes = () => Object.keys(G.HEROES).filter(G.heroUnlocked);
 // parceiro que entra no golpe em dupla (o escolhido, ou o primeiro liberado que não é o herói)
 G.partnerOf = () => {
@@ -210,7 +279,10 @@ G.STORY = {
 // Corrige saves antigos (antes do herói ocupar o centro do tabuleiro).
 G.fixState = function (st) {
   for (const k of Object.keys(G.HEROES)) if (!st.heroes[k]) st.heroes[k] = { lv: 1, exp: 0 };
-  if (!G.HEROES[st.hero] || (G.HEROES[st.hero].unlock && !st.cleared[G.HEROES[st.hero].unlock])) st.hero = 'ren';
+  st.recruited = st.recruited || {}; st.kills = st.kills || 0;
+  const prev = G.state; G.state = st;
+  if (!G.HEROES[st.hero] || !G.heroUnlocked(st.hero)) st.hero = 'ren';
+  G.state = prev;
   if (st.board[4] !== 'HERO') {
     const moved = st.board[4];
     st.board[4] = 'HERO';
@@ -227,6 +299,6 @@ G.newState = function () {
     owned: { chama: 1, folha: 1 },          // selo -> estrelas
     // 3x3: centro = herói; linha de cima = suportes (V, ↑V, ↓V)
     board: ['chama', 'folha', null, null, 'HERO', null, null, null, null],
-    cleared: {}, best: {}, introSeen: false, finished: false,
+    cleared: {}, best: {}, introSeen: false, finished: false, recruited: {}, kills: 0,
   };
 };

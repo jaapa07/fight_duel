@@ -31,19 +31,50 @@ Sistemas adotados (com nomes próprios):
 | Mika Sora — Leque do Vento | Leque | Verde `#7affc8` + rosa `#ff7ac0` | Redemoinho / Lâminas de Brisa / Ciclone / Pena Cortante |
 | Bram Kettle — Martelo-Lanterna | Martelo | Vermelho `#ff5a1a` + ouro `#ffd040` | Erupção / Tremor / Lanterna Giratória / Meteoro |
 | Aiko Hiba — Arco do Crepúsculo | Arco (ataque à distância) | Âmbar `#ffb030` | Flechas para o alto / Flecha perfurante gigante / Flechas aéreas / Mergulho |
-| Tetsu Gara — Lança de Prata | Lança (alcance longo) | Laranja-fogo `#ff6a3a` | Varredura alta / Investida com estocada / Giro aéreo / Mergulho |
+| Tetsu Gara — Lança de Prata | Lança (alcance longo) | Laranja-fogo `#ff6a3a` | Lança Giratória / Investida do Dragão / Hélice de Prata / Estocada Celeste |
+| Kaito Kage — Adagas da Sombra | Adagas gêmeas | Violeta `#9a5aff` | Ascensão Sombria / Leque de Kunais / Passo Fantasma / Lua Negra |
+| Yuki Shimo — Cajado da Geada | Cajado de gelo (à distância) | Azul-gelo `#6ad8ff` | Pilar de Gelo / Lança Glacial / Nevasca / Cometa de Gelo |
+| Goro Iwa — Punhos de Pedra | Manoplas | Laranja `#ff8a2a` | Gancho Vulcânico / Punho Sísmico / Chuva de Socos / Queda de Rocha |
+| Rin Tsukuyo — Foice da Lua | Foice | Magenta `#ff5ad8` | Lua Crescente / Ceifa Fantasma / Roda Lunar / Ceifa Final |
+| Haru Hikari — Espada da Aurora | Espada e escudo | Dourado `#ffe060` | Escudo Ascendente / Lâmina da Aurora / Cruz de Luz / Julgamento |
 
-### Heróis desbloqueáveis
+### Passivas (o jeito de lutar de cada um)
 
-Começa só com Ren. Cada fase vencida pela primeira vez libera um aliado novo
-(aparece na tela de resultado como **NOVO ALIADO**):
-
-| Fase vencida | Herói liberado |
+| Herói | Passiva |
 |---|---|
-| 1 — Rua das Lanternas | Mika (leque) |
-| 2 — Telhados | Aiko (arco) |
-| 3 — Bosque Sussurrante | Bram (martelo) |
-| 4 — Portão do Véu | Tetsu (lança) |
+| Ren | Dash longo e esquiva no ar |
+| Mika | Plana segurando o pulo |
+| Bram | Não recua durante o golpe final |
+| Aiko | Ataque básico são flechas (o 3º golpe solta três) |
+| Tetsu | Maior alcance do jogo, dash no ar |
+| Kaito | Golpes 60% mais rápidos; o dash atravessa os inimigos cortando |
+| Yuki | Ataque básico são esferas de gelo que deixam os inimigos lentos; plana |
+| Goro | Socos pesados, não recua; o 3º soco solta uma onda de choque no chão |
+| Rin | A foice acerta na frente **e atrás**; cada golpe rouba um pouco de vida |
+| Haru | O escudo segura golpes de frente (30% do dano, sem cambalear); técnicas de luz curam |
+
+Cada herói tem suas 4 técnicas próprias (`src/techs.js` e `entities.js`), e o mergulho (↓C no ar)
+termina com um efeito diferente para cada um.
+
+### Heróis para conquistar (10)
+
+Começa só com Ren. Os outros chegam por conquistas diferentes (a tela de resultado mostra
+**NOVO ALIADO**, e a aba Heróis mostra o progresso de cada um):
+
+| Herói | Como conquistar |
+|---|---|
+| Mika (leque) | Vencer a Fase 1 |
+| Aiko (arco) | Vencer a Fase 2 |
+| Bram (martelo) | Vencer a Fase 3 |
+| Tetsu (lança) | Vencer a Fase 4 |
+| Kaito (adagas) | Rank A ou S na Fase 1 |
+| Yuki (cajado de gelo) | Derrotar 250 inimigos no total |
+| Goro (manoplas) | Recrutar por 1500 Lúmens na aba Heróis |
+| Rin (foice) | Rank S em qualquer fase |
+| Haru (espada e escudo) | Somar 25 níveis entre todos os heróis |
+
+**Upar vários:** cada herói tem nível próprio (até 50). O parceiro escolhido ganha **metade da EXP**
+do herói principal, então dá para treinar dois de cada vez.
 
 ### Golpe em Dupla (super do parceiro)
 
@@ -59,6 +90,11 @@ celular): o parceiro entra na tela, solta o super e some. Os inimigos ficam lent
 | Bram | Martelo do Trovão | Salto enorme e martelada que racha o chão com pilares de fogo |
 | Aiko | Chuva de Flechas | Atira para o céu e cai uma chuva de flechas na frente |
 | Tetsu | Mil Estocadas | Investida, sequência de estocadas e golpe final que lança |
+| Kaito | Dança das Mil Sombras | Some e reaparece cortando cada inimigo, depois um corte em toda a tela |
+| Yuki | Era do Gelo | Congela todos os inimigos, chuva de gelo e estilhaço final |
+| Goro | Punho do Vulcão | Rajada de socos e gancho com três pilares de fogo |
+| Rin | Eclipse Carmesim | Puxa os inimigos para a lua, ceifa e cura o herói a cada acerto |
+| Haru | Aurora Sagrada | Cura 25% do herói, dá escudo e solta pilares de luz pela tela |
 
 ### Evolução (formas)
 
@@ -85,6 +121,14 @@ celular): o parceiro entra na tela, solta o super e some. Os inimigos ficam lent
 ![Chefe](img/3d_chefe.png)
 
 ## 4. Arte 3D
+
+### Rostos
+
+Rostos pintados em textura de alta resolução (512 px por expressão): olhos grandes de anime com íris
+em camadas, anel claro, pupila, três brilhos, cílio grosso com pontas, dobra da pálpebra e cílio
+inferior. Os heróis ficam de 3/4 para a câmera e **viram a cabeça para o jogador**, então os dois
+olhos aparecem durante a luta. Cabeça com bochechas mais cheias e queixo menor.
+
 
 ![Rostos](img/3d_rostos.png)
 
