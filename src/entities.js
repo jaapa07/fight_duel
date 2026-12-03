@@ -331,7 +331,7 @@ G.Player = class {
     if (this.y >= floor && this.vy >= 0) {
       if (!this.ground && this.vy > 2) sc.fx.push(new G.FX('dust', this.x, floor - 2));
       this.y = floor; this.vy = 0;
-      if (floor === G.GROUND && !(sc.pitAt && sc.pitAt(this.x, -24))) this.safeX = this.x;
+      if (floor === G.GROUND && !(sc.pitAt && sc.pitAt(this.x, -40))) this.safeX = this.x;
       if (!this.ground) {
         this.ground = true; this.airDashed = false; this.jumps = 0;
         if (this.state === 'air') this.set('idle', 'idle');
@@ -349,7 +349,7 @@ G.Player = class {
     const dmg = Math.round(this.st.hp * 0.08);
     this.hp = Math.max(1, this.hp - dmg);
     sc.popup('-' + dmg, this.x, G.GROUND - 30, '#ff6a6a', 9);
-    this.x = this.safeX || 60; this.y = G.GROUND - 50; this.vx = 0; this.vy = 0;
+    this.x = this.safeX || 60; this.y = G.GROUND - 6; this.vx = 0; this.vy = 0; // volta quase no chão: não dá tempo de escorregar de novo pro buraco
     this.ground = false; this.jumps = 1; this.inv = Math.max(this.inv, 90);
     this.set('air', 'fall');
     sc.shake(6);
