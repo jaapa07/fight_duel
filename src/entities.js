@@ -293,6 +293,8 @@ G.Player = class {
       this.vx = (R - L) * speed * 0.8;
       this.hitbox(this.stateT >= 3 && this.stateT <= 16, 0.95, 30, 36, -30, 1.5, 0);
       if (this.ground || this.anim.done && this.stateT > 18) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
+    } else if (this.state === 'launch' || this.state === 'sweep' || this.state === 'airup' || this.state === 'meteor') {
+      this.updateDirAttack();
     } else if (this.state === 'spup') {
       this.updateSpUp();
     } else if (this.state === 'spdown') {
@@ -369,7 +371,14 @@ G.Player = class {
 
   // ---- ataques básicos: combo de 3 golpes
   startAttack() {
-    if (!this.ground) { this.set('airatk', 'air'); G.audio.sfx('swing'); return; }
+    const up = G.held('up'), down = G.held('down');
+    if (!this.ground) {
+      if (down) { this.set('meteor', 'air'); this.vy = 7.5; this.vx = this.face * 1.4; G.audio.sfx('swing'); return; }
+      if (up) { this.set('airup', 'atk2'); this.vy = Math.min(this.vy, -1.6); G.audio.sfx('swing'); return; }
+      this.set('airatk', 'air'); G.audio.sfx('swing'); return;
+    }
+    if (up) { this.set('launch', 'atk2'); G.audio.sfx('swing'); return; }
+    if (down) { this.set('sweep', 'spdown'); G.audio.sfx('swing'); return; }
     this.combo = 0;
     this.set('atk', 'atk1');
     this.queued = false;
@@ -413,6 +422,50 @@ G.Player = class {
       }
     }
   }
+  // ---- golpes direcionais: ↑+ataque lança para cima, ↓+ataque rasteira,
+  // no ar ↑+ataque corte alto e ↓+ataque golpe meteoro (crava no chão)
+  dirShot(vx, vy, y, o = {}) {
+    const H = this.H, f = this.face;
+    const base = { owner: 'player', x: this.x + f * 10, y, vx, vy, w: 12, h: 10, life: 34, mult: 0.9, kb: 1, launch: o.launch || 0 };
+    if (H.ranged) this.scene.shots.push(new G.Shot(Object.assign(base, { kind: 'arrow' })));
+    else if (H.magic) this.scene.shots.push(new G.Shot(Object.assign(base, { kind: 'ice', col: 0x6ad8ff, onHit: (e) => G.TL.slow(e, 90) })));
+  }
+  updateDirAttack() {
+    const t = this.stateT, f = this.face, H = this.H, sc = this.scene;
+    const reach = H.reach[2];
+    const shooter = H.ranged || H.magic;
+    if (this.state === 'launch') { // lançador: joga o inimigo para o alto e dá um pulinho
+      this.vx = t < 8 ? f * 1.2 : this.vx * 0.8;
+      if (t === 4) { this.vy = -2.6; this.ground = false; sc.fx.push(new G.FX('slash', this.x + f * 14, this.y - 26, { flip: f < 0 })); if (shooter) this.dirShot(f * 4.2, -4.6, this.y - 20, { launch: -4 }); }
+      if (t >= 4 && t <= 12) this.hitbox(true, 1.1, reach + 4, 46, -46, 0.6, -6.2);
+      if (t > 10 && this.ground || t > 34) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
+    } else if (this.state === 'sweep') { // rasteira: baixa, larga, derruba
+      this.vx = t < 6 ? f * 2 : this.vx * 0.75;
+      if (t === 5) { sc.fx.push(new G.FX('dust', this.x + f * 12, this.y - 2)); if (shooter) this.dirShot(f * 6, 0, this.y - 5); }
+      if (t >= 5 && t <= 12) this.hitbox(true, 0.9, reach + 12, 14, -14, 2.4, -1.8);
+      if (t > 20) this.set('idle', 'idle');
+    } else if (this.state === 'airup') { // corte alto no ar
+      this.vx *= 0.9;
+      if (t === 3 && shooter) this.dirShot(f * 1.5, -6, this.y - 24, { launch: -3 });
+      if (t >= 3 && t <= 12) { const box = { x: this.x - 18, y: this.y - 58, w: 50 + reach * 0.6, h: 62 };
+        if (f < 0) box.x = this.x - box.w + 18;
+        for (const e of sc.enemies) if (!e.dead && !e.dying && !this.attackHits.has(e) && G.overlap(box, e.hurtbox())) { this.attackHits.add(e); sc.damageEnemy(e, 1.0, { kb: f * 0.5, launch: -4, x: e.x, y: e.y - e.h / 2 }); } }
+      if (this.ground || t > 20) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
+    } else { // meteoro: desce cravando, onda ao tocar o chão
+      this.vy = Math.max(this.vy, 7.5);
+      if (shooter && t % 5 === 1) this.dirShot(f * 1, 6.5, this.y - 6);
+      const box = { x: this.x - 14, y: this.y - 20, w: 28, h: 30 };
+      for (const e of sc.enemies) if (!e.dead && !e.dying && !this.attackHits.has(e) && G.overlap(box, e.hurtbox())) { this.attackHits.add(e); sc.damageEnemy(e, 1.2, { kb: f * 0.5, launch: 3, x: e.x, y: e.y - e.h / 2 }); }
+      if (t % 2 === 0) G.VFX.energySmoke(this.x, this.y - 10, parseInt(H.color.slice(1), 16), 1, 7);
+      if (this.ground) {
+        sc.shake(6); G.audio.sfx('stomp');
+        sc.fx.push(new G.Ring(this.x, this.y, H.color, 34, 3));
+        for (const e of sc.enemies) if (!e.dead && !e.dying && Math.abs(e.x - this.x) < 36 && e.y > G.GROUND - 30) sc.damageEnemy(e, 0.7, { kb: Math.sign(e.x - this.x) * 2.5, launch: -2.5 });
+        this.set('idle', 'idle');
+      }
+    }
+  }
+
   // arqueira: flechas no combo (o 3º golpe solta três em leque)
   shootArrows(n) {
     const sc = this.scene, f = this.face;

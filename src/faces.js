@@ -118,6 +118,50 @@ G.Faces = {
     }
   },
 
+  // boca de anime: aberta em "D" com língua, dentes no grito, "o" na dor
+  animeMouth(c, P, s, ex, ink) {
+    const [x, y] = P(0, s.mouthY + 0.07);
+    const mw = s.mouthW * 1.65;
+    const inside = s.mouthCol || '#7a1830', tongue = '#ff8a9a';
+    c.lineJoin = 'round';
+    const fillMouth = (w, h, topCurve) => {
+      c.fillStyle = inside;
+      c.beginPath();
+      c.moveTo(x - w / 2, y);
+      c.quadraticCurveTo(x, y + topCurve, x + w / 2, y);
+      c.quadraticCurveTo(x + w * 0.35, y + h, x, y + h);
+      c.quadraticCurveTo(x - w * 0.35, y + h, x - w / 2, y);
+      c.closePath(); c.fill();
+      c.save(); c.clip();
+      c.fillStyle = tongue; c.beginPath(); c.ellipse(x + w * 0.05, y + h * 0.95, w * 0.32, h * 0.45, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.strokeStyle = ink; c.lineWidth = 2.6; c.stroke();
+    };
+    if (ex === 4) { // grito
+      fillMouth(mw * 0.7, mw * 0.62, -2);
+      c.fillStyle = '#fffaf0'; c.fillRect(x - mw * 0.22, y - 0.5, mw * 0.44, 3);
+    } else if (ex === 2) { // raiva: dentes cerrados
+      c.fillStyle = '#fffaf0';
+      c.beginPath(); c.moveTo(x - mw * 0.36, y); c.lineTo(x + mw * 0.36, y - 2); c.lineTo(x + mw * 0.3, y + 6); c.lineTo(x - mw * 0.3, y + 6); c.closePath(); c.fill();
+      c.strokeStyle = ink; c.lineWidth = 2.4; c.stroke();
+      c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - mw * 0.33, y + 3); c.lineTo(x + mw * 0.33, y + 2); c.stroke();
+    } else if (ex === 3) { // dor
+      c.fillStyle = inside; c.beginPath(); c.ellipse(x, y + 4, mw * 0.16, mw * 0.2, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = ink; c.lineWidth = 2.4; c.stroke();
+    } else if (s.smile || ex === 1) { // sorriso aberto
+      fillMouth(mw * 0.5, mw * 0.32, 1.5);
+    } else if (s.smirk) { // meio sorriso de lado
+      c.strokeStyle = ink; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(x - mw * 0.32, y + 1); c.quadraticCurveTo(x + mw * 0.05, y + 5, x + mw * 0.36, y - 3); c.stroke();
+      c.fillStyle = inside; c.beginPath(); c.moveTo(x + mw * 0.02, y + 3.5); c.quadraticCurveTo(x + mw * 0.2, y + 5, x + mw * 0.3, y - 1); c.closePath(); c.fill();
+    } else { // neutra, pequena e aberta
+      fillMouth(mw * 0.36, mw * 0.2, 1);
+    }
+    // sombra do lábio inferior
+    c.strokeStyle = 'rgba(190,90,90,0.4)'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(x - mw * 0.14, y + mw * 0.36 + 3); c.lineTo(x + mw * 0.14, y + mw * 0.36 + 3); c.stroke();
+  },
+
   paint(c, map, s, ex) {
     const P = (phi, hy) => map(phi, hy);
     const ink = s.ink || '#1a1020';
@@ -217,7 +261,8 @@ G.Faces = {
       c.beginPath(); c.moveTo(x + 1, y - 6); c.lineTo(x + 3, y); c.lineTo(x - 1, y + 1); c.stroke();
     }
     // --------------------------------------------------------- boca
-    {
+    if (hero) this.animeMouth(c, P, s, ex, ink);
+    else {
       const [x, y] = P(0, s.mouthY);
       const mw = s.mouthW;
       c.strokeStyle = ink; c.lineWidth = 2.5;

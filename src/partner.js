@@ -320,6 +320,7 @@
       const J = v.J;
       G.applyPose(J, G.samplePose(this.pose, this.prog, this.loop));
       G.lookCam(J, this.face);
+      if (!this.px0) this.px0 = this.x; G.hairSway(J, this.x - (this.lx ?? this.x), (this.y - (this.ly ?? this.y)), this.face, sc.t, this.trail); this.lx = this.x; this.ly = this.y;
       if (J.scarf) R.scarf(J, this.face, false);
       J.face.set(this.t < 14 ? 4 : 2);
       if (J.pony) J.pony.forEach((sj, i) => { sj.rotation.x = (i ? 0.12 : 0.7) + Math.sin(sc.t * 0.2 + i) * 0.12; });

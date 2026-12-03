@@ -85,6 +85,8 @@ G.Models = {
     const m = this.part(geo, mat, parent, pos, line);
     m.scale.z = flat;
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    m.userData.len = len;
+    if (this._locks) this._locks.push(m);
     return m;
   },
   canvasTex(key, w, h, draw) {
@@ -218,6 +220,10 @@ G.Models = {
     J.face = { tex: ftex, cur: 0, set(i) { if (i !== this.cur) { this.cur = i; ftex.offset.x = i / G.Faces.N; } } };
     if (S.oni) this.oniHead(S, head, hr, hc);
     this.hair(S, J, head, hr, hc, key);
+    // mechas que balançam (pivô na raiz de cada mecha)
+    J.hairLocks = (this._locks || []).map((m) => ({ m, q: m.quaternion.clone(), w: Math.min(1.3, Math.max(0.25, (m.userData.len || 4) / 9)) }));
+    J.sw = { x: 0, v: 0, z: 0 };
+    this._locks = null;
     // ---------------- braços
     const arm = (side) => {
       const sh = this.joint(torso, side * (4.1 * bw + 0.7), 10.2, 0);
@@ -324,11 +330,18 @@ G.Models = {
       for (const sx of [-1, 1]) this.lock(head, [sx * hr * 0.8, hc + 1, -1.5], V(sx, -0.4, -0.6), 4, 1.5, H);
       return;
     }
-    // calota (deixa a testa à mostra)
-    const cap = this.part(new THREE.SphereGeometry(hr * 1.06, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), H, head, [0, hc + 0.2, -0.3], 0.4);
-    cap.rotation.x = -0.62;
-    cap.scale.z = 0.95;
-    const back = this.part(new THREE.SphereGeometry(hr * 1.03, 16, 10, Math.PI * 0.9, Math.PI * 1.2, Math.PI * 0.25, Math.PI * 0.5), H, head, [0, hc, -0.4], 0.3);
+    this._locks = [];
+    // calota cheia: cobre o topo inteiro e desce até a linha da franja
+    const cap = this.part(new THREE.SphereGeometry(hr * 1.08, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.53), H, head, [0, hc + 0.15, -0.15], 0.4);
+    cap.rotation.x = -0.36;
+    cap.scale.z = 0.98;
+    // laterais e nuca (sem buraco de pele): tudo menos o rosto
+    const back = this.part(new THREE.SphereGeometry(hr * 1.05, 22, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.18, Math.PI * 0.55), H, head, [0, hc, -0.15], 0.3);
+    // tufos sobre as têmporas (cobrem o espaço entre franja e orelha)
+    for (const sx of [-1, 1]) {
+      const t = this.part(new THREE.SphereGeometry(hr * 0.5, 10, 8), H, head, [sx * hr * 0.72, hc + hr * 0.45, hr * 0.28], 0.25);
+      t.scale.set(0.7, 1.0, 0.8);
+    }
     if (S.hairStyle === 'spiky') {
       // espetos irradiando para cima e para trás (estilo shonen)
       const spikes = [];
@@ -346,13 +359,19 @@ G.Models = {
         this.lock(head, p, V(dx, dy + 0.3, dz - 0.25), 6.5 - ring * 0.8 + ((dx * 7) % 1.2), 2.0, ring === 1 ? H2 : H);
       }
       // franja caindo sobre a testa + costeletas
-      const bangs = [[-0.55, 0.1, -0.5], [-0.2, 0.0, -0.15], [0.15, 0.0, 0.2], [0.5, 0.1, 0.55]];
-      for (const [x, tilt, sx] of bangs) this.lock(head, [x * hr, hc + hr * 0.82, hr * 0.6], V(sx * 0.5, -1, 0.75 + tilt), 3.6, 1.5, H, 0.45);
-      for (const sx of [-1, 1]) this.lock(head, [sx * hr * 0.88, hc + hr * 0.3, hr * 0.15], V(sx * 0.15, -1, 0.1), 4.5, 1.1, H, 0.5);
+      const bangs = [[-0.7, 0.15, -0.7], [-0.42, 0.05, -0.4], [-0.15, 0.0, -0.1], [0.12, 0.0, 0.15], [0.4, 0.05, 0.45], [0.68, 0.15, 0.7]];
+      for (const [x, tilt, sx] of bangs) this.lock(head, [x * hr, hc + hr * 0.84, hr * 0.58], V(sx * 0.5, -1, 0.7 + tilt), 4.0, 1.6, (x * 10 | 0) % 2 ? H2 : H, 0.45);
+      for (const sx of [-1, 1]) {
+        this.lock(head, [sx * hr * 0.9, hc + hr * 0.35, hr * 0.2], V(sx * 0.15, -1, 0.1), 5.5, 1.3, H, 0.5);
+        this.lock(head, [sx * hr * 0.95, hc + hr * 0.1, -hr * 0.3], V(sx * 0.3, -1, -0.2), 5, 1.4, H, 0.5);
+      }
+      // nuca: mechas para baixo e para trás
+      for (let i = -2; i <= 2; i++) this.lock(head, [i * hr * 0.28, hc - hr * 0.1, -hr * 0.85], V(i * 0.2, -1, -0.5), 4.5, 1.6, H, 0.5);
     } else if (S.hairStyle === 'pony') {
       // franja lateral + rabo de cavalo longo em segmentos (balança)
-      const bangs = [[-0.6, -0.6], [-0.3, -0.3], [0.05, 0.1], [0.4, 0.5], [0.65, 0.8]];
-      for (const [x, sx] of bangs) this.lock(head, [x * hr, hc + hr * 0.84, hr * 0.55], V(sx * 0.6, -1, 0.8), 3.4, 1.6, H, 0.45);
+      const bangs = [[-0.72, -0.7], [-0.45, -0.45], [-0.18, -0.15], [0.08, 0.1], [0.36, 0.45], [0.6, 0.7], [0.78, 0.9]];
+      for (const [x, sx] of bangs) this.lock(head, [x * hr, hc + hr * 0.85, hr * 0.55], V(sx * 0.6, -1, 0.78), 3.8, 1.7, H, 0.45);
+      for (let i = -2; i <= 2; i++) this.lock(head, [i * hr * 0.3, hc + hr * 0.1, -hr * 0.85], V(i * 0.15, -1, -0.35), 4.5, 1.6, H, 0.5);
       for (const sx of [-1, 1]) this.lock(head, [sx * hr * 0.9, hc + hr * 0.2, hr * 0.25], V(sx * 0.1, -1, 0.15), 7.5, 1.3, H2, 0.5);
       const tie = this.joint(head, 0, hc + hr * 0.75, -hr * 0.85);
       this.part(new THREE.TorusGeometry(1.1, 0.5, 6, 12), this.toon(S.accent), tie, [0, 0, 0], 0.2);
@@ -381,16 +400,17 @@ G.Models = {
       const bangs = [[-0.65, -0.5], [-0.35, -0.2], [0, 0], [0.35, 0.2], [0.65, 0.5]];
       for (const [x, sx] of bangs) this.lock(head, [x * hr, hc + hr * 0.86, hr * 0.5], V(sx * 0.35, -1, 0.75), 3.8, 1.7, H, 0.45);
       for (const sx of [-1, 1]) this.lock(head, [sx * hr * 0.92, hc + hr * 0.3, hr * 0.2], V(sx * 0.08, -1, 0.1), 10, 1.5, H2, 0.5);
-      for (let i = 0; i < 7; i++) {
-        const a = Math.PI * (0.65 + 0.7 * i / 6);
+      for (const x of [-0.82, 0.82]) this.lock(head, [x * hr, hc + hr * 0.7, hr * 0.45], V(x * 0.3, -1, 0.6), 4.5, 1.7, H, 0.45);
+      for (let i = 0; i < 11; i++) {
+        const a = Math.PI * (0.55 + 0.9 * i / 10);
         this.lock(head, [Math.cos(a) * hr * 0.85, hc + hr * 0.4, Math.sin(a) * hr * 0.75 - 0.4], V(Math.cos(a) * 0.15, -1, -0.22), 13 + (i % 2) * 2, 2.1, i % 2 ? H2 : H, 0.6);
       }
       const orn = this.joint(head, -hr * 0.75, hc + hr * 0.7, hr * 0.15);
       this.part(new THREE.OctahedronGeometry(1.1, 0), this.glow(S.energy, 0.9), orn, [0, 0, 0], 0.1);
     } else if (S.hairStyle === 'band') {
       // cabelo curto bagunçado, faixa na testa com pontas soltas, barba
-      for (let i = 0; i < 9; i++) {
-        const a = Math.PI * 2 * i / 9;
+      for (let i = 0; i < 14; i++) {
+        const a = Math.PI * 2 * i / 14;
         this.lock(head, [Math.cos(a) * hr * 0.6, hc + hr * 0.8, Math.sin(a) * hr * 0.55 - 0.8], V(Math.cos(a), 0.9, Math.sin(a) - 0.3), 3.6, 1.7, i % 2 ? H2 : H);
       }
       const band = this.part(new THREE.CylinderGeometry(hr * 1.0, hr * 1.02, 1.6, 22, 1, true), this.toon(S.accent, { side: THREE.DoubleSide }), head, [0, hc + hr * 0.42, 0], 0.2);
@@ -1063,6 +1083,22 @@ const BASE_POSE = { hy: 0, hrx: 0, hry: 0, hrz: 0, trx: 0, try: 0, nrx: 0, rs: 0
   rt: 0, rk: 0, lt: 0, lk: 0, wrx: 0, wry: 0, wrz: 0 };
 const K = (p, o) => Object.assign({ p }, o);
 
+// cabelo balançando: mola que segue a velocidade (corre -> joga para trás, pulo -> sobe/desce)
+const _sq = new THREE.Quaternion(), _se = new THREE.Euler();
+G.hairSway = function (J, vx, vy, face, t, running) {
+  if (!J.hairLocks || !J.hairLocks.length) return;
+  const S = J.sw;
+  const fwd = vx * (face || 1);
+  const bob = running ? Math.sin(t * 0.45) * 0.09 : Math.sin(t * 0.05) * 0.025;
+  const tx = G.clamp(fwd * 0.16 - vy * 0.035, -0.45, 0.6) + bob;
+  S.v += (tx - S.x) * 0.16; S.v *= 0.74; S.x += S.v;
+  S.z = (running ? Math.sin(t * 0.225) * 0.07 : Math.sin(t * 0.03) * 0.03) - S.v * 0.3;
+  for (const L of J.hairLocks) {
+    _se.set(S.x * L.w, 0, S.z * L.w);
+    L.m.quaternion.copy(_sq.setFromEuler(_se)).multiply(L.q);
+  }
+};
+
 G.POSES = {
   idle: [K(0, { hy: 0, trx: 6, rs: -35, rsz: -10, re: -50, wrx: -60, ls: 8, lsz: 10, le: -20, lt: -12, lk: 14, rt: 14, rk: 8 }),
     K(0.5, { hy: -0.5, trx: 9, nrx: 3, rs: -38, rsz: -10, re: -55, wrx: -60, ls: 10, lsz: 12, le: -24, lt: -12, lk: 18, rt: 14, rk: 12 }),
@@ -1107,6 +1143,16 @@ G.POSES = {
   win: [K(0, { trx: -5, nrx: -10, rs: -175, re: 0, wrx: 0, ls: 10, lsz: 20, le: -60, lt: -10, lk: 10, rt: 15 }),
     K(0.5, { hy: 1, trx: -8, nrx: -15, rs: -180, re: 0, wrx: 0, ls: 10, lsz: 25, le: -70, lt: -10, lk: 10, rt: 15 }),
     K(1, { trx: -5, nrx: -10, rs: -175, re: 0, wrx: 0, ls: 10, lsz: 20, le: -60, lt: -10, lk: 10, rt: 15 })],
+  // golpes direcionais
+  uppercut: [K(0, { hy: -4, trx: 30, try: 20, rs: 40, rsz: -10, re: -30, wrx: -80, ls: 20, le: -40, lt: -70, lk: 90, rt: 40, rk: 70 }),
+    K(0.35, { hy: 1, trx: -10, try: -10, rs: -150, re: -10, wrx: 0, ls: -40, le: -30, lt: -20, lk: 20, rt: 10, rk: 10 }),
+    K(1, { hy: 2, trx: -20, try: -20, rs: -205, re: 0, wrx: 20, ls: -60, le: -30, lt: -5, lk: 10, rt: 5, rk: 30 })],
+  sweep: [K(0, { hy: -5, trx: 25, try: 30, rs: -60, re: -20, wrx: -40, ls: 20, le: -40, lt: -80, lk: 110, rt: 50, rk: 40 }),
+    K(0.4, { hy: -7, trx: 35, try: -20, rs: 30, rsz: -30, re: 0, wrx: -100, ls: 40, le: -20, lt: -95, lk: 125, rt: 80, rk: 0 }),
+    K(1, { hy: -7, trx: 35, try: -25, rs: 40, rsz: -30, re: 0, wrx: -105, ls: 40, le: -20, lt: -95, lk: 125, rt: 80, rk: 0 })],
+  meteor: [K(0, { trx: -20, rs: -200, re: -20, wrx: 30, ls: -150, lt: -60, lk: 90, rt: -50, rk: 90 }),
+    K(0.3, { trx: 45, rs: -20, re: 0, wrx: -95, ls: -20, le: -20, lt: -80, lk: 100, rt: -60, rk: 100 }),
+    K(1, { trx: 50, rs: -10, re: 0, wrx: -100, ls: -10, le: -20, lt: -80, lk: 100, rt: -60, rk: 100 })],
   // brutamontes
   windup: [K(0, { trx: -20, try: 30, rs: -200, rsz: -20, re: -40, ls: -190, lsz: 20, le: -40, lt: -10, lk: 20, rt: 30, rk: 10, hy: 1 })],
   attack: [K(0, { trx: 40, try: -20, rs: -20, re: 0, ls: -10, le: 0, lt: -70, lk: 60, rt: 45, hy: -3 }),

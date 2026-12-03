@@ -144,7 +144,7 @@
     if ((t + 37) % 190 < 7) return 1;
     return 0;
   };
-  const ATTACK_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'dash', 'tech'];
+  const ATTACK_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'dash', 'tech', 'launch', 'sweep', 'airup', 'meteor'];
 
   // ----------------------------------------------------------- efeitos
   G.FX = class {
@@ -324,7 +324,8 @@
   };
 
   // ------------------------------------------------------------- herói
-  const TRAIL_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'tech'];
+  const TRAIL_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'tech', 'launch', 'sweep', 'airup', 'meteor'];
+  const DIR_POSE = { launch: ['uppercut', 22], sweep: ['sweep', 16], airup: ['atk2', 14], meteor: ['meteor', 10] };
   const POSE_OF = { airatk: 'air', spdive: 'spdown' };
   G.Player.prototype.draw = function (ctx, R) {
     const S = specOf(this.key);
@@ -336,10 +337,12 @@
     let pose = POSE_OF[this.state] || this.anim.name;
     let prog = progOf(this.anim);
     if (this.state === 'spdive') prog = 0.7;
+    if (DIR_POSE[this.state]) { pose = DIR_POSE[this.state][0]; prog = Math.min(1, this.stateT / DIR_POSE[this.state][1]); }
     if (this.state === 'tech' && this.techData && this.techData.pose) { pose = this.techData.pose; if (this.techData.prog !== undefined) prog = this.techData.prog; }
     if (this.state === 'dash' && this.dashDir !== 'h') pose = this.dashDir === 'up' ? 'jump' : 'fall';
     G.applyPose(J, G.samplePose(pose, prog, loops(this.anim)));
     G.lookCam(J, this.face, this.state === 'ko' ? 0 : 0.42);
+    G.hairSway(J, this.vx, this.vy, this.face, sc.t, this.state === 'run' || this.state === 'dash');
     // evolução visível
     const form = G.formOf(this.key);
     const lvl = aw ? Math.max(1, form) : Math.min(form, 1);
