@@ -260,7 +260,9 @@ G.Player = class {
       this.vx = (R - L) * speed;
       if (R && !L) this.face = 1;
       if (L && !R) this.face = -1;
-      if (G.hit('jump') && (this.ground || this.jumps < 2)) {
+      if (this.ground && this.y < G.GROUND - 1 && G.held('down') && G.hit('jump')) {
+        this.dropT = 14; this.ground = false; this.y += 1; // desce da plataforma
+      } else if (G.hit('jump') && (this.ground || this.jumps < 2)) {
         const second = !this.ground;
         this.vy = -this.H.jump * (second ? 0.88 : 1); this.ground = false; this.jumps = second ? 2 : 1;
         G.audio.sfx('jump');
@@ -308,14 +310,24 @@ G.Player = class {
       if (this.anim.done && this.stateT > 20) this.set('idle', 'idle');
     }
 
-    // física
+    // física (chão com buracos e plataformas de mão única)
     this.vy += 0.28;
     if (this.state === 'dash' && this.dashDir === 'h' && this.H.airDash && !this.ground) this.vy = Math.min(this.vy, 0);
+    if (this.dropT > 0) this.dropT--;
+    const px = this.x, py = this.y;
     this.x += this.vx;
     this.y += this.vy;
-    if (this.y >= G.GROUND) {
-      if (!this.ground && this.vy > 2) sc.fx.push(new G.FX('dust', this.x, this.y - 2));
-      this.y = G.GROUND; this.vy = 0;
+    // dentro de um buraco: as paredes seguram o herói
+    if (this.y > G.GROUND + 1 && sc.pitAt) {
+      const pit = sc.pitAt(px);
+      if (pit) this.x = G.clamp(this.x, pit[0] + 4, pit[1] - 4);
+    }
+    const floor = sc.supportY ? sc.supportY(this.x, py, this.dropT > 0) : G.GROUND;
+    if (floor === Infinity && this.y > G.GROUND + 70) { this.fallOut(); return; }
+    if (this.y >= floor && this.vy >= 0) {
+      if (!this.ground && this.vy > 2) sc.fx.push(new G.FX('dust', this.x, floor - 2));
+      this.y = floor; this.vy = 0;
+      if (floor === G.GROUND && !(sc.pitAt && sc.pitAt(this.x, -24))) this.safeX = this.x;
       if (!this.ground) {
         this.ground = true; this.airDashed = false; this.jumps = 0;
         if (this.state === 'air') this.set('idle', 'idle');
@@ -324,6 +336,22 @@ G.Player = class {
     } else this.ground = false;
     this.x = G.clamp(this.x, sc.minX + 8, sc.maxX - 8);
     this.anim.update(dt);
+  }
+
+  // caiu no buraco: perde um pouco de vida e volta para a beirada
+  fallOut() {
+    const sc = this.scene;
+    sc.falls = (sc.falls || 0) + 1;
+    const dmg = Math.round(this.st.hp * 0.08);
+    this.hp = Math.max(1, this.hp - dmg);
+    sc.popup('-' + dmg, this.x, G.GROUND - 30, '#ff6a6a', 9);
+    this.x = this.safeX || 60; this.y = G.GROUND - 50; this.vx = 0; this.vy = 0;
+    this.ground = false; this.jumps = 1; this.inv = Math.max(this.inv, 90);
+    this.set('air', 'fall');
+    sc.shake(6);
+    sc.fx.push(new G.Ring(this.x, this.y - 12, '#ffffff', 24, 2));
+    G.audio.sfx('hurt');
+    this.anim.update(1 / 60);
   }
 
   // ---- ataques básicos: combo de 3 golpes

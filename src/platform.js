@@ -4,7 +4,7 @@
 
 G.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); // iPadOS
-G.hasTouch = G.isMobile || (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+G.hasTouch = /[?&]touch=1/.test(location.search) || G.isMobile || (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
 
 G.QUALITY = {
   alta:  { name: 'alta',  dpr: 2,   shadows: true,  shadowMap: 2048, bloom: true,  msaa: 4, particles: 1 },

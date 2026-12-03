@@ -4,7 +4,12 @@
 
 G.Touch = {
   init() {
-    if (!G.hasTouch) return;
+    if (this.root) return;
+    if (!G.hasTouch) {
+      // aparelho não se declarou de toque: liga os botões no primeiro toque na tela
+      addEventListener('touchstart', () => { G.hasTouch = true; G.Touch.init(); }, { once: true, passive: true });
+      return;
+    }
     const root = document.createElement('div');
     root.id = 'touch';
     root.innerHTML = `

@@ -404,6 +404,20 @@ G.StageScene = class {
         G.audio.playMusic(G.SONGS[this.S.music]);
     this.banner(this.S.name, '#ffe98a');
   }
+  // ---- terreno: buracos e plataformas
+  pitAt(x, m = 3) {
+    for (const P of this.S.pits || []) if (x > P[0] + m && x < P[1] - m) return P;
+    return null;
+  }
+  // altura do apoio mais alto abaixo de y (Infinity = buraco sem fundo)
+  supportY(x, y, noPlat) {
+    let best = this.pitAt(x) ? Infinity : G.GROUND;
+    if (!noPlat) for (const [a, b, h] of this.S.plats || []) {
+      const top = G.GROUND - h;
+      if (x >= a && x <= b && y <= top + 0.5 && top < best) best = top;
+    }
+    return best;
+  }
   banner(text, col) { this.bannerText = text; this.bannerCol = col; this.bannerT = 110; }
   popup(text, x, y, col, size) { this.fx.push(new G.Popup(text, x, y, col, size)); }
   shake(n) { this.shakeT = Math.max(this.shakeT, n); }
@@ -659,7 +673,7 @@ G.StageScene = class {
   // ---- desenho (mundo em 3D + HUD 2D por cima)
   draw(ctx) {
     const R = G.R3;
-    R.setStage(this.S.id, this.S.length);
+    R.setStage(this.S.id, this.S.length, this.S);
     R.setCam(this.cam, { focus: this.player.x });
     R.shake = Math.max(R.shake, this.shakeT);
     const zoomTarget = this.player.state === 'awaken' ? 120 : this.boss && this.boss.state === 'intro' ? 70 : this.endT ? 90 : 0;

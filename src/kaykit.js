@@ -304,6 +304,7 @@ G.Kit = {
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
     const add = (name, h, x, z, opt = {}) => {
+      if (z > -40 && (R.pits || []).some(([a, b]) => x > a - 25 && x < b + 25)) return; // nada flutuando sobre buracos
       const p = this.prop(name, h, opt);
       if (!p) return;
       p.position.set(x, opt.y || 0, z);

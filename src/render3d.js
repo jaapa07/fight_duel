@@ -112,10 +112,16 @@ G.R3 = {
   },
 
   // ------------------------------------------------------------ cenários
-  setStage(key, length = 1600) {
-    if (this.stage === key && this.length === length) return;
+  setStage(key, length = 1600, terrain) {
+    if (this.stage === key && this.length === length && this.tobj === terrain) return;
+    this.tobj = terrain;
+    const tkey = terrain ? JSON.stringify([terrain.pits, terrain.plats]) : '';
+    if (this.stage === key && this.length === length && this.tkey === tkey) return;
     this.stage = key;
     this.length = length;
+    this.tkey = tkey;
+    this.pits = (terrain && terrain.pits) || [];
+    this.plats = (terrain && terrain.plats) || [];
     for (const c of [...this.env.children]) { this.env.remove(c); }
     const STY = {
       rua:     { fog: 0x1a1436, amb: 0x8a7ac0, ground: 0x6a6090 },
@@ -139,18 +145,33 @@ G.R3 = {
       this.env.add(moon);
       this.skyMoon = moon;
     } else this.skyMoon = null;
-    // chão
+    // chão: faixa de trás inteira + faixa da frente cortada pelos buracos
     const gtex = `bg_${key}_ground`;
-    const ground = new THREE.Mesh(this.geo.plane, this.lambert(gtex, L / 16, 520 / 48, { alphaTest: 0, side: THREE.FrontSide }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.scale.set(L, 520, 1);
-    ground.position.set(length / 2, 0, -180);
-    this.env.add(ground);
-    // borda frontal (degrau) para dar espessura ao chão
-    const lip = new THREE.Mesh(this.geo.box, this.lambert(gtex, L / 16, 1, { alphaTest: 0 }));
-    lip.scale.set(L, 24, 4);
-    lip.position.set(length / 2, -12, 80);
-    this.env.add(lip);
+    const BZ = -16; // fundo das fendas
+    const back = new THREE.Mesh(this.geo.plane, this.lambert(gtex, L / 16, (BZ + 440) / 48, { alphaTest: 0, side: THREE.FrontSide }));
+    back.rotation.x = -Math.PI / 2;
+    back.scale.set(L, BZ + 440, 1);
+    back.position.set(length / 2, 0, (BZ - 440) / 2);
+    this.env.add(back);
+    const solid = [];
+    let x0 = -450;
+    for (const [a, b] of [...this.pits].sort((p, q) => p[0] - q[0])) { solid.push([x0, a]); x0 = b; }
+    solid.push([x0, length + 450]);
+    for (const [a, b] of solid) {
+      const w = b - a;
+      const g = new THREE.Mesh(this.geo.plane, this.lambert(gtex, w / 16, (80 - BZ) / 48, { alphaTest: 0, side: THREE.FrontSide }));
+      g.rotation.x = -Math.PI / 2;
+      g.scale.set(w, 80 - BZ, 1);
+      g.position.set(a + w / 2, 0, (BZ + 80) / 2);
+      this.env.add(g);
+      // borda frontal (degrau) para dar espessura ao chão
+      const lip = new THREE.Mesh(this.geo.box, this.lambert(gtex, w / 16, 1, { alphaTest: 0 }));
+      lip.scale.set(w, 24, 4);
+      lip.position.set(a + w / 2, -12, 80);
+      this.env.add(lip);
+    }
+    for (const P of this.pits) this.builders.pit.call(this, P, gtex, BZ, key);
+    for (const P of this.plats) this.builders.platform.call(this, P, key);
     this.lights = [];
     const B = this.builders;
     const kit = G.Kit && G.Kit.ready;
@@ -165,6 +186,71 @@ G.R3 = {
   },
 
   builders: {
+    // fenda no chão: paredes de pedra, fundo escuro com brilho e névoa
+    pit([a, b], gtex, BZ, key) {
+      const w = b - a, D = 170, depth = 80 - BZ;
+      const glowC = { rua: 0x5a3aa0, telhado: 0x2a4a9a, bosque: 0x1a6a4a, portao: 0xb03a9a }[key] || 0x4a3a8a;
+      const wallM = this.lambert(gtex, w / 16, D / 16, { alphaTest: 0, color: 0x8a80a8, emissive: glowC, emissiveIntensity: 0.25 });
+      const backW = new THREE.Mesh(this.geo.box, wallM);
+      backW.scale.set(w, D, 2);
+      backW.position.set(a + w / 2, -D / 2, BZ - 1);
+      this.env.add(backW);
+      for (const x of [a, b]) {
+        const side = new THREE.Mesh(this.geo.box, this.lambert(gtex, depth / 16, D / 16, { alphaTest: 0, color: 0x9a90b8, emissive: glowC, emissiveIntensity: 0.25 }));
+        side.scale.set(2, D, depth);
+        side.position.set(x + (x === a ? -1 : 1), -D / 2, (BZ + 80) / 2);
+        this.env.add(side);
+        // borda clara no topo da beirada
+        const rim = new THREE.Mesh(this.geo.box, new THREE.MeshLambertMaterial({ color: 0xc8c0e0 }));
+        rim.scale.set(3, 2, depth);
+        rim.position.set(x, -0.5, (BZ + 80) / 2);
+        this.env.add(rim);
+      }
+      const bottom = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ color: 0x05030a }));
+      bottom.rotation.x = -Math.PI / 2;
+      bottom.scale.set(w, depth, 1);
+      bottom.position.set(a + w / 2, -D, (BZ + 80) / 2);
+      this.env.add(bottom);
+      // brilho subindo do fundo
+      for (let i = 0; i < 3; i++) {
+        const gl = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ map: G.VFX && G.VFX.tex ? G.VFX.tex.soft : null, color: glowC, transparent: true, opacity: 0.55 - i * 0.12, blending: THREE.AdditiveBlending, depthWrite: false }));
+        gl.scale.set(w * 1.3, 70, 1);
+        gl.position.set(a + w / 2, -62 + i * 16, BZ + 6 + i * 26);
+        this.env.add(gl);
+      }
+    },
+    // plataforma: tábua/laje com pilares até o chão (ou até o fundo da fenda)
+    platform([a, b, h], key) {
+      const w = b - a;
+      const S = {
+        rua:     { tex: 'tile_roof', color: 0xb08060, post: 0x6a4a3a },
+        telhado: { tex: 'tile_roof', color: 0xc07080, post: 0x5a3a4a },
+        bosque:  { tex: 'tile_wall', color: 0x8aa070, post: 0x5a4a30 },
+        portao:  { tex: 'tile_wall', color: 0x9a80d0, post: 0x4a2a6a },
+      }[key] || { tex: 'tile_wall', color: 0xa0a0a0, post: 0x505050 };
+      const slab = new THREE.Mesh(this.geo.box, this.lambert(S.tex, w / 16, 1, { alphaTest: 0, color: S.color }));
+      slab.scale.set(w, 8, 30);
+      slab.position.set(a + w / 2, h - 4, 0);
+      this.env.add(slab);
+      const top = new THREE.Mesh(this.geo.box, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: key === 'portao' ? 0xa040c0 : 0x000000, emissiveIntensity: 0.6 }));
+      top.scale.set(w, 1.2, 30.5);
+      top.position.set(a + w / 2, h + 0.2, 0);
+      top.material.color.setHex(key === 'portao' ? 0xe0a0ff : 0xe8dcc0);
+      this.env.add(top);
+      const overPit = (x) => this.pits.some(([p, q]) => x > p && x < q);
+      for (const x of [a + 5, b - 5]) {
+        const bottom = overPit(x) ? -170 : 0;
+        const post = new THREE.Mesh(this.geo.box, new THREE.MeshLambertMaterial({ color: S.post }));
+        post.scale.set(4, h - 8 - bottom, 4);
+        post.position.set(x, (h - 8 + bottom) / 2, -12);
+        this.env.add(post);
+      }
+      if (key === 'portao') { // cristal flutuando embaixo
+        const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xe070a0, emissive: 0x8a2a6a, flatShading: true }));
+        c.scale.set(5, 9, 5); c.position.set(a + w / 2, h - 18, 0);
+        this.env.add(c);
+      }
+    },
     // Fileira de casas: caixas com as fachadas desenhadas + telhado em prisma.
     houseRow(z, scale, dark, yOff = 0) {
       const LAYOUT = [[3, 3], [4, 2], [3, 4], [5, 2], [3, 3], [4, 4], [3, 2], [4, 3], [2, 3], [5, 3]];
@@ -224,6 +310,7 @@ G.R3 = {
     },
     fences(z) {
       for (let x = 40; x < this.length; x += 330) {
+        if (this.pits.some(([a, b]) => x > a - 40 && x < b + 40)) continue;
         const f = new THREE.Mesh(this.geo.plane, this.lambert('prop_fence', 3, 1, { color: 0x8080a0 }));
         f.scale.set(48 * 1.4, 11 * 1.4, 1);
         f.position.set(x, 8, z);
@@ -232,10 +319,16 @@ G.R3 = {
     },
     roofTop() {
       // borda de telhado em primeiro plano
-      const edge = new THREE.Mesh(this.geo.box, this.lambert('tile_roof', (this.length + 900) / 16, 1, { alphaTest: 0 }));
-      edge.scale.set(this.length + 900, 12, 30);
-      edge.position.set(this.length / 2, -2, 70);
-      this.env.add(edge);
+      let x0 = -450;
+      const segs = [];
+      for (const [a, b] of [...this.pits].sort((p, q) => p[0] - q[0])) { segs.push([x0, a]); x0 = b; }
+      segs.push([x0, this.length + 450]);
+      for (const [a, b] of segs) {
+        const edge = new THREE.Mesh(this.geo.box, this.lambert('tile_roof', (b - a) / 16, 1, { alphaTest: 0 }));
+        edge.scale.set(b - a, 12, 30);
+        edge.position.set((a + b) / 2, -2, 70);
+        this.env.add(edge);
+      }
     },
     gates() {
       const purple = new THREE.MeshLambertMaterial({ color: 0x7a4ac8, emissive: 0x2a1048 });
@@ -354,14 +447,20 @@ G.R3 = {
     m.visible = true;
     return m;
   },
-  shadow(x, r, z) {
+  shadow(x, r, z, y) {
     const m = this._pool('shadow', () => {
       const s = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }));
       s.rotation.x = -Math.PI / 2;
       return s;
     });
     m.scale.set(r, r * 0.6, 1);
-    m.position.set(x, 0.4, z);
+    let gy = 0;
+    if (y !== undefined && G.scene && G.scene.supportY) {
+      const sy = G.scene.supportY(x, y);
+      if (sy === Infinity) { m.visible = false; return; }
+      gy = G.GROUND - sy;
+    }
+    m.position.set(x, gy + 0.4, z);
   },
   additive(color) {
     return new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });

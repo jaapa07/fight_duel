@@ -12,10 +12,12 @@ transformações por nível. Personagens, nomes, cenários e história são **or
 
 **PC / Mac:** abra `index.html` direto no navegador (funciona em `file://`, sem servidor e sem build).
 
-**Celular (iPhone / Android):** publique a pasta em qualquer hospedagem HTTPS (ex.: GitHub Pages)
-e abra o link. Dá para instalar como app ("Adicionar à tela inicial"): abre em tela cheia,
+**Jogar online (PC e celular):** https://jaapa07.github.io/fight_duel/ (GitHub Pages).
+
+**Celular (iPhone / Android):** abra o link acima. Dá para instalar como app ("Adicionar à tela inicial"): abre em tela cheia,
 na horizontal, e funciona offline depois da primeira vez. No celular aparecem controles de toque:
 analógico à esquerda; ataque ⚔, pulo ⤒, técnica ✦, dash », suporte ❖ e Despertar 龍 à direita.
+Se não aparecerem, toque na tela uma vez ou abra com `?touch=1`.
 
 A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Para forçar: `index.html?q=baixa`.
 
@@ -24,6 +26,7 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
 | Mover / mirar técnica | Setas ou WASD | Analógico / D-pad |
 | Ataque (combo de 3) | Z ou J | A/X |
 | Pulo (duplo) | X ou K | B |
+| Descer da plataforma | ↓ + pulo | ↓ + B |
 | Técnica (↑C, C, no ar ↑C, C) | C ou L | Y |
 | Suporte (V, ↑V, ↓V) | V ou I | LB |
 | Dash (↑ e ↓ no ar também) | Shift ou U | RB |
@@ -56,6 +59,9 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
   na cor do herói que atravessa a tela causando dano.
 - **Evolução**: Base → *Liberação* (nível 5, ombreiras e arma maior/brilhante) →
   *Ascensão* (nível 10, asas e coroa de energia no Despertar, dragão mais forte).
+- **Terreno com buracos e plataformas** nos trechos entre as arenas: fendas no chão (vãos entre
+  os telhados na fase 2) com brilho no fundo, plataformas de mão única para subir (↓ + pulo desce).
+  Cair no buraco tira 8% da vida e volta para a beirada.
 - 4 fases (Rua das Lanternas, Telhados, Bosque, Portão do Véu) com ondas e chefe 3D
   (Carapaça do Véu) com 2 fases de luta.
 - Rank D–S por fase, roleta de prêmios, Tabuleiro de Selos 3×3 com ligações por cor,

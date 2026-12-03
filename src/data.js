@@ -90,37 +90,46 @@ G.ENEMIES = {
 G.STAGES = [
   {
     id: 'rua', name: 'Rua das Lanternas', area: 'Hanamori', reward: 'onda', props: 'lantern',
-    music: 'street', length: 1500,
+    music: 'street', length: 2100,
+    // buracos [x0, x1] e plataformas [x0, x1, altura] ficam nos trechos entre as arenas
+    pits: [[628, 684], [1270, 1322], [1405, 1450]],
+    plats: [[560, 615, 30], [700, 760, 38], [1335, 1392, 40], [1460, 1500, 26]],
     sections: [
       { at: 120, waves: [[['imp', 1, 0], ['imp', 1, 40], ['imp', -1, 80]]] },
-      { at: 620, waves: [[['imp', 1, 0], ['imp', 1, 20], ['imp', -1, 30]], [['brute', 1, 0], ['imp', -1, 60]]] },
-      { at: 1050, waves: [[['imp', 1, 0], ['imp', -1, 0], ['imp', 1, 50], ['imp', -1, 50]], [['brute', 1, 0], ['demon', -1, 40]]] },
+      { at: 820, waves: [[['imp', 1, 0], ['imp', 1, 20], ['imp', -1, 30]], [['brute', 1, 0], ['imp', -1, 60]]] },
+      { at: 1520, waves: [[['imp', 1, 0], ['imp', -1, 0], ['imp', 1, 50], ['imp', -1, 50]], [['brute', 1, 0], ['demon', -1, 40]]] },
     ],
   },
   {
     id: 'telhado', name: 'Telhados de Hanamori', area: 'Hanamori', reward: 'lua', props: 'none',
-    music: 'street', length: 1700,
+    music: 'street', length: 2300,
+    pits: [[140, 192], [730, 788], [872, 926], [1440, 1492], [1580, 1632]],
+    plats: [[800, 858, 36], [1505, 1565, 44], [1640, 1680, 70]],
     sections: [
       { at: 280, waves: [[['ghost', 1, 0], ['imp', 1, 30], ['imp', -1, 60]]] },
-      { at: 700, waves: [[['wisp', 1, 0], ['ghost', -1, 30]], [['tribal', 1, 0], ['wisp', 1, 40], ['imp', -1, 40]]] },
-      { at: 1200, boss: 'Capataz Mascarado', waves: [[['imp', 1, 0], ['imp', -1, 0]], [['elite', 1, 0], ['wisp', -1, 120]]] },
+      { at: 980, waves: [[['wisp', 1, 0], ['ghost', -1, 30]], [['tribal', 1, 0], ['wisp', 1, 40], ['imp', -1, 40]]] },
+      { at: 1700, boss: 'Capataz Mascarado', waves: [[['imp', 1, 0], ['imp', -1, 0]], [['elite', 1, 0], ['wisp', -1, 120]]] },
     ],
   },
   {
     id: 'bosque', name: 'Bosque Sussurrante', area: 'Arredores', reward: 'presa', props: 'lantern',
-    music: 'forest', length: 1900,
+    music: 'forest', length: 2500,
+    pits: [[760, 815], [1450, 1502], [1585, 1638]],
+    plats: [[150, 210, 30], [840, 900, 36], [912, 962, 66], [1515, 1570, 42]],
     sections: [
       { at: 300, waves: [[['imp', 1, 0], ['imp', 1, 15], ['imp', -1, 15], ['wisp', 1, 60]]] },
-      { at: 760, waves: [[['oskull', 1, 0], ['brute', -1, 0]], [['gskull', 1, 0], ['wisp', -1, 0], ['imp', 1, 40]]] },
-      { at: 1300, waves: [[['gskull', 1, 0], ['wisp', -1, 20], ['imp', 1, 40], ['imp', -1, 40]], [['yeti', -1, 0], ['tribal', 1, 60]]] },
+      { at: 1000, waves: [[['oskull', 1, 0], ['brute', -1, 0]], [['gskull', 1, 0], ['wisp', -1, 0], ['imp', 1, 40]]] },
+      { at: 1750, waves: [[['gskull', 1, 0], ['wisp', -1, 20], ['imp', 1, 40], ['imp', -1, 40]], [['yeti', -1, 0], ['tribal', 1, 60]]] },
     ],
   },
   {
     id: 'portao', name: 'Portão do Véu', area: 'O Véu', reward: 'estrela', props: 'crystal',
-    music: 'boss', length: 1500,
+    music: 'boss', length: 2000,
+    pits: [[160, 215], [770, 830], [930, 988]],
+    plats: [[850, 910, 40], [1005, 1060, 30]],
     sections: [
       { at: 320, waves: [[['demon', 1, 0], ['dragon', -1, 20], ['wisp', 1, 40]], [['dino', 1, 0], ['demon', -1, 60]]] },
-      { at: 1000, boss: 'Carapaça do Véu', waves: [[['boss', 1, 0]]] },
+      { at: 1100, boss: 'Carapaça do Véu', waves: [[['boss', 1, 0]]] },
     ],
   },
 ];

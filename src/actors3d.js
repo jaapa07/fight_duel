@@ -52,9 +52,9 @@
     G.VFX.clear();
   };
   const setStage0 = R3.setStage;
-  R3.setStage = function (key, length) {
+  R3.setStage = function (key, length, terrain) {
     if (this.stage !== key || this.length !== length) G.VFX.clear();
-    return setStage0.call(this, key, length);
+    return setStage0.call(this, key, length, terrain);
   };
 
   // Personagem 3D: cria uma vez por dono e reaproveita a cada quadro.
@@ -323,7 +323,7 @@
     const w = J.weapon.userData;
     const active = TRAIL_STATES.includes(this.state);
     G.VFX.trail(this, w.tip.getWorldPosition(new V3()), w.base.getWorldPosition(new V3()), aw ? S.energy2 : S.energy, active);
-    R.shadow(this.x, 9, 2);
+    R.shadow(this.x, 9, 2, this.y);
     if (aw) {
       R.setHeroLight(this.x, this.y, S.energy, 1.1 + Math.sin(sc.t * 0.3) * 0.3);
       if (sc.t % 3 === 0) G.VFX.particle({ tex: 'smoke', color: S.energy, pos: new V3(this.x + G.rand(-8, 8), G.GROUND - this.y + G.rand(0, 20), -4), vel: new V3(G.rand(-0.3, 0.3), G.rand(0.6, 1.2), 0), life: 30, size: 8, size1: 18, alpha: 0.35, rot: G.rand(0, 6) });

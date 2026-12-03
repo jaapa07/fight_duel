@@ -130,6 +130,24 @@ golpe inclinam para trás, tremem e soltam fumaça na cor dos olhos.
 
 ## 5. Fases
 
+### Terreno: buracos e plataformas
+
+![Telhados](img/terreno_telhado.png)
+
+Cada fase define `pits: [[x0, x1]]` e `plats: [[x0, x1, altura]]` em `G.STAGES`, sempre nos trechos
+de travessia entre as arenas (os inimigos nunca chegam lá). Buracos têm 50–60 de largura (um pulo
+duplo sempre passa); plataformas ficam a 26–70 de altura (as mais altas pedem pulo duplo).
+
+- Física (`Player.update`): `scene.supportY(x, yAnterior)` devolve o apoio mais alto abaixo do
+  herói: plataforma (só por cima, de mão única), chão, ou `Infinity` sobre buraco. Dentro do buraco
+  as paredes seguram o herói; abaixo de 70 da borda ele cai (`fallOut`): perde 8% do HP (nunca
+  morre por queda), volta para o último ponto seguro no chão e fica invencível 1,5 s.
+- ↓ + pulo em cima de plataforma: desce atravessando.
+- Visual (`render3d`): a faixa da frente do chão é cortada; cada fenda tem paredes de pedra, borda
+  clara, fundo escuro e brilho na cor da fase. Plataformas: laje com borda clara e dois pilares.
+  Cercas, beirada do telhado e plantas do KayKit não ficam sobre os buracos.
+
+
 1. **Rua das Lanternas** — casas com janelas acesas, postes com luz.
 2. **Telhados** — corrida sobre os telhados, borda em primeiro plano.
 3. **Bosque** — árvores em três camadas de profundidade.
