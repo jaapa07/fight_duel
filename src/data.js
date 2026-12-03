@@ -73,6 +73,15 @@ G.ENEMIES = {
   wisp:  { sheet: 'wisp',  hp: 28,  atk: 12, exp: 5,  gold: 14, w: 12, h: 14, speed: 0.6, fly: true },
   brute: { sheet: 'brute', hp: 150, atk: 22, exp: 18, gold: 40, w: 18, h: 30, speed: 0.55, poise: 3 },
   elite: { sheet: 'brute', hp: 420, atk: 28, exp: 60, gold: 160, w: 18, h: 30, speed: 0.75, poise: 6, tint: true, mini: true },
+  // monstros (modelos Quaternius); ai = comportamento reaproveitado
+  demon:  { sheet: 'brute', ai: 'brute', mon: 'q_Demon',       hp: 130, atk: 20, exp: 16, gold: 36,  w: 16, h: 30, speed: 0.7, poise: 2, lunge: true },
+  oskull: { sheet: 'brute', ai: 'brute', mon: 'q_Orc_Skull',   hp: 190, atk: 24, exp: 22, gold: 50,  w: 18, h: 32, speed: 0.5, poise: 3 },
+  tribal: { sheet: 'brute', ai: 'brute', mon: 'q_Tribal',      hp: 150, atk: 22, exp: 20, gold: 44,  w: 16, h: 30, speed: 0.65, poise: 2, lunge: true },
+  yeti:   { sheet: 'brute', ai: 'brute', mon: 'q_Yeti',        hp: 320, atk: 30, exp: 40, gold: 90,  w: 22, h: 36, speed: 0.45, poise: 5 },
+  dino:   { sheet: 'brute', ai: 'brute', mon: 'q_Dino',        hp: 520, atk: 30, exp: 80, gold: 200, w: 24, h: 40, speed: 0.7, poise: 6, mini: true },
+  ghost:  { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Ghost',       hp: 32,  atk: 12, exp: 6,  gold: 16,  w: 12, h: 16, speed: 0.7, fly: true },
+  gskull: { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Ghost_Skull', hp: 40,  atk: 14, exp: 8,  gold: 20,  w: 12, h: 16, speed: 0.75, fly: true },
+  dragon: { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Dragon',      hp: 60,  atk: 16, exp: 12, gold: 30,  w: 14, h: 18, speed: 0.6, fly: true, shot: 'big' },
   boss:  { sheet: 'boss',  hp: 2400, atk: 34, exp: 300, gold: 900, w: 120, h: 70, speed: 0.6, boss: true },
 };
 
@@ -85,15 +94,15 @@ G.STAGES = [
     sections: [
       { at: 120, waves: [[['imp', 1, 0], ['imp', 1, 40], ['imp', -1, 80]]] },
       { at: 620, waves: [[['imp', 1, 0], ['imp', 1, 20], ['imp', -1, 30]], [['brute', 1, 0], ['imp', -1, 60]]] },
-      { at: 1050, waves: [[['imp', 1, 0], ['imp', -1, 0], ['imp', 1, 50], ['imp', -1, 50]], [['brute', 1, 0], ['brute', -1, 40]]] },
+      { at: 1050, waves: [[['imp', 1, 0], ['imp', -1, 0], ['imp', 1, 50], ['imp', -1, 50]], [['brute', 1, 0], ['demon', -1, 40]]] },
     ],
   },
   {
     id: 'telhado', name: 'Telhados de Hanamori', area: 'Hanamori', reward: 'lua', props: 'none',
     music: 'street', length: 1700,
     sections: [
-      { at: 280, waves: [[['wisp', 1, 0], ['imp', 1, 30], ['imp', -1, 60]]] },
-      { at: 700, waves: [[['wisp', 1, 0], ['wisp', -1, 30]], [['brute', 1, 0], ['wisp', 1, 40], ['imp', -1, 40]]] },
+      { at: 280, waves: [[['ghost', 1, 0], ['imp', 1, 30], ['imp', -1, 60]]] },
+      { at: 700, waves: [[['wisp', 1, 0], ['ghost', -1, 30]], [['tribal', 1, 0], ['wisp', 1, 40], ['imp', -1, 40]]] },
       { at: 1200, boss: 'Capataz Mascarado', waves: [[['imp', 1, 0], ['imp', -1, 0]], [['elite', 1, 0], ['wisp', -1, 120]]] },
     ],
   },
@@ -102,15 +111,15 @@ G.STAGES = [
     music: 'forest', length: 1900,
     sections: [
       { at: 300, waves: [[['imp', 1, 0], ['imp', 1, 15], ['imp', -1, 15], ['wisp', 1, 60]]] },
-      { at: 760, waves: [[['brute', 1, 0], ['brute', -1, 0]], [['wisp', 1, 0], ['wisp', -1, 0], ['imp', 1, 40]]] },
-      { at: 1300, waves: [[['wisp', 1, 0], ['wisp', -1, 20], ['imp', 1, 40], ['imp', -1, 40]], [['elite', -1, 0], ['brute', 1, 60]]] },
+      { at: 760, waves: [[['oskull', 1, 0], ['brute', -1, 0]], [['gskull', 1, 0], ['wisp', -1, 0], ['imp', 1, 40]]] },
+      { at: 1300, waves: [[['gskull', 1, 0], ['wisp', -1, 20], ['imp', 1, 40], ['imp', -1, 40]], [['yeti', -1, 0], ['tribal', 1, 60]]] },
     ],
   },
   {
     id: 'portao', name: 'Portão do Véu', area: 'O Véu', reward: 'estrela', props: 'crystal',
     music: 'boss', length: 1500,
     sections: [
-      { at: 320, waves: [[['brute', 1, 0], ['wisp', -1, 20], ['wisp', 1, 40]], [['elite', 1, 0]]] },
+      { at: 320, waves: [[['demon', 1, 0], ['dragon', -1, 20], ['wisp', 1, 40]], [['dino', 1, 0], ['demon', -1, 60]]] },
       { at: 1000, boss: 'Carapaça do Véu', waves: [[['boss', 1, 0]]] },
     ],
   },

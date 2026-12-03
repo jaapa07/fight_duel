@@ -42,6 +42,9 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
   verdade (andar, correr, apanhar, morrer e **sair do chão** ao aparecer). Golpes são animados
   por código por cima da animação. Cenários com árvores, arbustos, pedras e grama do
   *KayKit Forest Nature Pack*. Se os modelos não carregarem, o jogo usa os modelos próprios.
+- **Monstros animados (Quaternius, CC0)**: demônio, orc-caveira, tribal, yeti, dino (mini-chefe),
+  fantasma, fantasma-caveira e dragãozinho, com animações próprias de andar, correr, golpe com
+  arma, soco, cabeçada, dano e morte. Espalhados pelas 4 fases junto com os esqueletos.
 - **Inimigos com personalidade** (modelos próprios, usados sem KayKit): diabrete com asas de morcego e cicatriz em X, lanterna de
   papel com rosto costurado, oni com chifres, presas, cortes no rosto e clava de cravos,
   chefe blindado com crânio cortado, cristais brilhantes e olhos em brasa.
@@ -88,10 +91,13 @@ Para regenerar as imagens: `python3 tools/build_assets.py`.
 
 Para reempacotar os modelos 3D:
 `npm i @gltf-transform/core@4 @gltf-transform/functions@4` e
-`node tools/pack_models.mjs <pasta KayKit_Skeletons> <pasta KayKit_Forest_Nature_Pack>`.
+`node tools/pack_models.mjs <pasta KayKit_Skeletons> <pasta KayKit_Forest_Nature_Pack>` e
+`node tools/pack_monsters.mjs <pasta com os .gltf do Ultimate Monsters>` (precisa também de
+`@gltf-transform/extensions@4`).
 
 ## Créditos
 
 - Modelos 3D de esqueletos e natureza: **KayKit** por Kay Lousberg, www.kaylousberg.com
   (CC0, licenças em `assets/models/`).
+- Monstros: **Ultimate Monsters** por Quaternius, quaternius.com (CC0).
 - three.js (MIT), licença em `vendor/THREE_LICENSE`.

@@ -600,8 +600,8 @@ G.Enemy = class {
     if (this.state === 'hurt') {
       this.vx *= 0.88;
       if (this.stateT > 20 && this.onGround()) this.set('idle', 'idle');
-    } else if (this.type === 'imp') this.aiImp(dist, dx);
-    else if (this.type === 'wisp') this.aiWisp(dist, dx);
+    } else if ((this.D.ai || this.type) === 'imp') this.aiImp(dist, dx);
+    else if ((this.D.ai || this.type) === 'wisp') this.aiWisp(dist, dx);
     else this.aiBrute(dist, dx);
 
     // física
@@ -647,8 +647,9 @@ G.Enemy = class {
       this.cool = G.irand(130, 190);
       const p = sc.player;
       const ang = Math.atan2(p.y - 14 - this.y + 8, p.x - this.x);
-      sc.shots.push(new G.Shot({ owner: 'enemy', x: this.x, y: this.y - 8, vx: Math.cos(ang) * 1.9, vy: Math.sin(ang) * 1.9,
-        w: 8, h: 8, life: 200, dmg: this.atk, sheet: 'fireball' }));
+      const big = this.D.shot === 'big';
+      sc.shots.push(new G.Shot({ owner: 'enemy', x: this.x, y: this.y - 8, vx: Math.cos(ang) * (big ? 2.3 : 1.9), vy: Math.sin(ang) * (big ? 2.3 : 1.9),
+        w: big ? 12 : 8, h: big ? 12 : 8, life: 200, dmg: this.atk, sheet: 'fireball' }));
       G.audio.sfx('shoot');
     }
   }
@@ -663,7 +664,7 @@ G.Enemy = class {
         this.vx = 0; this.anim.play('idle');
       }
       if (--this.cool <= 0 && dist < 40) this.set('windup', 'windup');
-      if (elite && this.cool < -20 && dist > 70 && dist < 160) this.set('lunge', 'windup');
+      if ((elite || this.D.lunge) && this.cool < -20 && dist > 70 && dist < 160) this.set('lunge', 'windup');
     } else if (this.state === 'windup') {
       this.vx = 0;
       if (this.stateT > (elite ? 22 : 34)) { this.set('attack', 'attack'); G.audio.sfx('swing'); }

@@ -357,8 +357,27 @@
     const tint = this.D.tint ? 0x206a40 : this.slowT > 0 ? 0x3040a0 : 0;
     const flash = this.flashT > 0 && this.flashT % 2 === 0;
     const t = this.t;
+    if (this.D.mon && G.Kit.ready && G.Kit.scenes[this.D.mon]) { // monstros Quaternius animados
+      const v = R.model(this, this.D.mon, { x: this.x, y: this.y, face: this.face, z: 0, hidden, flash, tint, yawR: Math.PI / 2 - 0.5, yawL: -Math.PI / 2 + 0.5 });
+      const J = v.J;
+      G.Kit.animateMonster(J, this, 1 / 60);
+      if (J.tip) {
+        const on = this.state === 'attack' || this.state === 'lunge' && this.stateT > 20;
+        const p = J.tip.getWorldPosition(new V3());
+        G.VFX.trail(this, p, p.clone().add(new V3(0, 4, 0)), J.C.eye, on);
+      }
+      if (this.state === 'windup' && t % 4 === 0) G.VFX.energySmoke(this.x, this.y, J.C.eye, 1, 7);
+      if (J.spawnT === 39) { G.VFX.dust(this.x, this.y); G.VFX.smoke(this.x, this.y, 0x6a5a70, 4, 8); }
+      if (this.D.fly && t % 7 === 0 && !this.dying) G.VFX.embers(this.x, this.y - 10, J.C.eye, 1);
+      if (!hidden) R.shadow(this.x, this.w / 2 + 3, 0);
+      const top = R.project(this.x, this.y - this.h - 8);
+      if (this.state === 'windup' || this.state === 'lunge' && this.stateT < 20) G.text(ctx, '!', top.x, top.y - 14, { color: '#ff4a6a', align: 'center' });
+      if (!this.dying && this.hp < this.maxhp) G.bar(ctx, Math.round(top.x - 10), Math.round(top.y - 6), 20, 2, this.hp, this.maxhp, '#ff4a6a');
+      return;
+    }
     if (G.Kit.ready) { // esqueletos KayKit animados
-      const kk = this.type === 'imp' ? 'sk_minion' : this.type === 'wisp' ? 'sk_mage' : this.D.mini ? 'sk_rogue' : 'sk_warrior';
+      const ai = this.D.ai || this.type;
+      const kk = ai === 'imp' ? 'sk_minion' : ai === 'wisp' ? 'sk_mage' : this.D.mini ? 'sk_rogue' : 'sk_warrior';
       const v = R.model(this, kk, { x: this.x, y: this.y, face: this.face, z: 0, hidden, flash, tint, yawR: Math.PI / 2 - 0.5, yawL: -Math.PI / 2 + 0.5 });
       const J = v.J;
       G.Kit.animateEnemy(J, this, 1 / 60);
@@ -376,7 +395,7 @@
       if (!this.dying && this.hp < this.maxhp) G.bar(ctx, Math.round(top.x - 10), Math.round(top.y - 6), 20, 2, this.hp, this.maxhp, '#ff4a6a');
       return;
     }
-    const kind = this.type === 'imp' ? 'imp' : this.type === 'wisp' ? 'wisp' : this.D.mini ? 'elite' : 'brute';
+    const kind = (this.D.ai || this.type) === 'imp' ? 'imp' : (this.D.ai || this.type) === 'wisp' ? 'wisp' : this.D.mini ? 'elite' : 'brute';
     const v = R.model(this, kind, Object.assign({ x: this.x, y: this.y, face: this.face, z: 0, hidden, flash, tint }, HUMAN_YAW));
     const J = v.J;
     if (J.face) J.face.set(this.dying || this.state === 'hurt' ? 3 : this.state === 'windup' || this.state === 'attack' || this.state === 'lunge' ? 4 : exprOf(this.state, t + this.x | 0, 0));

@@ -846,6 +846,7 @@ G.Models = {
 
   build(kind) {
     if (kind.startsWith('sk_')) return G.Kit.character(kind);
+    if (kind.startsWith('q_')) return G.Kit.monster(kind);
     if (kind === 'imp') return this.imp();
     if (kind === 'wisp') return this.wisp();
     if (kind === 'boss') return this.boss();

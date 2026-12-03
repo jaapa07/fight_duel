@@ -106,6 +106,28 @@ estão no jogo:
 - Cenários: árvores, arbustos, pedras e grama espalhados de forma fixa (mesmo layout
   sempre), com tons diferentes por fase.
 
+### Monstros Quaternius (integrados)
+
+![Monstros no Portão](img/monstros_portao.png)
+
+Do pacote CC0 **Ultimate Monsters** (Quaternius) entraram 8 monstros, cada um num GLB com só as
+animações usadas e malha quantizada (`tools/pack_monsters.mjs`). Reaproveitam as IAs existentes
+(`ai` em `G.ENEMIES`):
+
+| Tipo | Modelo | IA | Notas |
+|---|---|---|---|
+| demon | Demon | brutamontes + investida | tridente (*Weapon*) |
+| oskull | Orc_Skull | brutamontes | aguenta 3 golpes |
+| tribal | Tribal | brutamontes + investida | lança |
+| yeti | Yeti | brutamontes | pesado, soco, aguenta 5 golpes |
+| dino | Dino | mini-chefe | rápido, investida longa |
+| ghost / gskull | Ghost / Ghost_Skull | voador que atira | |
+| dragon | Dragon | voador | bola de fogo maior |
+
+Animações por estado da IA: Idle/Walk/Run, golpe (*Weapon*, *Punch* ou *Headbutt*) no ataque,
+*HitReact* ao apanhar e *Death* ao morrer. Ao aparecer, sobem do chão com poeira; no preparo do
+golpe inclinam para trás, tremem e soltam fumaça na cor dos olhos.
+
 ## 5. Fases
 
 1. **Rua das Lanternas** — casas com janelas acesas, postes com luz.

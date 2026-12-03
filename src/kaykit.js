@@ -7,6 +7,7 @@ G.Kit = {
   ready: false,
   scenes: {},
   clips: {},
+  mclips: {}, // animações próprias de cada monstro Quaternius (nomes repetem entre eles)
   async load() {
     if (!window.MODELS || !THREE.GLTFLoader) return;
     if (!G.Models.grad) G.Models.init();
@@ -21,7 +22,8 @@ G.Kit = {
       for (const k of Object.keys(window.MODELS)) {
         const g = await parse(window.MODELS[k]);
         for (const s of g.scenes) { this.prepare(s); this.scenes[s.name] = s; }
-        for (const a of g.animations || []) this.clips[a.name] = a;
+        if (k.startsWith('q_')) this.mclips[k] = g.animations || [];
+        else for (const a of g.animations || []) this.clips[a.name] = a;
       }
       this.ready = true;
     } catch (e) {
@@ -138,6 +140,81 @@ G.Kit = {
     return J;
   },
 
+  // ------------------------------------------- monstros (Quaternius, CC0)
+  // altura em unidades do jogo; olhos: cor do brilho que aparece ao preparar golpe
+  MON: {
+    q_Demon:       { h: 40, eye: 0xff3030, atk: 'Weapon' },
+    q_Orc_Skull:   { h: 42, eye: 0x9aff40, atk: 'Weapon' },
+    q_Tribal:      { h: 44, eye: 0xffa020, atk: 'Weapon' },
+    q_Yeti:        { h: 48, eye: 0x60d0ff, atk: 'Punch' },
+    q_Dino:        { h: 54, eye: 0xff6020, atk: 'Punch' },
+    q_Ghost:       { h: 24, eye: 0x80e0ff, atk: 'Punch', fly: true },
+    q_Ghost_Skull: { h: 24, eye: 0xc080ff, atk: 'Headbutt', fly: true },
+    q_Dragon:      { h: 17, eye: 0xff7020, atk: 'Headbutt', fly: true },
+  },
+  monster(name) {
+    const C = Object.assign({ eye: 0xff3a5a }, this.MON[name]);
+    const model = this.clone(name);
+    const root = new THREE.Group(), body = new THREE.Group();
+    root.add(body); body.add(model);
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model, true);
+    const sy = box.max.y - box.min.y || 1;
+    body.scale.setScalar(C.h / sy);
+    model.position.y = -box.min.y;
+    const bones = {};
+    model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    const J = { root, body, kit: true, mon: true, C, bones, model };
+    J.mixer = new THREE.AnimationMixer(model);
+    J.actions = {};
+    for (const clip of this.mclips[name] || []) J.actions[clip.name] = J.mixer.clipAction(clip);
+    J.cur = null;
+    J.play = (n, o = {}) => {
+      const a = J.actions[n];
+      if (!a || J.cur === n) return a;
+      const prev = J.cur && J.actions[J.cur];
+      a.reset();
+      a.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      a.clampWhenFinished = !!o.once;
+      a.timeScale = o.speed || 1;
+      a.play();
+      if (prev) prev.crossFadeTo(a, o.fade !== undefined ? o.fade : 0.15, false);
+      J.cur = n;
+      return a;
+    };
+    // mão/cabeça para o rastro do golpe
+    const hand = Object.values(bones).find((b) => /^(Fist|Hand|LowerArm)\.?R/i.test(b.name)) || bones.Head;
+    if (hand) { J.tip = new THREE.Object3D(); hand.add(J.tip); }
+    return J;
+  },
+  animateMonster(J, e, dt) {
+    const st = e.state, C = J.C, A = J.actions;
+    const fly = C.fly;
+    const idle = fly ? 'Flying_Idle' : 'Idle';
+    let clip = idle, o = {};
+    if (!J.spawned) { J.spawned = true; J.spawnT = fly ? 0 : 40; }
+    if (e.dying) { clip = 'Death'; o = { once: true, fade: 0.08 }; }
+    else if (st === 'hurt') { clip = 'HitReact'; o = { once: true, fade: 0.05 }; }
+    else if (st === 'attack' || (st === 'lunge' && e.stateT >= 20)) { clip = C.atk; o = { once: true, fade: 0.06, speed: 1.6 }; }
+    else if (st === 'windup' || st === 'lunge') { clip = idle; }
+    else if (fly) clip = Math.abs(e.vx) > 0.6 && A.Fast_Flying ? 'Fast_Flying' : 'Flying_Idle';
+    else if (st === 'walk' || Math.abs(e.vx) > 0.2) { clip = e.D.mini || e.D.lunge ? 'Run' : 'Walk'; o = { speed: e.slowT > 0 ? 0.5 : 1 }; }
+    // mesmo golpe de novo: reinicia
+    if ((clip === C.atk) && J.cur === clip && e.stateT === 1) J.cur = null;
+    if (clip === 'HitReact' && J.cur === clip && e.stateT === 1) J.cur = null;
+    J.play(clip, o);
+    J.mixer.update(dt * (e.slowT > 0 ? 0.5 : 1));
+    // surge do chão (sobe) ao aparecer
+    if (J.spawnT > 0) { J.spawnT--; J.body.position.y = -C.h * (J.spawnT / 40) ** 2; } else J.body.position.y = 0;
+    // preparo: inclina para trás e treme
+    J.body.rotation.z = 0;
+    if (st === 'windup' || (st === 'lunge' && e.stateT < 20)) {
+      J.body.rotation.x = -0.18 * Math.min(1, e.stateT / 10);
+      J.body.position.x = Math.sin(e.t * 1.7) * 0.6;
+    } else { J.body.rotation.x = 0; J.body.position.x = 0; }
+    if (fly && !e.dying) J.body.position.y += Math.sin(e.t * 0.08) * 1.5;
+  },
+
   // gira um osso em torno de um eixo do espaço do modelo (sobre a animação)
   _q: new THREE.Quaternion(), _q2: new THREE.Quaternion(), _q3: new THREE.Quaternion(), _ax: new THREE.Vector3(),
   twist(J, boneName, axis, angle) {
@@ -161,8 +238,8 @@ G.Kit = {
     else if (clip && st === 'hurt') { clip = J.lastHit || (J.lastHit = Math.random() < 0.5 ? 'Hit_A' : 'Hit_B'); o = { once: true, fade: 0.05 }; }
     else if (clip) {
       J.lastHit = null;
-      if (e.type === 'imp') clip = e.y < G.GROUND - 1 ? 'Jump_Idle' : 'Idle_B';
-      else if (e.type === 'wisp') clip = 'Idle_B';
+      if ((e.D.ai || e.type) === 'imp') clip = e.y < G.GROUND - 1 ? 'Jump_Idle' : 'Idle_B';
+      else if ((e.D.ai || e.type) === 'wisp') clip = 'Idle_B';
       else if (st === 'walk' || Math.abs(e.vx) > 0.2) { clip = e.D.mini ? 'Running_A' : 'Walking_A'; o = { speed: e.slowT > 0 ? 0.5 : 1.1 }; }
       else clip = 'Idle_A';
     }
@@ -184,7 +261,7 @@ G.Kit = {
         this.twist(J, 'spine', X, 0.35 * t);
         if (J.weaponL) this.twist(J, 'upperarml', X, -1.6 * t);
       }
-      if (e.type === 'wisp') { // mago: ergue o cajado ao lançar
+      if ((e.D.ai || e.type) === 'wisp') { // mago: ergue o cajado ao lançar
         const c = e.cool;
         if (c < 30 || c > 120) this.twist(J, 'upperarmr', X, -1.8);
         J.body.position.y = Math.sin(e.t * 0.08) * 1.5;
