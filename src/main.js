@@ -3,6 +3,8 @@
 (function () {
   G.initCanvas();
   G.initInput();
+  G.initOrientation();
+  G.Touch.init();
   const ctx = G.ctx;
   ctx.fillStyle = '#0e0a1e';
   ctx.fillRect(0, 0, G.W, G.H);
@@ -16,6 +18,7 @@
     let acc = 0;
     const STEP = 1000 / 60;
     function frame(now) {
+      G.Perf.tick(now - last);
       acc += Math.min(100, now - last);
       last = now;
       while (acc >= STEP) {
@@ -25,6 +28,7 @@
       }
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, G.W, G.H);
+      G.Touch.update();
       G.R3.begin();
       G.scene.draw(ctx);
       G.R3.end();

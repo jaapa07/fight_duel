@@ -57,6 +57,20 @@ Sistemas adotados (com nomes próprios):
 
 ## 4. Arte 3D (sem arquivos externos)
 
+![Rostos](img/3d_rostos.png)
+
+**Rostos:** pintados em canvas (`src/faces.js`) e aplicados numa máscara que segue o perfil
+da cabeça. Cada personagem tem um atlas com 5 expressões trocadas em tempo real: normal,
+piscar (a cada ~3 s), raiva (atacando), dor (apanhando) e grito (Despertar). Olhos grandes
+com íris em degradê, pupila e dois brilhos, cílio grosso com ponta, sobrancelhas que mudam
+com a emoção. Bram e os inimigos têm cicatrizes com pontos de sutura.
+
+**Armas:** katana com lâmina curva extrudada, tsuba octogonal e cabo amarrado, fio que brilha
+(bloom) na cor do herói; leque com 9 varetas, tecido pintado e borda luminosa; martelo com
+cabeça de aço octogonal, anéis dourados, faixa de runas acesas, núcleo-lanterna e 4 raios
+que se refazem a cada poucos quadros (mais fortes ao atacar e no Despertar).
+
+
 Todos os modelos são montados em código (`src/models.js`) com primitivas do
 three.js: material *toon* com degradê de 3 tons, contorno por casco invertido e
 uma hierarquia de juntas (quadril → tronco → pescoço/cabeça, ombro → cotovelo →

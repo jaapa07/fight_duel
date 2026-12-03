@@ -7,15 +7,26 @@ G.R3 = {
   init() {
     const canvas = document.getElementById('world');
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(G.W * 2, G.H * 2, false);
+    THREE.ColorManagement.enabled = false;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.useLegacyLights = true;
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.shadowMap.enabled = G.Quality.shadows;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, G.W / G.H, 1, 4000);
     this.ambient = new THREE.AmbientLight(0x8a7ac0, 0.85);
     this.moon = new THREE.DirectionalLight(0xb8c4ff, 0.55);
     this.moon.position.set(-200, 400, 300);
-    this.scene.add(this.ambient, this.moon, this.moon.target);
+    this.moon.castShadow = G.Quality.shadows;
+    const sc = this.moon.shadow.camera;
+    sc.left = -260; sc.right = 260; sc.top = 200; sc.bottom = -120; sc.near = 10; sc.far = 1400;
+    this.moon.shadow.mapSize.set(G.Quality.shadowMap, G.Quality.shadowMap);
+    this.moon.shadow.bias = -0.0008;
+    this.moon.shadow.normalBias = 0.6;
+    this.rim = new THREE.DirectionalLight(0xff9ad0, 0.35); // contraluz colorido
+    this.rim.position.set(300, 160, -400);
+    this.scene.add(this.ambient, this.moon, this.moon.target, this.rim, this.rim.target);
     this.env = new THREE.Group();
     this.dyn = new THREE.Group();
     this.scene.add(this.env, this.dyn);
@@ -34,6 +45,52 @@ G.R3 = {
       box: new THREE.BoxGeometry(1, 1, 1),
       disc: new THREE.CircleGeometry(1, 20),
     };
+    this.initPost();
+  },
+
+  // ----------------------------------------------- pós-processamento
+  initPost() {
+    const r = this.renderer;
+    const rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: G.Quality.msaa });
+    this.composer = new THREE.EffectComposer(r, rt);
+    this.composer.addPass(new THREE.RenderPass(this.scene, this.camera));
+    this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.5, 1.15);
+    this.bloom.enabled = G.Quality.bloom;
+    this.composer.addPass(this.bloom);
+    this.grade = new THREE.ShaderPass({
+      uniforms: { tDiffuse: { value: null }, vig: { value: 0.9 }, sat: { value: 1.12 }, tint: { value: new THREE.Color(1, 1, 1) }, flash: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float vig; uniform float sat; uniform vec3 tint; uniform float flash; varying vec2 vUv;
+        void main(){
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          float l = dot(c, vec3(0.299,0.587,0.114));
+          c = mix(vec3(l), c, sat) * tint;
+          c = c / (1.0 + max(vec3(0.0), c - 1.0) * 0.5);
+          vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * vig;
+          c = mix(c, vec3(1.0), flash);
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+    this.composer.addPass(this.grade);
+    this.composer.addPass(new THREE.OutputPass());
+    this.resize();
+    addEventListener('resize', () => setTimeout(() => this.resize(), 0));
+  },
+  applyQuality() {
+    const Q = G.Quality;
+    this.moon.castShadow = Q.shadows;
+    this.bloom.enabled = Q.bloom;
+    this.resize();
+  },
+  resize() {
+    const cssW = parseFloat(this.canvas.style.width) || G.W * 2;
+    const dpr = Math.min(G.Quality.dpr, window.devicePixelRatio || 1);
+    const w = Math.max(G.W * 2, Math.min(G.isMobile ? 1600 : 2560, Math.round(cssW * dpr)));
+    const h = Math.round(w * G.H / G.W);
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.bloom.resolution.set(w / 2, h / 2);
   },
 
   // ---------------------------------------------------------- texturas
@@ -100,6 +157,8 @@ G.R3 = {
     if (key === 'telhado') { B.houseRow.call(this, -170, 0.9, 0.3, -46); B.houseRow.call(this, -360, 1.3, 0.7, -20); B.roofTop.call(this); }
     if (key === 'bosque') { B.trees.call(this, -60, 34, 1); B.trees.call(this, -170, 30, 1.4); B.trees.call(this, -320, 24, 1.8); B.lanterns.call(this, -30); B.trees.call(this, 70, 9, 0.8, true); }
     if (key === 'portao') { B.gates.call(this); B.crystals.call(this); B.trees.call(this, -260, 14, 1.6); }
+    this.env.traverse((o) => { const mt = o.isMesh && (Array.isArray(o.material) ? o.material[0] : o.material); if (mt && !mt.transparent && mt.isMeshLambertMaterial) { o.receiveShadow = true; o.castShadow = o.geometry === this.geo.box; } });
+    if (G.Ambient) G.Ambient.build(this, key);
   },
 
   builders: {
@@ -138,7 +197,7 @@ G.R3 = {
         lamp.position.set(x, 52, z);
         this.env.add(pole, lamp);
         if (this.lights.length < 6) {
-          const pl = new THREE.PointLight(0xffa040, 1.3, 170, 1.6);
+          const pl = new THREE.PointLight(0xffa040, 0.75, 150, 1.8);
           pl.position.set(x, 52, z + 10);
           this.env.add(pl);
           this.lights.push(pl);

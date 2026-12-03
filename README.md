@@ -4,11 +4,20 @@ Jogo de ação/luta em 3D (three.js) com progressão ao estilo *beat 'em up* de 
 combos, técnicas que evoluem com o uso, suportes, Despertar com dragão e
 transformações por nível. Personagens, nomes, cenários e história são **originais**.
 
-![Dragão de Ren](docs/img/3d_dragao_ren.png)
+![Inimigos](docs/img/3d_inimigos.png)
+
+![Celular](docs/img/celular.png)
 
 ## Como jogar
 
-Abra `index.html` direto no navegador (funciona em `file://`, sem servidor e sem build).
+**PC / Mac:** abra `index.html` direto no navegador (funciona em `file://`, sem servidor e sem build).
+
+**Celular (iPhone / Android):** publique a pasta em qualquer hospedagem HTTPS (ex.: GitHub Pages)
+e abra o link. Dá para instalar como app ("Adicionar à tela inicial"): abre em tela cheia,
+na horizontal, e funciona offline depois da primeira vez. No celular aparecem controles de toque:
+analógico à esquerda; ataque ⚔, pulo ⤒, técnica ✦, dash », suporte ❖ e Despertar 龍 à direita.
+
+A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Para forçar: `index.html?q=baixa`.
 
 | Ação | Teclado | Controle |
 |---|---|---|
@@ -24,8 +33,16 @@ Abra `index.html` direto no navegador (funciona em `file://`, sem servidor e sem
 
 ## O que tem
 
-- **3 heróis em 3D** com esqueleto, poses animadas, contorno toon, cachecol com física
-  e cores de energia próprias: Ren (azul), Mika (verde/rosa), Bram (vermelho/fogo).
+- **3 heróis em 3D estilo anime**: rosto desenhado com 5 expressões (normal, piscar, raiva,
+  dor, grito), cabelo em mechas espetadas, roupas (casaco, quimono, colete), cachecol e
+  rabo de cavalo com física. Cores de energia: Ren (azul), Mika (verde/rosa), Bram (fogo).
+- **Armas detalhadas**: katana curva com fio luminoso, leque de guerra pintado com borda
+  brilhante, martelo com runas acesas, núcleo-lanterna e **raios elétricos animados**.
+- **Inimigos com personalidade**: diabrete com asas de morcego e cicatriz em X, lanterna de
+  papel com rosto costurado, oni com chifres, presas, cortes no rosto e clava de cravos,
+  chefe blindado com crânio cortado, cristais brilhantes e olhos em brasa.
+- **Visual three.js**: bloom (brilho), sombras em tempo real, antisserrilhado, correção de cor,
+  vinheta, pétalas/vaga-lumes/brasas por fase, névoa baixa e halo da lua.
 - **Efeitos 3D**: fumaça, faíscas, brasas, arcos de corte coloridos, rastro da arma,
   ondas de choque, pilares de energia, espinhos de pedra, onda d'água, chuva de estrelas.
 - **Despertar**: aura cheia → poder infinito por 10 s, explosão e um **dragão de energia**
@@ -43,8 +60,13 @@ Detalhes de design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
 
 ```
 index.html            canvas 3D (WebGL) + canvas 2D da HUD por cima
-vendor/three.min.js   three.js r149 (licença MIT em vendor/THREE_LICENSE)
+vendor/three.bundle.js three.js r160 + pós-processamento (EffectComposer, UnrealBloom, Output)
+manifest.webmanifest, sw.js, icons/   app instalável/offline
 src/core.js           laço, entrada, áudio, salvamento, utilitários de texto
+src/platform.js       celular x PC, qualidade automática, PWA
+src/touch.js          controles de toque
+src/faces.js          rostos anime pintados em canvas (expressões)
+src/ambient.js        partículas de atmosfera, névoa, halo
 src/data.js           heróis, selos, ligações, inimigos, fases, história
 src/entities.js       lógica do jogador, inimigos, chefe, projéteis (plano 2D)
 src/render3d.js       cena, câmera e cenários 3D

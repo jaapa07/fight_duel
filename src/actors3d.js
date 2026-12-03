@@ -37,7 +37,12 @@
     if (this.shake > 0) this.shake--;
     G.VFX.update();
     this.updateCamera();
-    this.renderer.render(this.scene, this.camera);
+    const cx = this.camX + G.W / 2;
+    this.moon.position.set(cx - 200, 400, 300);
+    this.moon.target.position.set(cx, 0, 0);
+    this.rim.target.position.set(cx, 40, 0);
+    if (G.Ambient) G.Ambient.update(this);
+    this.composer.render();
   };
   R3.clearSprites = function () {
     for (const v of this.views.values()) this.dropView(v);
@@ -59,6 +64,7 @@
       const J = G.Models.build(kind);
       J.mats = [];
       J.root.traverse((m) => {
+        if (m.isMesh && m.material !== G.Models.outline && !m.material.transparent) m.castShadow = true;
         if (m.material && m.material.isMeshToonMaterial) {
           m.material.userData.e0 = m.material.emissive.getHex();
           m.material.userData.ei0 = m.material.emissiveIntensity;
@@ -99,7 +105,7 @@
   const _a = new V3(), _b = new V3();
   R3.scarf = function (J, face, hidden) {
     const S = J.scarf;
-    J.neck.localToWorld(_a.set(0, -0.4, -3.6));
+    J.neck.localToWorld(_a.set(0, 1.3, -2.2));
     let prev = _a.clone();
     S.segs.forEach((s, i) => {
       s.mesh.visible = !hidden;
@@ -116,7 +122,7 @@
     S.ready = true;
   };
 
-  const HUMAN_YAW = { yawR: Math.PI / 2 - 0.6, yawL: -Math.PI / 2 + 0.6, scale: 1.3 };
+  const HUMAN_YAW = { yawR: Math.PI / 2 - 0.6, yawL: -Math.PI / 2 + 0.6, scale: 1.22 };
   const progOf = (anim) => {
     const a = anim.meta.anims[anim.name];
     if (!a) return 0;
@@ -126,6 +132,14 @@
     const a = anim.meta.anims[anim.name];
     return anim.loop !== undefined ? anim.loop : a && a.loop;
   };
+
+  // expressão do rosto + piscar
+  const exprOf = (state, t, extra) => {
+    if (extra) return extra;
+    if ((t + 37) % 190 < 7) return 1;
+    return 0;
+  };
+  const ATTACK_STATES = ['atk', 'airatk', 'spup', 'spdown', 'spdive', 'dash'];
 
   // ----------------------------------------------------------- efeitos
   G.FX = class {
@@ -289,6 +303,21 @@
     if (v.form !== lvl) { v.form = lvl; J.forms.set(lvl); }
     if (lvl >= 2) J.forms.wings.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (0.5 + Math.sin(sc.t * 0.2) * 0.25); });
     if (J.scarf) R.scarf(J, this.face, J.root.visible === false);
+    // rosto: raiva ao atacar, grito no despertar, dor ao apanhar
+    const ex = this.state === 'hurt' || this.state === 'ko' ? 3 : this.state === 'awaken' || (aw && ATTACK_STATES.includes(this.state)) ? 4 : ATTACK_STATES.includes(this.state) ? 2 : 0;
+    J.face.set(exprOf(this.state, sc.t, ex));
+    // rabo de cavalo balançando
+    if (J.pony) J.pony.forEach((sj, i) => {
+      const run = this.state === 'run' || this.state === 'dash' ? 0.5 : 0;
+      sj.rotation.x = (i ? 0.12 : 0.5 + run) + Math.sin(sc.t * 0.12 + i * 0.7) * (0.08 + run * 0.1) - (this.vy || 0) * 0.04;
+      sj.rotation.z = Math.sin(sc.t * 0.07 + i) * 0.06;
+    });
+    // arma: raios do martelo, fio luminoso
+    const wu = J.weapon.userData;
+    const power = aw ? 1 : ATTACK_STATES.includes(this.state) ? 0.6 : 0.15;
+    if (wu.update) wu.update(sc.t, power);
+    if (wu.edgeMat) wu.edgeMat.opacity = 0.55 + power * 0.45 + Math.sin(sc.t * 0.3) * 0.1;
+    if (wu.bolts && power > 0.5 && sc.t % 9 === 0) G.VFX.sparks(this.x + this.face * 14, this.y - 26, 0xfff6b0, 3, 2.5);
     // rastro colorido da arma
     const w = J.weapon.userData;
     const active = TRAIL_STATES.includes(this.state);
@@ -330,7 +359,9 @@
     const v = R.model(this, kind, Object.assign({ x: this.x, y: this.y, face: this.face, z: 0, hidden, flash, tint }, HUMAN_YAW));
     const J = v.J;
     const t = this.t;
+    if (J.face) J.face.set(this.dying || this.state === 'hurt' ? 3 : this.state === 'windup' || this.state === 'attack' || this.state === 'lunge' ? 4 : exprOf(this.state, t + this.x | 0, 0));
     if (kind === 'imp') {
+      J.wings.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (0.7 + Math.sin(t * 0.55) * 0.55); });
       const air = this.y < G.GROUND - 0.5;
       const sq = air ? 1.18 : 1 + Math.sin(t * 0.25) * 0.06;
       J.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
@@ -342,6 +373,7 @@
       const f = 1 + Math.sin(t * 0.6) * 0.15;
       J.flame.scale.set(f, 1 / f + 0.1, f);
       J.body.rotation.z = this.state === 'hurt' ? 0.6 : 0;
+      J.tail.scale.y = 1 + Math.sin(t * 0.3) * 0.15;
       if (t % 5 === 0 && !this.dying) G.VFX.embers(this.x, this.y - 18, 0xffb43a, 1);
     } else {
       const pose = this.dying ? 'ko' : this.anim.name;
@@ -386,6 +418,9 @@
       L.hip.rotation.z = s - torsoZ;
       L.knee.rotation.z = Math.max(0, -s) * 0.8;
     });
+    J.crysMat.emissiveIntensity = (this.phase === 2 ? 1.5 : 1.0) + Math.sin(t * 0.12) * 0.35;
+    J.eyes.forEach((e) => e.scale.setScalar(1 + Math.sin(t * 0.2) * 0.15 + (st === 'roar' || st === 'charge' ? 0.4 : 0)));
+    J.throat.material.opacity = st === 'spit' || st === 'roar' || st === 'intro' ? 0.9 : 0.25;
     for (let i = 0; i < 5; i++) J['tail' + i].rotation.y = Math.sin(t * 0.07 + i * 0.6) * 0.18;
     if (st === 'dash' && t % 3 === 0) G.VFX.smoke(this.x - this.face * 40, this.y, 0x7a6080, 2, 10);
     if (st === 'spit' && k % 14 === 0) G.VFX.energySmoke(this.x + this.face * 50, this.y - 40, 0xff6a2a, 3, 8);

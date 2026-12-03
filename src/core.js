@@ -24,13 +24,15 @@ G.initCanvas = function () {
   G.ctx.imageSmoothingEnabled = false;
   const fit = () => {
     const k = Math.min(innerWidth / G.W, innerHeight / G.H);
-    const s = k >= 1 ? Math.floor(k) : k;
+    // PC: escala inteira (pixel art nítida); celular: ocupa a tela toda
+    const s = k >= 1 && !G.isMobile && k - Math.floor(k) < 0.5 ? Math.floor(k) : k;
     for (const el of [c, document.getElementById('world')]) {
       el.style.width = G.W * s + 'px';
       el.style.height = G.H * s + 'px';
     }
   };
   addEventListener('resize', fit);
+  addEventListener('orientationchange', () => setTimeout(fit, 250));
   fit();
 };
 
