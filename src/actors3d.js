@@ -19,6 +19,7 @@
     if (v.J) {
       this.dyn.remove(v.J.root);
       if (v.J.scarf) v.J.scarf.segs.forEach((s) => this.dyn.remove(s.mesh));
+      if (v.J.kit) { v.J.mixer.stopAllAction(); v.J.root.traverse((o) => { if (o.material && o.material.name === 'kit') o.material.dispose(); }); return; }
       v.J.root.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
         if (o.material && o.material !== G.Models.outline && o.material.dispose) o.material.dispose();
@@ -64,7 +65,7 @@
       const J = G.Models.build(kind);
       J.mats = [];
       J.root.traverse((m) => {
-        if (m.isMesh && m.material !== G.Models.outline && !m.material.transparent) m.castShadow = true;
+        if (m.isMesh && m.name !== 'outline' && m.material !== G.Models.outline && !m.material.transparent) m.castShadow = true;
         if (m.material && m.material.isMeshToonMaterial) {
           m.material.userData.e0 = m.material.emissive.getHex();
           m.material.userData.ei0 = m.material.emissiveIntensity;
@@ -355,10 +356,29 @@
     const hidden = this.dying && this.dying > 30 && this.dying % 4 < 2;
     const tint = this.D.tint ? 0x206a40 : this.slowT > 0 ? 0x3040a0 : 0;
     const flash = this.flashT > 0 && this.flashT % 2 === 0;
+    const t = this.t;
+    if (G.Kit.ready) { // esqueletos KayKit animados
+      const kk = this.type === 'imp' ? 'sk_minion' : this.type === 'wisp' ? 'sk_mage' : this.D.mini ? 'sk_rogue' : 'sk_warrior';
+      const v = R.model(this, kk, { x: this.x, y: this.y, face: this.face, z: 0, hidden, flash, tint, yawR: Math.PI / 2 - 0.5, yawL: -Math.PI / 2 + 0.5 });
+      const J = v.J;
+      G.Kit.animateEnemy(J, this, 1 / 60);
+      if (J.weapon && kk !== 'sk_mage') {
+        const w = J.weapon.userData;
+        G.VFX.trail(this, w.tip.getWorldPosition(new V3()), w.base.getWorldPosition(new V3()), J.C.eye, this.state === 'attack' || this.state === 'lunge' && this.stateT > 20);
+      }
+      if (J.orb) J.orb.scale.setScalar(1 + Math.sin(t * 0.3) * 0.2 + (this.cool < 30 ? 0.8 : 0));
+      if (kk === 'sk_mage' && t % 6 === 0 && !this.dying) G.VFX.embers(this.x, this.y - 10, 0xb070ff, 1);
+      if (this.state === 'windup' && t % 4 === 0) G.VFX.energySmoke(this.x, this.y, J.C.eye, 1, 7);
+      if (J.spawnT === 49 && !this.D.fly) { G.VFX.dust(this.x, this.y); G.VFX.smoke(this.x, this.y, 0x6a5a70, 4, 8); }
+      if (!hidden) R.shadow(this.x, this.type === 'imp' ? 7 : this.w / 2 + 3, 0);
+      const top = R.project(this.x, this.y - this.h - 8);
+      if (this.state === 'windup' || this.state === 'lunge' && this.stateT < 20) G.text(ctx, '!', top.x, top.y - 14, { color: '#ff4a6a', align: 'center' });
+      if (!this.dying && this.hp < this.maxhp) G.bar(ctx, Math.round(top.x - 10), Math.round(top.y - 6), 20, 2, this.hp, this.maxhp, '#ff4a6a');
+      return;
+    }
     const kind = this.type === 'imp' ? 'imp' : this.type === 'wisp' ? 'wisp' : this.D.mini ? 'elite' : 'brute';
     const v = R.model(this, kind, Object.assign({ x: this.x, y: this.y, face: this.face, z: 0, hidden, flash, tint }, HUMAN_YAW));
     const J = v.J;
-    const t = this.t;
     if (J.face) J.face.set(this.dying || this.state === 'hurt' ? 3 : this.state === 'windup' || this.state === 'attack' || this.state === 'lunge' ? 4 : exprOf(this.state, t + this.x | 0, 0));
     if (kind === 'imp') {
       J.wings.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (0.7 + Math.sin(t * 0.55) * 0.55); });

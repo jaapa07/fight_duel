@@ -38,7 +38,11 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
   rabo de cavalo com física. Cores de energia: Ren (azul), Mika (verde/rosa), Bram (fogo).
 - **Armas detalhadas**: katana curva com fio luminoso, leque de guerra pintado com borda
   brilhante, martelo com runas acesas, núcleo-lanterna e **raios elétricos animados**.
-- **Inimigos com personalidade**: diabrete com asas de morcego e cicatriz em X, lanterna de
+- **Esqueletos KayKit animados** (CC0): os inimigos agora são esqueletos com animações de
+  verdade (andar, correr, apanhar, morrer e **sair do chão** ao aparecer). Golpes são animados
+  por código por cima da animação. Cenários com árvores, arbustos, pedras e grama do
+  *KayKit Forest Nature Pack*. Se os modelos não carregarem, o jogo usa os modelos próprios.
+- **Inimigos com personalidade** (modelos próprios, usados sem KayKit): diabrete com asas de morcego e cicatriz em X, lanterna de
   papel com rosto costurado, oni com chifres, presas, cortes no rosto e clava de cravos,
   chefe blindado com crânio cortado, cristais brilhantes e olhos em brasa.
 - **Visual three.js**: bloom (brilho), sombras em tempo real, antisserrilhado, correção de cor,
@@ -72,6 +76,8 @@ src/entities.js       lógica do jogador, inimigos, chefe, projéteis (plano 2D)
 src/render3d.js       cena, câmera e cenários 3D
 src/models.js         modelos 3D dos personagens + poses
 src/vfx.js            partículas, fumaça, cortes, rastros, dragões
+src/kaykit.js         carrega os modelos KayKit (GLB), animações, esqueletos e cenário
+assets/models.js      modelos GLB embutidos em base64 (gerado por tools/pack_models.mjs)
 src/actors3d.js       liga a lógica aos modelos 3D e efeitos
 src/scenes.js         título, história, hub, fase, resultado
 tools/                geradores dos sprites/retratos/texturas (Python + Pillow)
@@ -79,3 +85,13 @@ assets/               imagens geradas (retratos, ícones, texturas de cenário)
 ```
 
 Para regenerar as imagens: `python3 tools/build_assets.py`.
+
+Para reempacotar os modelos 3D:
+`npm i @gltf-transform/core@4 @gltf-transform/functions@4` e
+`node tools/pack_models.mjs <pasta KayKit_Skeletons> <pasta KayKit_Forest_Nature_Pack>`.
+
+## Créditos
+
+- Modelos 3D de esqueletos e natureza: **KayKit** por Kay Lousberg, www.kaylousberg.com
+  (CC0, licenças em `assets/models/`).
+- three.js (MIT), licença em `vendor/THREE_LICENSE`.

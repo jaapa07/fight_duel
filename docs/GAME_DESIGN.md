@@ -55,7 +55,7 @@ Sistemas adotados (com nomes próprios):
 
 ![Chefe](img/3d_chefe.png)
 
-## 4. Arte 3D (sem arquivos externos)
+## 4. Arte 3D
 
 ![Rostos](img/3d_rostos.png)
 
@@ -84,13 +84,27 @@ anel com degradê, fita de rastro da arma por shader, anéis de choque, pilares,
 espinhos de pedra e o dragão (44 segmentos seguindo uma curva senoidal em 3D,
 cabeça com chifres e bigodes, luz própria e rastro de fumaça).
 
-### Trocar por modelos prontos (opcional)
+### Modelos KayKit (integrados)
 
-Para substituir as primitivas por modelos com textura, dá para usar pacotes
-gratuitos CC0, por exemplo **KayKit Adventurers / Skeletons** (Kay Lousberg) ou
-os pacotes de personagens da **Quaternius**, em glTF/GLB. Seria preciso empacotar
-o `GLTFLoader` (o three.js r149 em UMD não traz os exemplos) e servir os arquivos
-por HTTP (ou embuti-los em base64, como as texturas já são).
+![KayKit no Bosque](img/kaykit_bosque.png)
+
+Os pacotes CC0 **KayKit Skeletons 1.1** e **KayKit Forest Nature Pack 1.0** (Kay Lousberg)
+estão no jogo:
+
+- `tools/pack_models.mjs` junta os arquivos glTF em um GLB por personagem, um por arquivo de
+  animação (Rig_Medium General / MovementBasic), um de armas e um de natureza, e gera
+  `assets/models.js` em base64 (abre em `file://`, sem servidor).
+- `src/kaykit.js` carrega com `GLTFLoader`, troca os materiais para *toon* com contorno
+  (o contorno dos esqueletos acompanha os ossos), clona cada inimigo com `SkeletonUtils` e toca
+  as animações com `AnimationMixer`.
+- Inimigos: Diabrete → Esqueleto Lacaio (espada), Lanterna → Esqueleto Mago (cajado com orbe),
+  Brutamontes → Esqueleto Guerreiro (machado e escudo), Elite → Esqueleto Ladino (duas lâminas).
+  Aparecem saindo do chão (*Spawn_Ground*), apanham (*Hit*) e caem (*Death*).
+- A versão grátis não tem animações de ataque; os golpes são feitos girando os ossos
+  (braço, peito) por código em cima da animação. O pacote *KayKit Character Animations*
+  traria golpes prontos.
+- Cenários: árvores, arbustos, pedras e grama espalhados de forma fixa (mesmo layout
+  sempre), com tons diferentes por fase.
 
 ## 5. Fases
 

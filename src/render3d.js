@@ -153,11 +153,14 @@ G.R3 = {
     this.env.add(lip);
     this.lights = [];
     const B = this.builders;
-    if (key === 'rua') { B.houseRow.call(this, -120, 0.85, 0.1); B.houseRow.call(this, -300, 1.2, 0.6); B.lanterns.call(this, -26); B.trees.call(this, -170, 7, 0.9); B.fences.call(this, 62); }
+    const kit = G.Kit && G.Kit.ready;
+    const TR = kit ? () => {} : B.trees; // árvores 3D do KayKit no lugar das planas
+    if (key === 'rua') { B.houseRow.call(this, -120, 0.85, 0.1); B.houseRow.call(this, -300, 1.2, 0.6); B.lanterns.call(this, -26); TR.call(this, -170, 7, 0.9); B.fences.call(this, 62); }
     if (key === 'telhado') { B.houseRow.call(this, -170, 0.9, 0.3, -46); B.houseRow.call(this, -360, 1.3, 0.7, -20); B.roofTop.call(this); }
-    if (key === 'bosque') { B.trees.call(this, -60, 34, 1); B.trees.call(this, -170, 30, 1.4); B.trees.call(this, -320, 24, 1.8); B.lanterns.call(this, -30); B.trees.call(this, 70, 9, 0.8, true); }
-    if (key === 'portao') { B.gates.call(this); B.crystals.call(this); B.trees.call(this, -260, 14, 1.6); }
+    if (key === 'bosque') { TR.call(this, -60, 34, 1); TR.call(this, -170, 30, 1.4); TR.call(this, -320, 24, 1.8); B.lanterns.call(this, -30); TR.call(this, 70, 9, 0.8, true); }
+    if (key === 'portao') { B.gates.call(this); B.crystals.call(this); TR.call(this, -260, 14, 1.6); }
     this.env.traverse((o) => { const mt = o.isMesh && (Array.isArray(o.material) ? o.material[0] : o.material); if (mt && !mt.transparent && mt.isMeshLambertMaterial) { o.receiveShadow = true; o.castShadow = o.geometry === this.geo.box; } });
+    if (kit) G.Kit.scatter(this, key);
     if (G.Ambient) G.Ambient.build(this, key);
   },
 

@@ -37,5 +37,5 @@
     requestAnimationFrame(frame);
   };
   const fontsReady = document.fonts ? document.fonts.load(`8px ${G.FONT}`).catch(() => {}) : Promise.resolve();
-  G.loadAssets(() => Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(start));
+  G.loadAssets(() => Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => G.Kit.load()).then(start));
 })();
