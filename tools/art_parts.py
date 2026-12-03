@@ -1,0 +1,1211 @@
+"""Pixel art desenhada à mão para Ronin do Véu.
+
+Cada sprite é uma string de linhas; cada caractere é um índice de paleta.
+'.' = transparente. As letras são resolvidas pela paleta do personagem
+(ver PALETTES). Tudo aqui é arte autoral: o build só recorta, espelha,
+recolore e posiciona estas peças.
+"""
+
+# ---------------------------------------------------------------- paletas
+BASE = {
+    'k': '#1b1424',  # contorno
+    'K': '#3a2f4a',  # contorno suave
+    's': '#f5cfa8',  # pele
+    'S': '#d9a07c',  # pele sombra
+    'w': '#f6f1e7',  # branco
+    'W': '#c9c2d6',  # branco sombra
+    'm': '#d7e2ee',  # metal claro
+    'M': '#8090a8',  # metal escuro
+    'g': '#f2c040',  # ouro
+    'G': '#b07a1c',  # ouro sombra
+    'r': '#e8484a',  # vermelho
+    'y': '#ffe98a',  # brilho amarelo
+}
+
+PALETTES = {
+    'ren': {**BASE,
+        'h': '#2b2f4a', 'H': '#4f5a8c',   # cabelo azul-noite
+        'c': '#2d3a5c', 'C': '#1c2540',   # casaco
+        'a': '#d83a3a', 'A': '#8e1f2c',   # cachecol
+        'e': '#3ad0ff',                   # íris
+        'p': '#1c2540', 'P': '#121830',   # calça
+    },
+    'mika': {**BASE,
+        'h': '#3fb7a8', 'H': '#8be3d3',   # cabelo turquesa
+        'c': '#f0eadc', 'C': '#c9bfae',   # quimono claro
+        'a': '#e86aa0', 'A': '#a83e72',   # faixa rosa
+        'e': '#e86aa0',
+        'p': '#5a4a7a', 'P': '#3c3058',
+    },
+    'bram': {**BASE,
+        'h': '#7a4a2a', 'H': '#a8703f',   # cabelo/barba castanho
+        'c': '#5f7a3a', 'C': '#3e5226',   # colete verde-musgo
+        'a': '#f2a03a', 'A': '#b0641c',   # bandana laranja
+        'e': '#f2c040',
+        'p': '#4a3a30', 'P': '#30251f',
+        's': '#e2b28a', 'S': '#b9835e',
+    },
+    'brute': {**BASE,
+        'h': '#3a2f4a', 'H': '#5a4a6e',
+        'c': '#4a2a5a', 'C': '#2e1a3a',   # carne umbral
+        'a': '#e8e0d0', 'A': '#a89e8c',   # máscara de osso
+        'e': '#ff4a6a',
+        'p': '#2e1a3a', 'P': '#1e1028',
+        's': '#6a3f7a', 'S': '#4a2a5a',
+    },
+}
+
+# ------------------------------------------------------------- cabeças
+# 3/4 de perfil olhando para a direita.
+HEAD_REN = """
+....kk.kkkkk......
+...khhkhhhhhkk....
+..khhHHhhhhhhhkk..
+.khhHhhhhhhhhhhhk.
+khhhhhhhhhhhhhhhhk
+.khhhhhhhhhhhhhhhk
+khhhhhhkhhhhhkhhk.
+khhhhhkskhhhkskhk.
+.khhhkssskhksssk..
+.khhkswkssssswksk.
+.khhksekssssseksk.
+..khksskssssssssk.
+..kkkSssssskssSk..
+....kkSSSSSSSkk...
+......kkkkkkk.....
+"""
+
+HEAD_MIKA = """
+.......kkkkkkk......
+.....kkhhhhhhhkk....
+....khhHHhhhhhhhk...
+...khhHhhhhhhhhhhk..
+.kkkhhhhhhhhhhhhhhk.
+khhkhhhhhhhhhhhhhhk.
+khhhkhhhhhkhhhhkhhk.
+.khhkhhhhkskhhkskhk.
+.khhkhhhkssskksssk..
+..khkhhkswksssswksk.
+..khkhhksekssssseksk
+..khhkhkssksssssssk.
+...kkkkkSssssskssSk.
+.......kkSSSSSSkk...
+.........kkkkkk.....
+"""
+
+HEAD_BRAM = """
+.....kkkkkkkkk.....
+...kkhhhhhhhhhkk...
+..khhHHhhhhhhhhhk..
+.kaaaaaaaaaaaaaaak.
+kaAAaaaaaaaaaaaaak.
+kaAkkaaaaaaaaaaak..
+.khhhhhhkhhhhkhhk..
+.khhhhhkskhhkskhk..
+.khhhhkssskksssk...
+.khhhkswkssssswksk.
+.khhhksekssssseksk.
+..khhkskssssssskk..
+..khhhhkhhhkhhhhk..
+...khhhhhhhhhhhk...
+....kkhhhhhhhkk....
+......kkkkkkk......
+"""
+
+HEAD_BRUTE = """
+......kkkkkkkk......
+....kkhhhhhhhhkk....
+...khhHkkkkkkkhhk...
+..khhkaaaaaaaaakhk..
+..khkaaAaaaaaaaakk..
+..khkaAkkaaaakkaak..
+..kkaaakeekaakeeak..
+...kaaaakkaaaakkak..
+...kaAaaaaaaaaaaak..
+...kaAakkkkkkkkaak..
+...kaAkwkwkwkwkak...
+....kakkkkkkkkkk....
+.....kkk......kk....
+"""
+
+# --------------------------------------------------------------- troncos
+TORSO_REN = """
+..kkaaaakk..
+.kaaAaaaaak.
+kcaAkaaaakck
+kcckkaakkcck
+kcccckwkccck
+kccccckcccck
+kcgggggggggk
+kCCCCCCCCCCk
+kCCk....kCCk
+.kk......kk.
+"""
+
+TORSO_MIKA = """
+..kkcccckk..
+.kccwwwwcck.
+kcccwkkwccck
+kcccckkccc.k
+kccccckcccck
+kaaaaaaaaaak
+kaAAaaaaAAak
+kccccccccccK
+kcCCk..kCCck
+.kkk....kkk.
+"""
+
+TORSO_BRAM = """
+...kkkkkkkk...
+..kssssssssk..
+.kccsssssscck.
+kcccSssssScccck
+kcccckssskcccck
+kccccckskccccck
+kcccccckcccccck
+kGgggggggggggGk
+kpppppppppppppk
+kPPPk.....kPPPk
+.kkk.......kkk.
+"""
+
+TORSO_BRUTE = """
+....kkkkkkkk....
+..kkccccccccck..
+.kcccHccccccccck
+kcccHccccccccccck
+kccHcccckcccccck
+kcccccckckccccck
+kccccccckcccccck
+kccccccckcccccck
+kaaaaaaaaaaaaaak
+kAAAAAAAAAAAAAAk
+kCCCCk....kCCCCk
+.kkkk......kkkk.
+"""
+
+# ---------------------------------------------------------------- braços
+# Cada braço: (sprite, ombro(x,y), mão(x,y))
+ARMS_STD = {
+    'down': ("""
+kcck
+kcck
+kcck
+kCck
+kssk
+kssk
+.kk.
+""", (1, 0), (2, 5)),
+    'fwd': ("""
+.kkkkkk.
+kccccssk
+kCCCCssk
+.kkkkkk.
+""", (1, 1), (6, 1)),
+    'up': ("""
+.kk.
+kssk
+kssk
+kcck
+kcck
+kcck
+kcck
+""", (1, 6), (1, 1)),
+    'diag': ("""
+....kk
+...kssk
+..kcssk
+.kcck.
+kccK..
+kck...
+""", (1, 5), (4, 2)),
+    'bent': ("""
+kcck..
+kcck..
+kcckkk
+kCCssk
+.kkssk
+...kk.
+""", (1, 0), (4, 4)),
+}
+
+ARMS_BIG = {
+    'down': ("""
+.kkk.
+kccck
+kccck
+kcccck
+kCccck
+kssssk
+kssssk
+.kkkk.
+""", (2, 0), (3, 6)),
+    'fwd': ("""
+.kkkkkkkk.
+kccccccssk
+kcccccsssk
+kCCCCCsssk
+.kkkkkkkk.
+""", (1, 1), (7, 2)),
+    'up': ("""
+.kkkk.
+kssssk
+kssssk
+kccccK
+kcccck
+kcccck
+kcccck
+kcccck
+""", (2, 7), (2, 1)),
+    'diag': ("""
+.....kkk.
+....kssssk
+...kcsssk
+..kccck.
+.kccck..
+kccck...
+kcck....
+""", (1, 6), (5, 2)),
+    'bent': ("""
+kccck...
+kccck...
+kccckkkk
+kCCCsssk
+.kkksssk
+....kkk.
+""", (2, 0), (5, 4)),
+}
+
+# ---------------------------------------------------------------- pernas
+# (sprite, quadril(x,y))
+LEGS_STD = {
+    'stand': ("""
+kppk.
+kppk.
+kpPk.
+kpPk.
+kwwkk
+kkkkk
+""", (1, 0)),
+    'stepf': ("""
+kppk..
+.kppk.
+.kpPk.
+.kpPk.
+.kwwkk
+.kkkkk
+""", (1, 0)),
+    'stepb': ("""
+.kppk
+kppk.
+kpPk.
+kPk..
+kwkk.
+kkkk.
+""", (2, 0)),
+    'tuck': ("""
+kpppk
+.kpPk
+.kwwk
+.kkkk
+""", (1, 0)),
+    'kick': ("""
+kpppppkk
+kpPPPPwk
+.kkkkkkk
+""", (1, 0)),
+}
+
+LEGS_BIG = {
+    'stand': ("""
+kpppk.
+kpppk.
+kpPPk.
+kpPPk.
+kpPPk.
+kwwwkk
+kkkkkk
+""", (1, 0)),
+    'stepf': ("""
+kpppk..
+.kpppk.
+.kpPPk.
+.kpPPk.
+.kpPPk.
+.kwwwkk
+.kkkkkk
+""", (1, 0)),
+    'stepb': ("""
+.kpppk
+kpppk.
+kpPPk.
+kpPPk.
+kPPk..
+kwwkk.
+kkkkk.
+""", (2, 0)),
+    'tuck': ("""
+kppppk
+.kpPPk
+.kpPPk
+.kwwwk
+.kkkkk
+""", (1, 0)),
+    'kick': ("""
+kppppppkk
+kpPPPPPwk
+kpPPPPPwk
+.kkkkkkkk
+""", (1, 0)),
+}
+
+# ---------------------------------------------------------------- armas
+# Forma base apontando para frente ('fwd') e na diagonal para cima ('diag').
+# (sprite, empunhadura(x,y)). As demais direções saem de rotação/espelho.
+WEAPON_KATANA = {
+    'fwd': ("""
+.k.kkkkkkkkkkkkk..
+kAgkwwwwwwwwwwwwkk
+.k.kmmmmmmmmmmmmk.
+...kkkkkkkkkkkkk..
+""", (1, 1)),
+    'diag': ("""
+............kk
+...........kwk
+..........kwmk
+.........kwmk.
+........kwmk..
+.......kwmk...
+......kwmk....
+.....kwmk.....
+....kwmk......
+..kgkmk.......
+...gkk........
+..kAk.........
+.kAk..........
+.kk...........
+""", (2, 11)),
+}
+
+WEAPON_FAN = {
+    'fwd': ("""
+......kkk..
+....kkaaak.
+...kawawak.
+.kkawawawak
+kAkkkkkkkkk
+.kkawawawak
+...kawawak.
+....kkaaak.
+......kkk..
+""", (1, 4)),
+    'diag': ("""
+.....kkkk.
+...kkawaak
+..kawawawk
+.kawawawak
+kAkawawak.
+kkkkawak..
+.kAkkkk...
+..kk......
+""", (1, 6)),
+}
+
+WEAPON_HAMMER = {
+    'fwd': ("""
+...........kkkkkk.
+..........kgggggGk
+kkkkkkkkkkkgyyyyGk
+kAMMMMMMMMkgyrryGk
+kAMMMMMMMMkgyrryGk
+kkkkkkkkkkkgyyyyGk
+..........kgggggGk
+...........kkkkkk.
+""", (1, 3)),
+    'diag': ("""
+.........kkkkk..
+........kgggggk.
+.......kgyyyyGk.
+......kgyrryGk..
+.....kgyrryGk...
+....kkgyyyyGk...
+...kMkkgggkk....
+..kMMk.kkk......
+.kAMk...........
+kAMk............
+kkk.............
+""", (1, 9)),
+}
+
+WEAPON_CLAW = {  # o brutamontes usa garras de osso
+    'fwd': ("""
+.kk.kk..
+kaakaak.
+kAaaAaak
+.kkkkkk.
+""", (0, 2)),
+    'diag': ("""
+....kk
+..kkak
+.kaaAk
+kAaakk
+.kkk..
+""", (0, 3)),
+}
+
+# -------------------------------------------------------------- efeitos
+SLASH_ARCS = [
+"""
+......................kk....
+....................kkwk....
+..................kkwwk.....
+................kkwwk.......
+...............kwwk.........
+..............kwk...........
+.............kwk............
+............kwk.............
+""",
+"""
+.............kkkkkkk..........
+.........kkkkwwwwwwwkkk.......
+.......kkwwwwyyyyyyyywwkk.....
+.....kkwwyyyk.......kkywwk....
+....kwwyykk...........kkywk...
+...kwyyk................kwwk..
+..kwyk...................kwk..
+..kwk.....................kk..
+.kwk..........................
+.kk...........................
+""",
+"""
+..............................
+..........kkkkkkkkk...........
+.......kkkWWWWWWWWWkkk........
+.....kkWWkkk.......kkWWkk.....
+....kWWk...............kWk....
+...kWk...................kk...
+..kWk.........................
+..kk..........................
+""",
+]
+
+HIT_SPARK = [
+"""
+.....k.....
+.....y.....
+..k..y..k..
+...y.w.y...
+....www....
+kyywwwwwyyk
+....www....
+...y.w.y...
+..k..y..k..
+.....y.....
+.....k.....
+""",
+"""
+...k.....k...
+....y...y....
+.....y.y.....
+.k....w....k.
+..yy.www.yy..
+....wwwww....
+..yy.www.yy..
+.k....w....k.
+.....y.y.....
+....y...y....
+...k.....k...
+""",
+"""
+..y.......y..
+.............
+....y...y....
+.............
+......w......
+.............
+....y...y....
+.............
+..y.......y..
+""",
+]
+
+DUST = [
+"""
+..WWW...
+.WwwwW..
+WwwwwwW.
+.WWWWW..
+""",
+"""
+.W..WW..
+WwW.WwW.
+.W...W..
+..WW....
+""",
+"""
+.W....W.
+........
+...W....
+W.......
+""",
+]
+
+COIN = [
+"""
+..kkkk..
+.kggggk.
+kggyygGk
+kgyGgyGk
+kgygGyGk
+kggyygGk
+.kGGGGk.
+..kkkk..
+""",
+"""
+...kk...
+..kggk..
+..kgyk..
+..kyGk..
+..kgGk..
+..kgyk..
+..kGGk..
+...kk...
+""",
+"""
+....k...
+....k...
+....k...
+....k...
+....k...
+....k...
+....k...
+....k...
+""",
+"""
+...kk...
+..kggk..
+..kygk..
+..kGyk..
+..kGgk..
+..kygk..
+..kGGk..
+...kk...
+""",
+]
+
+HEART = """
+.kk.kk.
+krrkrrk
+krwrrrk
+krrrrrk
+.krrrk.
+..krk..
+...k...
+"""
+
+SOUL_ORB = """
+..kkk..
+.kHhhk.
+kHwhhhk
+khhhhhk
+khhhhhk
+.khhhk.
+..kkk..
+"""
+
+# ---------------------------------------------------- inimigos menores
+IMP_FRAMES = [
+"""
+....k......k....
+...kck....kck...
+...kcck..kcck...
+..kccccckcccck..
+.kcccccccccccck.
+.kcaaaaaaaaaack.
+kccakkaaaakkacck
+kccaekaaaaekacck
+kccaaaaaaaaaacck
+.kcaakkkkkkaack.
+.kccaaaaaaaacck.
+..kccccccccccck.
+...kCCk...kCCk..
+....kk.....kk...
+""",
+"""
+................
+....k......k....
+...kck....kck...
+..kccckkkkccck..
+.kcccccccccccck.
+kccaaaaaaaaaacck
+kcakkaaaaaakkack
+kcaekaaaaaaekack
+kccaaaaaaaaaacck
+kccaakkkkkkaacck
+.kccaaaaaaaaack.
+.kCCCCCCCCCCCCk.
+..kkkk....kkkk..
+................
+""",
+"""
+...k........k...
+..kck......kck..
+..kcck....kcck..
+..kccccckcccck..
+.kcccccccccccck.
+.kcaaaaaaaaaack.
+kccakkaaaakkacck
+kccaekaaaaekacck
+kccaaaaaaaaaacck
+.kcaaakkkkaaack.
+.kccaaakkaaacck.
+..kcccccccccck..
+..kCk......kCk..
+..kk........kk..
+""",
+"""
+....k......k....
+...kck....kck...
+...kcck..kcck...
+..kccccckcccck..
+.kcccccccccccck.
+.kcaaaaaaaaaack.
+kccakwkaakwkacck
+kccakkkaakkkacck
+kccaaaaaaaaaacck
+.kcaaakkkkaaack.
+.kccaakwwkaacck.
+..kccccccccccck.
+...kCCk...kCCk..
+....kk.....kk...
+""",
+]
+
+WISP_FRAMES = [
+"""
+.....kk.......
+....kyk.......
+...kyyk.kk....
+...kyyykyk....
+..kyywyyyk....
+..kywwwyyk....
+.kkkkkkkkkk...
+.kgaaaaaagk...
+.kaawaawaak...
+.kaaeaaeaak...
+.kaaaaaaaak...
+.kAaakkaaAk...
+.kgAAAAAAgk...
+..kkkkkkkk....
+...k.k.k......
+..k.k.k.......
+""",
+"""
+......kk......
+.....kyk......
+....kyyk......
+...kyyyyk.....
+...kywyyk.....
+..kywwwyk.....
+.kkkkkkkkkk...
+.kgaaaaaagk...
+.kaawaawaak...
+.kaaeaaeaak...
+.kaaaaaaaak...
+.kAaakkaaAk...
+.kgAAAAAAgk...
+..kkkkkkkk....
+....k.k.k.....
+...k.k.k......
+""",
+"""
+....kk........
+....kyk.......
+....kyyk......
+...kyyyyk.....
+...kyywyk.....
+..kyywwwk.....
+.kkkkkkkkkk...
+.kgaaaaaagk...
+.kaawaawaak...
+.kaaeaaeaak...
+.kaaaaaaaak...
+.kAaakkaaAk...
+.kgAAAAAAgk...
+..kkkkkkkk....
+...k.k.k......
+....k.k.k.....
+""",
+]
+
+WISP_PAL = {**BASE, 'a': '#7a5ac8', 'A': '#4a3488', 'e': '#ffe98a'}
+IMP_PAL = {**BASE, 'c': '#3a2450', 'C': '#22142e', 'a': '#e8e0d0', 'e': '#ff4a6a'}
+
+FIREBALL = [
+"""
+..kkk...
+.kyyrk..
+kywwyrk.
+kywwyrrk
+kyyyyrk.
+.krrrk..
+..kkk...
+""",
+"""
+...kkk..
+..kyyrk.
+.kywwyrk
+kywwyrrk
+.kyyyrk.
+..krrk..
+...kk...
+""",
+]
+
+# --------------------------------------------------------------- chefe
+# "Carapaça do Véu": besta quadrúpede com pilares de osso nas costas.
+BOSS_BODY = """
+..............kk....kk....kk..............
+.............kwwk..kwwk..kwwk.............
+.............kwWk..kwWk..kwWk.............
+.............kwWk..kwWk..kwWk.............
+............kkwWkkkkwWkkkkwWkk............
+.........kkkccwWccccwWccccwWcckkk.........
+.......kkccccccccccccccccccccccccckk......
+.....kkccccHHHccccccccccccccccccccccck....
+....kcccccHHccccccccccccccccccccccccccck..
+...kcccccHcccccccccHHHccccccccccccccccck..
+..kccccccccccccccccHccccccccccccccccccck..
+..kcccccccccccccccccccccccccccccccccccck..
+.kccccccccccccccccccccccccccccccccccccck..
+.kcCcccccccccccccccccccccccccccccccccCck..
+.kcCCccccccccccccccccccccccccccccccCCck...
+..kcCCCcccccccccccccccccccccccccCCCCck....
+..kkcCCCCCCCcccccccccccccccCCCCCCCkkk.....
+....kkkCCCCCCCCCCCCCCCCCCCCCCCCkkk........
+.......kkkkkkkkkkkkkkkkkkkkkkkk...........
+"""
+
+BOSS_HEAD = """
+......kkkkkkkkkk...
+....kkaaaaaaaaaakk.
+...kaaaaaaaaaaaaaak
+..kaaAaaaaaaaaaaaak
+..kaAkkkaaaaaaaaaak
+.kaaAkeekaaaaakkaak
+.kaaakkkaaaaakeekak
+.kaaaaaaaaaaaakkkak
+kaaaaaaaaaaaaaaaaak
+kaAaaaakkkkkkkkkkk.
+kaAaaak............
+kaAaak.............
+"""
+
+BOSS_JAW = """
+kkkkkkkkkkkk.
+kwkwkwkwkwkk.
+kaaaaaaaaaak.
+kAaaaaaaaaAk.
+.kAAAAAAAAk..
+..kkkkkkkk...
+"""
+
+BOSS_LEG = {
+    'stand': """
+.kkkk.
+kcccck
+kcccck
+kcCcck
+kcCcck
+kcCcck
+kcCCck
+kaaaak
+kwkwkk
+kkkkk.
+""",
+    'lift': """
+.kkkk..
+kcccck.
+kcccck.
+.kcCcck
+.kcCcck
+..kCCck
+..kaaak
+..kwkwk
+..kkkk.
+""",
+}
+
+BOSS_PAL = {**BASE, 'c': '#b8406a', 'C': '#7a2448', 'H': '#e070a0',
+            'a': '#ece4d4', 'A': '#b0a690', 'e': '#ffe14a'}
+
+# -------------------------------------------------------- ícones de selo
+# Selos de alma ("Sigilos") 16x16.
+SIGILS = {
+    'chama': ("""
+.......kk.......
+......kyk.......
+.....kyyk.k.....
+....kyyykkyk....
+....kyrryyyk....
+...kyrrrryyk....
+...kyrrwrryyk...
+..kyrrwwwrryk...
+..kyrwwwwwryk...
+..kyrrwwwrryk...
+...kyrrrrryk....
+....kkyyyykk....
+......kkkk......
+""", {'y': '#ffb43a', 'r': '#e8484a'}),
+    'onda': ("""
+................
+.....kkkk.......
+...kkwwwwkk.....
+..kwwbbbbwwk....
+.kwbbkkkkbbwk...
+.kwbk....kbbk...
+..kk......kbk...
+.........kbk....
+..kkk...kbbk....
+.kbbbkkkbbk.....
+kbbwbbbbbk......
+.kkbbbbkk.......
+...kkkk.........
+""", {'b': '#3a8ad8'}),
+    'folha': ("""
+...........kk...
+.........kkgk...
+.......kkgggk...
+.....kkggGggk...
+....kgggGgggk...
+...kgggGggggk...
+..kgggGgggggk...
+..kggGgggggk....
+.kggGgggggk.....
+.kgGgggggk......
+.kGggggkk.......
+kGkkkkk.........
+kk..............
+""", {'g': '#5ac85a', 'G': '#2e8a3a'}),
+    'lua': ("""
+.....kkkkk......
+...kkyyyykk.....
+..kyyykkkk......
+.kyyyk..........
+.kyyk...........
+kyyyk...........
+kyyyk...........
+kyyyk...........
+.kyyyk..........
+.kyyyykkkk......
+..kyyyyyyykk....
+...kkyyyykk.....
+.....kkkkk......
+""", {'y': '#ffe98a'}),
+    'estrela': ("""
+.......kk.......
+......kyyk......
+......kyyk......
+.....kyyyyk.....
+kkkkkkyyyykkkkkk
+.kyyyyyyyyyyyyk.
+..kyyyywwyyyyk..
+...kyyywwyyyk...
+...kyyyyyyyyk...
+..kyyyykkyyyyk..
+..kyyyk..kyyyk..
+.kyyk......kyyk.
+.kkk........kkk.
+""", {'y': '#f2c040'}),
+    'escudo': ("""
+.kkkkkkkkkkkkk..
+.kmmmmmmmmmmmk..
+.kmwwmmmmmmmMk..
+.kmwmmmbbmmmMk..
+.kmmmmbbbbmmMk..
+.kmmmbbbbbbmMk..
+.kmmmmbbbbmmMk..
+..kmmmmbbmmMk...
+..kmmmmmmmmMk...
+...kmmmmmmMk....
+....kmmmmMk.....
+.....kmmMk......
+......kkk.......
+""", {'b': '#3a8ad8'}),
+    'presa': ("""
+..kk........kk..
+.kwwk......kwwk.
+.kwWk......kwWk.
+.kwWk......kwWk.
+..kwWk....kwWk..
+..kwWk....kwWk..
+...kwk....kwk...
+...kwk....kwk...
+....kk....kk....
+..kkrrkkkkrrkk..
+.krrrrrrrrrrrrk.
+..kkkkkkkkkkkk..
+""", {}),
+    'olho': ("""
+................
+.....kkkkkk.....
+...kkwwwwwwkk...
+..kwwwwbbwwwwk..
+.kwwwwbbbbwwwwk.
+kwwwwbbkkbbwwwwk
+kwwwwbbkkbbwwwwk
+.kwwwwbbbbwwwwk.
+..kwwwwbbwwwwk..
+...kkwwwwwwkk...
+.....kkkkkk.....
+""", {'b': '#a858d8'}),
+}
+
+# ------------------------------------------------------------ cenário
+# Tiles 16x16 e objetos de cena (paleta CITY_PAL).
+CITY_PAL = {
+    'k': '#120e1c', 'd': '#221a34', 'D': '#2c2442', 'n': '#3a3058',
+    'N': '#4a3e6c', 'b': '#5a4e80', 'B': '#7a6ea0', 'w': '#f6e6b0',
+    'W': '#d8b870', 'o': '#f2a03a', 'O': '#b0641c', 'r': '#c83a4a',
+    'R': '#8a2434', 'g': '#2e4a3a', 'G': '#3e6a4a', 'l': '#5a8a5a',
+    't': '#4a3428', 'T': '#6a4a36', 's': '#9aa0b8', 'S': '#6a7090',
+    'y': '#ffe98a', 'm': '#d8e4f4', 'M': '#a8b4d0', 'p': '#7a5ac8',
+    'P': '#4a3488', 'v': '#e070a0',
+}
+
+TILE_GROUND = """
+SsssssSSsssssssS
+sSSSSSsSSSSSSSSs
+sSnnnSsSnnnnnnSs
+SnnnnnSSnnnnnnnS
+kkkkkkkkkkkkkkkk
+nNNNNNknNNNNNNNk
+nNbbbNknNbbbbNNk
+nNbbbNknNbbbbNNk
+nNNNNNknNNNNNNNk
+kkkkkkkkkkkkkkkk
+NNNNknNNNNNNknNN
+NbbNknNbbbbNknNb
+NbbNknNbbbbNknNb
+NNNNknNNNNNNknNN
+kkkkkkkkkkkkkkkk
+nNNNNNNknNNNNNNN
+"""
+
+TILE_WALL = """
+DDDDDDDDDDDDDDDD
+DnnnnnnnnnnnnnnD
+DnNNNNNNNNNNNNnD
+DnNnnnnnnnnnnNnD
+DnNnnnnnnnnnnNnD
+DnNnnnnnnnnnnNnD
+DnNnnnnnnnnnnNnD
+DnNNNNNNNNNNNNnD
+DnnnnnnnnnnnnnnD
+DDDDDDDDDDDDDDDD
+ddddtttttttttdddd
+dddtTTTTTTTTTtddd
+ddtTttttttttTTtdd
+ddtTtdddddddtTtdd
+ddtTtdddddddtTtdd
+ddtTtdddddddtTtdd
+"""
+
+TILE_WINDOW = """
+tttttttttttttttt
+tTTTTTTTTTTTTTTt
+tTkkkkkkkkkkkkTt
+tTkwwwwwkwwwwkTt
+tTkwyywwkwyywkTt
+tTkwywwwkwywwkTt
+tTkwwwwwkwwwwkTt
+tTkkkkkkkkkkkkTt
+tTkwwwwwkwwwwkTt
+tTkwwwwWkwwwWkTt
+tTkwwwWWkwwWWkTt
+tTkWWWWWkWWWWkTt
+tTkkkkkkkkkkkkTt
+tTTTTTTTTTTTTTTt
+ttttttttttttttt.
+.ttttttttttttt..
+"""
+
+TILE_ROOF = """
+.......kk.......
+.....kkrrkk.....
+...kkrrrrrrkk...
+.kkrrrrrrrrrrkk.
+krrrrrrrrrrrrrrk
+kRRRRRRRRRRRRRRk
+krrkrrkrrkrrkrrk
+kRRkRRkRRkRRkRRk
+krrkrrkrrkrrkrrk
+kRRkRRkRRkRRkRRk
+kkkkkkkkkkkkkkkk
+"""
+
+PROP_LANTERN = """
+....kkkk....
+.....kk.....
+...kkkkkk...
+..kooooook..
+.koywwwyook.
+.kowwwwwyok.
+.korrrrrrok.
+.kowwwwwyok.
+.koywwwyook.
+.korrrrrrok.
+.koowwwwook.
+..kooooook..
+...kkkkkk...
+.....kk.....
+.....kk.....
+"""
+
+PROP_POLE = """
+.kk.
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+kTtk
+"""
+
+PROP_TREE = """
+...........kkkkkk...........
+........kkkGGGGGGkkk........
+......kkGGGlllGGGGGGkk......
+.....kGGGllllllGGGGGGGk.....
+....kGGllllGGGGGGGGGGGGk....
+...kGGlllGGGGGGgGGGGGGGGk...
+..kGGllGGGGGgggGGGGllGGGGk..
+..kGllGGGGGggggGGGlllGGGGk..
+.kGGlGGGGGGGgGGGGGllGGGgGGk.
+.kGGGGGgGGGGGGGGGGGGGGGggGk.
+.kGGGGggGGGGllGGGGGGGGGgGGk.
+kGGGGGgGGGGlllGGGGGgGGGGGGGk
+kGGGGGGGGGGllGGGGGggGGGGGGGk
+kgGGGGGGGGGGGGGGGgGGGGGGGGgk
+.kgGGGGGgGGGGGGGGGGGGGGGGgk.
+.kggGGGggGGGGtGGGGGGGGGggk..
+..kkggggggGGgtTgGGGGggggk...
+....kkkkggggktTkggggkkkk....
+........kkkkktTkkkkk........
+.............tTk............
+............ktTk............
+............ktTk............
+............ktTk............
+............ktTk............
+...........kttTTk...........
+..........kktttTkk..........
+"""
+
+PROP_MOON = """
+...........kkkkkkkkkk...........
+........kkkmmmmmmmmmmkkk........
+......kkmmmmmmmmmmmmmmmmkk......
+.....kmmmmmmmmmmMMmmmmmmmmk.....
+....kmmmmmMMmmmmMMMmmmmmmmmk....
+...kmmmmmMMMMmmmmMmmmmmmmmmmk...
+..kmmmmmmMMMMmmmmmmmmmmmmmmmmk..
+..kmmmmmmmMMmmmmmmmmmmmMMmmmmk..
+.kmmmmmmmmmmmmmmmmmmmmMMMMmmmmk.
+.kmmmmmmmmmmmmmmmmmmmmmMMmmmmmk.
+.kmmmMMmmmmmmmmmmmmmmmmmmmmmmmk.
+kmmmMMMMmmmmmmmMMmmmmmmmmmmmmmmk
+kmmmmMMmmmmmmmMMMMmmmmmmmmmmmmmk
+kmmmmmmmmmmmmmMMMMmmmmmmmmmmmmmk
+kmmmmmmmmmmmmmmMMmmmmmmmmMMmmmmk
+kmmmmmmmmmmmmmmmmmmmmmmmMMMMmmmk
+kmmmmmmmmMMmmmmmmmmmmmmmmMMmmmmk
+kmmmmmmmMMMMmmmmmmmmmmmmmmmmmmmk
+kmmmmmmmmMMmmmmmmmmmmmmmmmmmmmmk
+kmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmk
+kmmmmmmmmmmmmmmmmmmmmMMmmmmmmmmk
+.kmmmmmmmmmmmmmmmmmmMMMMmmmmmmk.
+.kmmmmmMMmmmmmmmmmmmmMMmmmmmmmk.
+.kmmmmMMMMmmmmmmmmmmmmmmmmmmmmk.
+..kmmmmMMmmmmmmmmmmmmmmmmmmmmk..
+..kmmmmmmmmmmmmmMMmmmmmmmmmmmk..
+...kmmmmmmmmmmmMMMMmmmmmmmmmk...
+....kmmmmmmmmmmmMMmmmmmmmmmk....
+.....kmmmmmmmmmmmmmmmmmmmmk.....
+......kkmmmmmmmmmmmmmmmmkk......
+........kkkmmmmmmmmmmkkk........
+...........kkkkkkkkkk...........
+"""
+
+PROP_GATE = """
+kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kpppppppppppppppppppppppppppppppppppppppppppppk.
+.kPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...
+.....kppk..............kvvk..............kppk....
+.....kPpk..............kvvk..............kPpk....
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..kppppppppppppppppppppppppppppppppppppppppppk...
+...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....
+.....kppk................................kppk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+.....kPpk................................kPpk....
+....kkPpkk..............................kkPpkk...
+...kSSSSSSk............................kSSSSSSk..
+...kkkkkkkk............................kkkkkkkk..
+"""
+
+PROP_FENCE = """
+.kk...kk...kk...
+kTTk.kTTk.kTTk..
+kTtkkkTtkkkTtkkk
+kTtTTTTtTTTTtTTT
+kTtkkkTtkkkTtkkk
+kTtk.kTtk.kTtk..
+kTtkkkTtkkkTtkkk
+kTtTTTTtTTTTtTTT
+kTtkkkTtkkkTtkkk
+kTtk.kTtk.kTtk..
+kkkk.kkkk.kkkk..
+"""
+
+PROP_CRYSTAL = """
+.....kk.....
+....kvvk....
+...kvmvvk...
+...kvmvPk...
+..kvmvvvPk..
+..kvmvvvPk..
+.kvmvvvvvPk.
+.kvvvvvvvPk.
+..kvvvvvPk..
+..kPvvvPPk..
+...kPPPPk...
+....kkkk....
+"""

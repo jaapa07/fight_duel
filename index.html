@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronin do Véu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #07050d; }
+  body { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #stack { position: relative; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #game { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div id="stack">
+  <canvas id="world"></canvas>
+  <canvas id="game" width="384" height="216"></canvas>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="assets/atlas.js"></script>
+<script src="assets/images.js"></script>
+<script src="src/core.js"></script>
+<script src="src/data.js"></script>
+<script src="src/entities.js"></script>
+<script src="src/render3d.js"></script>
+<script src="src/models.js"></script>
+<script src="src/vfx.js"></script>
+<script src="src/actors3d.js"></script>
+<script src="src/scenes.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

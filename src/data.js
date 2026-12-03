@@ -1,0 +1,178 @@
+// Ronin do Véu — dados de design (heróis, selos, fases, trilhas).
+'use strict';
+
+G.HEROES = {
+  ren: {
+    name: 'Ren Akagi', title: 'Lâmina do Crepúsculo', sheet: 'ren',
+    desc: 'Espadachim veloz. Dash longo e esquiva no ar.',
+    hp: 260, sp: 60, atk: 14, esp: 10, def: 6, speed: 1.75, jump: 5.3,
+    reach: [26, 30, 34], dmg: [1.0, 1.1, 1.6],
+    specUp: 'Corte Lunar', specDown: 'Onda Crescente',
+    techs: { up: 'Corte Lunar', down: 'Onda Crescente', air: 'Espiral Lunar', dive: 'Queda Crepuscular' },
+    core: ['R', 'B', 'R', 'W'],
+    airDash: true, glide: false, armor: false, color: '#3ad0ff',
+  },
+  mika: {
+    name: 'Mika Sora', title: 'Leque do Vento', sheet: 'mika',
+    desc: 'Ágil e aérea. Plana segurando o pulo.',
+    hp: 220, sp: 80, atk: 11, esp: 15, def: 5, speed: 1.85, jump: 5.6,
+    reach: [24, 26, 32], dmg: [0.9, 1.0, 1.4],
+    specUp: 'Redemoinho', specDown: 'Lâminas de Brisa',
+    techs: { up: 'Redemoinho', down: 'Lâminas de Brisa', air: 'Ciclone', dive: 'Pena Cortante' },
+    core: ['G', 'W', 'G', 'Y'],
+    airDash: false, glide: true, armor: false, color: '#e86aa0',
+  },
+  bram: {
+    name: 'Bram Kettle', title: 'Martelo-Lanterna', sheet: 'bram',
+    desc: 'Lento e forte. Não recua durante o golpe final.',
+    hp: 340, sp: 50, atk: 18, esp: 9, def: 10, speed: 1.4, jump: 4.9,
+    reach: [28, 30, 38], dmg: [1.1, 1.2, 2.0],
+    specUp: 'Erupção', specDown: 'Tremor',
+    techs: { up: 'Erupção', down: 'Tremor', air: 'Lanterna Giratória', dive: 'Meteoro' },
+    core: ['Y', 'R', 'B', 'R'],
+    airDash: false, glide: false, armor: true, color: '#f2c040',
+  },
+};
+
+// Selos de alma: bônus passivo por estrela + efeito de suporte (tecla V).
+G.SIGILS = {
+  chama:   { cd: 8, colors: ['R', 'R', 'Y', 'W'], name: 'Selo da Chama',   stat: 'atk', per: 3,   bonus: 'ATK +3/★',     support: 'Pilar de fogo à frente' },
+  onda:    { cd: 12, colors: ['B', 'W', 'B', 'G'], name: 'Selo da Onda',    stat: 'sp',  per: 6,   bonus: 'SP +6/★',      support: 'Onda que varre a tela' },
+  folha:   { cd: 30, colors: ['G', 'Y', 'G', 'Y'], name: 'Selo da Folha',   stat: 'hp',  per: 30,  bonus: 'HP +30/★',     support: 'Cura 25% do HP' },
+  lua:     { cd: 20, colors: ['W', 'G', 'B', 'W'], name: 'Selo da Lua',     stat: 'esp', per: 3,   bonus: 'ESP +3/★',     support: 'Inimigos lentos 5s' },
+  estrela: { cd: 25, colors: ['Y', 'Y', 'W', 'R'], name: 'Selo da Estrela', stat: 'gold', per: 8,  bonus: 'Lúmens +8%/★', support: 'Chuva de estrelas' },
+  escudo:  { cd: 30, colors: ['B', 'B', 'Y', 'B'], name: 'Selo do Escudo',  stat: 'def', per: 3,   bonus: 'DEF +3/★',     support: 'Barreira 5s' },
+  presa:   { cd: 10, colors: ['R', 'W', 'R', 'G'], name: 'Selo da Presa',   stat: 'crit', per: 3,  bonus: 'Crítico +3%/★', support: 'Presas nos 3 mais próximos' },
+  olho:    { cd: 35, colors: ['G', 'B', 'W', 'R'], name: 'Selo do Olho',    stat: 'exp', per: 10,  bonus: 'EXP +10%/★',   support: 'Aura enche 40%' },
+};
+
+// Ligações: dois selos vizinhos (horizontal/vertical) no Tabuleiro.
+G.LINKS = [
+  { a: 'chama', b: 'onda',    name: 'Vapor',          desc: 'Especiais +20%',         fx: { specMul: 0.2 } },
+  { a: 'folha', b: 'lua',     name: 'Orvalho',        desc: 'Regenera HP',            fx: { regen: 1 } },
+  { a: 'lua',   b: 'estrela', name: 'Céu Noturno',    desc: 'Aura +35%',              fx: { auraMul: 0.35 } },
+  { a: 'escudo', b: 'presa',  name: 'Contra-golpe',   desc: 'ATK +6, DEF +6',         fx: { atk: 6, def: 6 } },
+  { a: 'chama', b: 'presa',   name: 'Fera Ardente',   desc: 'Crítico +10%',           fx: { crit: 10 } },
+  { a: 'onda',  b: 'folha',   name: 'Maré Verde',     desc: 'SP regenera 2x',         fx: { spRegen: 1 } },
+  { a: 'olho',  b: 'estrela', name: 'Presságio',      desc: 'Lúmens +25%',            fx: { gold: 25 } },
+  { a: 'escudo', b: 'folha',  name: 'Raiz Profunda',  desc: 'HP +80, sem recuo leve', fx: { hp: 80, poise: 1 } },
+  { a: 'olho',  b: 'lua',     name: 'Terceiro Olho',  desc: 'Suporte recarrega 30% + rápido', fx: { cdMul: 0.3 } },
+];
+
+// Cores das bordas: duas bordas vizinhas da mesma cor = +5% no atributo.
+G.COLORS = {
+  Y: { name: 'Amarelo', stat: 'hp', label: 'HP', hex: '#f2d040' },
+  W: { name: 'Branco', stat: 'sp', label: 'SP', hex: '#f6f1e7' },
+  R: { name: 'Vermelho', stat: 'atk', label: 'ATK', hex: '#e8484a' },
+  B: { name: 'Azul', stat: 'def', label: 'DEF', hex: '#3a8ad8' },
+  G: { name: 'Verde', stat: 'esp', label: 'ESP', hex: '#5ac85a' },
+};
+
+G.ENEMIES = {
+  imp:   { sheet: 'imp',   hp: 34,  atk: 10, exp: 3,  gold: 10, w: 12, h: 12, speed: 0.9 },
+  wisp:  { sheet: 'wisp',  hp: 28,  atk: 12, exp: 5,  gold: 14, w: 12, h: 14, speed: 0.6, fly: true },
+  brute: { sheet: 'brute', hp: 150, atk: 22, exp: 18, gold: 40, w: 18, h: 30, speed: 0.55, poise: 3 },
+  elite: { sheet: 'brute', hp: 420, atk: 28, exp: 60, gold: 160, w: 18, h: 30, speed: 0.75, poise: 6, tint: true, mini: true },
+  boss:  { sheet: 'boss',  hp: 2400, atk: 34, exp: 300, gold: 900, w: 120, h: 70, speed: 0.6, boss: true },
+};
+
+// Fases: cada trecho trava a câmera até as ondas serem derrotadas.
+// spawn: [tipo, lado(-1 esquerda / 1 direita), atraso em quadros]
+G.STAGES = [
+  {
+    id: 'rua', name: 'Rua das Lanternas', area: 'Hanamori', reward: 'onda', props: 'lantern',
+    music: 'street', length: 1500,
+    sections: [
+      { at: 120, waves: [[['imp', 1, 0], ['imp', 1, 40], ['imp', -1, 80]]] },
+      { at: 620, waves: [[['imp', 1, 0], ['imp', 1, 20], ['imp', -1, 30]], [['brute', 1, 0], ['imp', -1, 60]]] },
+      { at: 1050, waves: [[['imp', 1, 0], ['imp', -1, 0], ['imp', 1, 50], ['imp', -1, 50]], [['brute', 1, 0], ['brute', -1, 40]]] },
+    ],
+  },
+  {
+    id: 'telhado', name: 'Telhados de Hanamori', area: 'Hanamori', reward: 'lua', props: 'none',
+    music: 'street', length: 1700,
+    sections: [
+      { at: 280, waves: [[['wisp', 1, 0], ['imp', 1, 30], ['imp', -1, 60]]] },
+      { at: 700, waves: [[['wisp', 1, 0], ['wisp', -1, 30]], [['brute', 1, 0], ['wisp', 1, 40], ['imp', -1, 40]]] },
+      { at: 1200, boss: 'Capataz Mascarado', waves: [[['imp', 1, 0], ['imp', -1, 0]], [['elite', 1, 0], ['wisp', -1, 120]]] },
+    ],
+  },
+  {
+    id: 'bosque', name: 'Bosque Sussurrante', area: 'Arredores', reward: 'presa', props: 'lantern',
+    music: 'forest', length: 1900,
+    sections: [
+      { at: 300, waves: [[['imp', 1, 0], ['imp', 1, 15], ['imp', -1, 15], ['wisp', 1, 60]]] },
+      { at: 760, waves: [[['brute', 1, 0], ['brute', -1, 0]], [['wisp', 1, 0], ['wisp', -1, 0], ['imp', 1, 40]]] },
+      { at: 1300, waves: [[['wisp', 1, 0], ['wisp', -1, 20], ['imp', 1, 40], ['imp', -1, 40]], [['elite', -1, 0], ['brute', 1, 60]]] },
+    ],
+  },
+  {
+    id: 'portao', name: 'Portão do Véu', area: 'O Véu', reward: 'estrela', props: 'crystal',
+    music: 'boss', length: 1500,
+    sections: [
+      { at: 320, waves: [[['brute', 1, 0], ['wisp', -1, 20], ['wisp', 1, 40]], [['elite', 1, 0]]] },
+      { at: 1000, boss: 'Carapaça do Véu', waves: [[['boss', 1, 0]]] },
+    ],
+  },
+];
+
+// Trilhas (notas MIDI em colcheias; 0 = pausa). Escritas à mão.
+G.SONGS = {
+  title: { bpm: 96, leadType: 'triangle',
+    lead: [69, 0, 72, 0, 76, 0, 74, 72, 71, 0, 72, 0, 69, 0, 0, 0, 67, 0, 69, 0, 72, 0, 71, 69, 67, 0, 64, 0, 69, 0, 0, 0],
+    bass: [45, 0, 45, 0, 41, 0, 41, 0, 43, 0, 43, 0, 40, 0, 40, 0],
+    drum: [1, 0, 2, 0, 3, 0, 2, 0] },
+  street: { bpm: 138,
+    lead: [76, 0, 76, 79, 0, 76, 74, 0, 72, 0, 74, 76, 0, 0, 69, 0, 72, 0, 72, 74, 0, 72, 71, 0, 69, 0, 71, 72, 0, 0, 0, 0],
+    bass: [45, 45, 57, 45, 45, 57, 45, 57, 41, 41, 53, 41, 43, 43, 55, 43],
+    drum: [1, 2, 3, 2, 1, 2, 3, 2] },
+  forest: { bpm: 120, leadType: 'triangle',
+    lead: [74, 0, 77, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 0, 74, 0, 77, 0, 76, 74, 72, 0, 69, 0, 70, 0, 72, 0, 74, 0, 0, 0],
+    bass: [50, 0, 57, 0, 46, 0, 53, 0, 48, 0, 55, 0, 45, 0, 52, 0],
+    drum: [1, 0, 2, 2, 3, 0, 2, 0] },
+  boss: { bpm: 156, leadType: 'sawtooth',
+    lead: [64, 0, 64, 67, 64, 0, 63, 0, 64, 0, 64, 70, 69, 0, 67, 0, 64, 0, 64, 67, 64, 0, 63, 0, 60, 0, 62, 63, 62, 0, 59, 0],
+    bass: [40, 40, 52, 40, 40, 52, 40, 51, 36, 36, 48, 36, 38, 38, 50, 38],
+    drum: [1, 2, 3, 2, 1, 1, 3, 2] },
+  win: { bpm: 140,
+    lead: [72, 76, 79, 84, 0, 79, 84, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    bass: [48, 0, 55, 0, 60, 0, 0, 0],
+    drum: [1, 0, 3, 0] },
+};
+
+G.STORY = {
+  intro: [
+    'Hanamori, cidade das mil lanternas.',
+    'Toda lua cheia, o Véu entre os mundos afina...',
+    'e as Sombras Umbrais atravessam para devorar memórias.',
+    'Os Guardiões de Lanterna erguem suas armas mais uma vez.',
+  ],
+  ending: [
+    'A Carapaça do Véu cai, e o portão se fecha.',
+    'As lanternas de Hanamori voltam a brilhar em paz.',
+    'Mas o Véu nunca dorme por muito tempo...',
+    'OBRIGADO POR JOGAR!',
+  ],
+};
+
+// Corrige saves antigos (antes do herói ocupar o centro do tabuleiro).
+G.fixState = function (st) {
+  if (st.board[4] !== 'HERO') {
+    const moved = st.board[4];
+    st.board[4] = 'HERO';
+    if (moved) { const free = st.board.indexOf(null); if (free >= 0) st.board[free] = moved; }
+  }
+  return st;
+};
+
+G.newState = function () {
+  const heroes = {};
+  for (const k of Object.keys(G.HEROES)) heroes[k] = { lv: 1, exp: 0 };
+  return {
+    hero: 'ren', heroes, gold: 0,
+    owned: { chama: 1, folha: 1 },          // selo -> estrelas
+    // 3x3: centro = herói; linha de cima = suportes (V, ↑V, ↓V)
+    board: ['chama', 'folha', null, null, 'HERO', null, null, null, null],
+    cleared: {}, best: {}, introSeen: false, finished: false,
+  };
+};
