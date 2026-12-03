@@ -11,6 +11,7 @@ G.HEROES = {
     techs: { up: 'Corte Lunar', down: 'Onda Crescente', air: 'Espiral Lunar', dive: 'Queda Crepuscular' },
     core: ['R', 'B', 'R', 'W'],
     airDash: true, glide: false, armor: false, color: '#3ad0ff',
+    super: 'Corte do Dragão Azul',
   },
   mika: {
     name: 'Mika Sora', title: 'Leque do Vento', sheet: 'mika',
@@ -21,6 +22,7 @@ G.HEROES = {
     techs: { up: 'Redemoinho', down: 'Lâminas de Brisa', air: 'Ciclone', dive: 'Pena Cortante' },
     core: ['G', 'W', 'G', 'Y'],
     airDash: false, glide: true, armor: false, color: '#e86aa0',
+    unlock: 'rua', super: 'Tufão de Pétalas',
   },
   bram: {
     name: 'Bram Kettle', title: 'Martelo-Lanterna', sheet: 'bram',
@@ -31,7 +33,39 @@ G.HEROES = {
     techs: { up: 'Erupção', down: 'Tremor', air: 'Lanterna Giratória', dive: 'Meteoro' },
     core: ['Y', 'R', 'B', 'R'],
     airDash: false, glide: false, armor: true, color: '#f2c040',
+    unlock: 'bosque', super: 'Martelo do Trovão',
   },
+  aiko: {
+    name: 'Aiko Hiba', title: 'Arco do Crepúsculo', sheet: 'aiko',
+    desc: 'Arqueira: ataca de longe com flechas.',
+    hp: 210, sp: 75, atk: 12, esp: 14, def: 4, speed: 1.8, jump: 5.5,
+    reach: [20, 20, 24], dmg: [0.75, 0.8, 0.7], ranged: true,
+    specUp: 'Flecha Celeste', specDown: 'Flecha Perfurante',
+    techs: { up: 'Flecha Celeste', down: 'Flecha Perfurante', air: 'Leque de Flechas', dive: 'Flecha Meteoro' },
+    core: ['Y', 'G', 'R', 'Y'],
+    airDash: false, glide: false, armor: false, color: '#ffb030',
+    unlock: 'telhado', super: 'Chuva de Flechas',
+  },
+  tetsu: {
+    name: 'Tetsu Gara', title: 'Lança de Prata', sheet: 'tetsu',
+    desc: 'Lanceiro: alcance longo e investidas.',
+    hp: 290, sp: 60, atk: 15, esp: 11, def: 8, speed: 1.6, jump: 5.1,
+    reach: [40, 44, 56], dmg: [1.0, 1.05, 1.5],
+    specUp: 'Lança Giratória', specDown: 'Investida do Dragão',
+    techs: { up: 'Lança Giratória', down: 'Investida do Dragão', air: 'Hélice de Prata', dive: 'Estocada Celeste' },
+    core: ['R', 'B', 'W', 'B'],
+    airDash: true, glide: false, armor: false, color: '#ff6a3a',
+    unlock: 'portao', super: 'Mil Estocadas',
+  },
+};
+// herói liberado? (cada um chega ao vencer uma fase)
+G.heroUnlocked = (k) => !G.HEROES[k].unlock || !!(G.state && G.state.cleared[G.HEROES[k].unlock]);
+G.unlockedHeroes = () => Object.keys(G.HEROES).filter(G.heroUnlocked);
+// parceiro que entra no golpe em dupla (o escolhido, ou o primeiro liberado que não é o herói)
+G.partnerOf = () => {
+  const st = G.state;
+  if (st.partner && st.partner !== st.hero && G.heroUnlocked(st.partner)) return st.partner;
+  return G.unlockedHeroes().find((k) => k !== st.hero) || null;
 };
 
 // Selos de alma: bônus passivo por estrela + efeito de suporte (tecla V).
@@ -175,6 +209,8 @@ G.STORY = {
 
 // Corrige saves antigos (antes do herói ocupar o centro do tabuleiro).
 G.fixState = function (st) {
+  for (const k of Object.keys(G.HEROES)) if (!st.heroes[k]) st.heroes[k] = { lv: 1, exp: 0 };
+  if (!G.HEROES[st.hero] || (G.HEROES[st.hero].unlock && !st.cleared[G.HEROES[st.hero].unlock])) st.hero = 'ren';
   if (st.board[4] !== 'HERO') {
     const moved = st.board[4];
     st.board[4] = 'HERO';

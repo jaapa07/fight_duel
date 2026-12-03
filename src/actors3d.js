@@ -234,7 +234,29 @@
       this.col2 = S.energy2;
       this.mika = G.scene.player.key === 'mika';
     }
-    if (this.sheet === 'slash') {
+    if (this.kind === 'arrow') {
+      // flecha de energia: haste, ponta luminosa e rastro
+      const c = this.col || 0xffb030;
+      const k = this.big ? 2 : 1;
+      const o = R.obj(this, () => {
+        const g = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * k, 0.28 * k, 13 * k, 5), G.Models.toon(0xe8dcc0));
+        shaft.rotation.z = Math.PI / 2; g.add(shaft);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(1.2 * k, 3.4 * k, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        head.rotation.z = -Math.PI / 2; head.position.x = 7.6 * k; g.add(head);
+        const aura = new THREE.Mesh(new THREE.SphereGeometry(3.2 * k, 8, 6), G.Models.glow(c, 0.55));
+        aura.scale.set(2.6, 0.7, 0.7); aura.position.x = 3 * k; g.add(aura);
+        for (const sy of [-1, 1]) {
+          const f = new THREE.Mesh(new THREE.ConeGeometry(1.1 * k, 2.6 * k, 3), G.Models.glow(c, 0.9));
+          f.position.set(-6 * k, sy * 0.9 * k, 0); f.rotation.z = Math.PI / 2 + sy * 0.6; g.add(f);
+        }
+        return g;
+      });
+      o.position.set(this.x, G.GROUND - this.y, 7);
+      o.rotation.z = Math.atan2(-this.vy, this.vx);
+      V.particle({ tex: 'streak', color: c, pos: new V3(this.x - Math.sign(this.vx || 1) * 6 * k, G.GROUND - this.y, 7), life: 8, size: 10 * k, size1: 2, rot: o.rotation.z, additive: true });
+      if (this.big && this.life % 2 === 0) V.energySmoke(this.x, this.y + 4, c, 1, 8);
+    } else if (this.sheet === 'slash') {
       const o = R.obj(this, () => {
         const c = this.mika && this.vy > 0 ? this.col2 : this.col;
         const m = V.crescentMesh(c, Math.max(this.w, this.h) * 1.15);
@@ -335,7 +357,7 @@
   };
 
   // Despertar: além da explosão, invoca o dragão do herói.
-  const DRAGON = { ren: [0x3ad0ff, 0xffffff], mika: [0x7affc8, 0xff7ac0], bram: [0xff5a1a, 0xffd040] };
+  const DRAGON = { ren: [0x3ad0ff, 0xffffff], mika: [0x7affc8, 0xff7ac0], bram: [0xff5a1a, 0xffd040], aiko: [0xffb030, 0xfff0b0], tetsu: [0xff6a3a, 0xffe0a0] };
   const awaken0 = G.Player.prototype.startAwaken;
   G.Player.prototype.startAwaken = function () {
     const was = this.awakenT;

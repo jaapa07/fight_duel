@@ -399,6 +399,10 @@ def build_all():
         A.ARMS_STD, A.LEGS_STD, A.WEAPON_FAN, (64, 56), (24, 52), head_off=(-1, 0)), FIGHTER_ANIMS)
     sheets['bram'] = build_fighter('bram', Rig(A.PALETTES['bram'], A.HEAD_BRAM, A.TORSO_BRAM,
         A.ARMS_BIG, A.LEGS_BIG, A.WEAPON_HAMMER, (72, 60), (28, 56)), FIGHTER_ANIMS)
+    sheets['aiko'] = build_fighter('aiko', Rig(A.PALETTES['aiko'], A.HEAD_MIKA, A.TORSO_MIKA,
+        A.ARMS_STD, A.LEGS_STD, A.WEAPON_BOW, (64, 56), (24, 52), head_off=(-1, 0)), FIGHTER_ANIMS)
+    sheets['tetsu'] = build_fighter('tetsu', Rig(A.PALETTES['tetsu'], A.HEAD_REN, A.TORSO_REN,
+        A.ARMS_STD, A.LEGS_STD, A.WEAPON_SPEAR, (72, 56), (28, 52)), FIGHTER_ANIMS)
     # inimigos
     sheets['brute'] = build_fighter('brute', Rig(A.PALETTES['brute'], A.HEAD_BRUTE, A.TORSO_BRUTE,
         A.ARMS_BIG, A.LEGS_BIG, A.WEAPON_CLAW, (64, 60), (26, 56)), BRUTE_ANIMS)
@@ -431,7 +435,7 @@ def build_all():
     sheets['sigils'] = save_sheet('sigils', {'icons': (1, False, icons)}, (16, 16), (8, 8))
     ATLAS['sigilOrder'] = list(A.SIGILS.keys())
     # retratos (cabeças 2x)
-    for who, head in (('ren', A.HEAD_REN), ('mika', A.HEAD_MIKA), ('bram', A.HEAD_BRAM)):
+    for who, head in (('ren', A.HEAD_REN), ('mika', A.HEAD_MIKA), ('bram', A.HEAD_BRAM), ('aiko', A.HEAD_MIKA), ('tetsu', A.HEAD_REN)):
         im = render(head, A.PALETTES[who])
         im = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
         f = Image.new('RGBA', (40, 34), (0, 0, 0, 0))

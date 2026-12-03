@@ -30,6 +30,35 @@ Sistemas adotados (com nomes próprios):
 | Ren Akagi — Lâmina do Crepúsculo | Katana | Azul `#3ad0ff` | Corte Lunar / Onda Crescente / Espiral Lunar / Queda Crepuscular |
 | Mika Sora — Leque do Vento | Leque | Verde `#7affc8` + rosa `#ff7ac0` | Redemoinho / Lâminas de Brisa / Ciclone / Pena Cortante |
 | Bram Kettle — Martelo-Lanterna | Martelo | Vermelho `#ff5a1a` + ouro `#ffd040` | Erupção / Tremor / Lanterna Giratória / Meteoro |
+| Aiko Hiba — Arco do Crepúsculo | Arco (ataque à distância) | Âmbar `#ffb030` | Flechas para o alto / Flecha perfurante gigante / Flechas aéreas / Mergulho |
+| Tetsu Gara — Lança de Prata | Lança (alcance longo) | Laranja-fogo `#ff6a3a` | Varredura alta / Investida com estocada / Giro aéreo / Mergulho |
+
+### Heróis desbloqueáveis
+
+Começa só com Ren. Cada fase vencida pela primeira vez libera um aliado novo
+(aparece na tela de resultado como **NOVO ALIADO**):
+
+| Fase vencida | Herói liberado |
+|---|---|
+| 1 — Rua das Lanternas | Mika (leque) |
+| 2 — Telhados | Aiko (arco) |
+| 3 — Bosque Sussurrante | Bram (martelo) |
+| 4 — Portão do Véu | Tetsu (lança) |
+
+### Golpe em Dupla (super do parceiro)
+
+No hub (aba Heróis): **Z** escolhe o herói principal e **X** escolhe o **parceiro**.
+Durante a fase, um medidor ao lado dos suportes (retrato do parceiro com um anel) enche
+batendo nos inimigos e apanhando. Cheio, aperte **F** (ou P / gatilhos LT·RT / botão 友 no
+celular): o parceiro entra na tela, solta o super e some. Os inimigos ficam lentos enquanto isso.
+
+| Parceiro | Super | O que faz |
+|---|---|---|
+| Ren | Corte do Dragão Azul | Atravessa a tela num avanço relâmpago e volta com uma meia-lua gigante |
+| Mika | Tufão de Pétalas | Sobe girando, puxa os inimigos para o tufão e lança todos para cima |
+| Bram | Martelo do Trovão | Salto enorme e martelada que racha o chão com pilares de fogo |
+| Aiko | Chuva de Flechas | Atira para o céu e cai uma chuva de flechas na frente |
+| Tetsu | Mil Estocadas | Investida, sequência de estocadas e golpe final que lança |
 
 ### Evolução (formas)
 

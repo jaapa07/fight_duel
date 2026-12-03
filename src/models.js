@@ -106,6 +106,10 @@ G.Models = {
       pants: 0x4a3a6a, boots: 0x3a2a4a, eye: 0xe86aa0, energy: 0x7affc8, energy2: 0xff7ac0, weapon: 'fan', hairStyle: 'pony', scale: 0.94 },
     bram: { skin: 0xe4b48c, hair: 0x6a3a1e, hair2: 0x9a6034, cloth: 0x4f6a30, cloth2: 0x34481e, trim: 0xb07a3a, accent: 0xe8902a,
       pants: 0x463428, boots: 0x2a1c14, eye: 0xf2c040, energy: 0xff5a1a, energy2: 0xffd040, weapon: 'hammer', hairStyle: 'band', scale: 1.12, bulky: true },
+    aiko: { skin: 0xf6d0b0, hair: 0xb8203a, hair2: 0xff5a6a, cloth: 0x2f5a3a, cloth2: 0x1e3a26, trim: 0xd8a040, accent: 0xffb030,
+      pants: 0x3a2a22, boots: 0x2a1a12, eye: 0xffb030, energy: 0xffb030, energy2: 0xfff0b0, weapon: 'bow', hairStyle: 'pony', scale: 0.95 },
+    tetsu: { skin: 0xeec4a0, hair: 0xc8ccd8, hair2: 0xffffff, cloth: 0x8a1e1e, cloth2: 0x5a1010, trim: 0xc0c4d0, accent: 0xff6a3a,
+      pants: 0x2a2228, boots: 0x1a1418, eye: 0xff6a3a, energy: 0xff6a3a, energy2: 0xffe0a0, weapon: 'spear', hairStyle: 'spiky', scale: 1.04 },
     brute: { skin: 0x7a3c8a, hair: 0x1a1222, hair2: 0x3a2a4a, cloth: 0x3a1a2a, cloth2: 0x24101a, trim: 0xb0a080, accent: 0xe8e0d0,
       pants: 0x2a1420, boots: 0x1a0e14, eye: 0xff4a6a, energy: 0xff4a6a, energy2: 0xffffff, weapon: 'club', hairStyle: 'oni', scale: 1.3, bulky: true, oni: true },
     elite: { skin: 0x2f7a5a, hair: 0xe8e0d0, hair2: 0xffffff, cloth: 0x1a3a30, cloth2: 0x10261e, trim: 0xd8b04a, accent: 0xf0e8c0,
@@ -251,6 +255,21 @@ G.Models = {
     // ---------------- arma, cachecol, formas
     J.weapon = this.weapon(S, J.rHand, key);
     if (key === 'ren' || key === 'mika') J.scarf = this.scarf(S, neck, key);
+    if (key === 'aiko') { // aljava nas costas com flechas
+      const q = this.part(new THREE.CylinderGeometry(1.4, 1.1, 9, 8), T(0x5a3a22), torso, [1.5, 7.5, -4.2], 0.25);
+      q.rotation.z = -0.45;
+      this.part(new THREE.TorusGeometry(1.4, 0.25, 4, 10), T(S.trim), q, [0, 4.4, 0], 0).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 3; i++) {
+        this.part(new THREE.CylinderGeometry(0.15, 0.15, 3, 4), T(0xd8c8a0), q, [(i - 1) * 0.6, 5.8, 0], 0);
+        this.part(new THREE.ConeGeometry(0.5, 1.4, 3), this.glow(S.energy, 0.9), q, [(i - 1) * 0.6, 7.6, 0], 0);
+      }
+    }
+    if (key === 'tetsu') { // ombreiras de armadura
+      for (const sx of [-1, 1]) {
+        const sp = this.part(new THREE.SphereGeometry(2.6, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), T(S.trim, { emissive: 0x302020, emissiveIntensity: 0.3 }), torso, [sx * 4.6, 10.4, 0], 0.3);
+        sp.scale.set(1, 0.7, 1.1); sp.rotation.z = -sx * 0.5;
+      }
+    }
     J.forms = this.forms(S, J, key);
     return J;
   },
@@ -508,6 +527,53 @@ G.Models = {
         });
       };
       tip.position.set(0, -19, 0); base.position.set(0, -14, 0);
+    } else if (S.weapon === 'bow') {
+      // arco recurvo: duas lâminas curvas + corda de energia
+      this.part(new THREE.CylinderGeometry(0.7, 0.7, 3.4, 8), T(0x3a2418), w, [0, 0, 0], 0.2);
+      const arm = new THREE.MeshPhongMaterial({ color: 0x6a3a1e, specular: 0xd8a040, shininess: 50, emissive: S.energy, emissiveIntensity: 0.1 });
+      const bowG = this.joint(w, 0, 0, 0);
+      bowG.rotation.y = Math.PI / 2;
+      const pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12 * 2 - 1; // -1..1
+        pts.push(new THREE.Vector3(-3.4 * (1 - t * t) + 1.4 * Math.pow(Math.abs(t), 6), t * 13, 0));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const limb = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.55, 6), arm);
+      bowG.add(limb);
+      const ends = [pts[0], pts[12]];
+      for (const e of ends) this.part(new THREE.SphereGeometry(0.75, 6, 4), T(S.trim), bowG, [e.x, e.y, 0], 0.1);
+      const strMat = this.glow(S.energy, 0.9);
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 26, 4), strMat);
+      str.position.x = ends[0].x;
+      bowG.add(str);
+      glowMats.push(arm);
+      w.userData.edgeMat = strMat;
+      tip.position.set(0, -13, 0); base.position.set(0, 13, 0);
+    } else if (S.weapon === 'spear') {
+      // lança longa: haste com faixas, lâmina luminosa e borla
+      const shaft = T(0x2a1a14);
+      this.part(new THREE.CylinderGeometry(0.55, 0.6, 38, 8), shaft, w, [0, -8, 0], 0.2);
+      for (let i = 0; i < 5; i++) this.part(new THREE.TorusGeometry(0.62, 0.18, 4, 8), T(S.trim), w, [0, 6 - i * 7.5, 0], 0).rotation.x = Math.PI / 2;
+      this.part(new THREE.SphereGeometry(0.9, 8, 6), T(S.trim), w, [0, 11.2, 0], 0.1);
+      const collar = this.part(new THREE.CylinderGeometry(1.0, 0.7, 2.2, 8), T(S.trim), w, [0, -27.6, 0], 0.15);
+      collar.name = 'collar';
+      const bladeMat = new THREE.MeshPhongMaterial({ color: 0xe8eef8, specular: 0xffffff, shininess: 120, emissive: S.energy, emissiveIntensity: 0.15 });
+      const blade = this.part(new THREE.OctahedronGeometry(1, 0), bladeMat, w, [0, -33, 0], 0.15);
+      blade.scale.set(1.9, 5.2, 0.45);
+      blade.rotation.y = Math.PI / 2;
+      const edgeMat = this.glow(S.energy, 0.75);
+      const eg = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), edgeMat);
+      eg.scale.set(2.5, 6, 0.6); eg.position.y = -33; eg.rotation.y = Math.PI / 2;
+      w.add(eg);
+      // borla vermelha
+      for (let i = 0; i < 5; i++) {
+        const t = this.part(new THREE.ConeGeometry(0.35, 3, 4), T(0xd8323a), w, [Math.cos(i * 1.26) * 0.6, -25, Math.sin(i * 1.26) * 0.6], 0);
+        t.rotation.z = Math.PI + (i - 2) * 0.12;
+      }
+      glowMats.push(bladeMat);
+      w.userData.edgeMat = edgeMat;
+      tip.position.set(0, -38, 0); base.position.set(0, -27, 0);
     } else if (S.weapon === 'club') {
       // kanabō: clava de ferro com cravos
       this.part(new THREE.CylinderGeometry(0.8, 0.9, 8, 8), T(0x3a2a22), w, [0, -1, 0], 0.2);

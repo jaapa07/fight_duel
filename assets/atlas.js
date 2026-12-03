@@ -325,6 +325,222 @@ window.ATLAS = {
     }
    }
   },
+  "aiko": {
+   "cell": [
+    64,
+    56
+   ],
+   "origin": [
+    24,
+    52
+   ],
+   "anims": {
+    "idle": {
+     "row": 0,
+     "n": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "run": {
+     "row": 1,
+     "n": 6,
+     "fps": 12,
+     "loop": true
+    },
+    "jump": {
+     "row": 2,
+     "n": 1,
+     "fps": 8,
+     "loop": false
+    },
+    "fall": {
+     "row": 3,
+     "n": 1,
+     "fps": 8,
+     "loop": false
+    },
+    "atk1": {
+     "row": 4,
+     "n": 3,
+     "fps": 18,
+     "loop": false
+    },
+    "atk2": {
+     "row": 5,
+     "n": 3,
+     "fps": 18,
+     "loop": false
+    },
+    "atk3": {
+     "row": 6,
+     "n": 4,
+     "fps": 16,
+     "loop": false
+    },
+    "air": {
+     "row": 7,
+     "n": 2,
+     "fps": 16,
+     "loop": false
+    },
+    "spup": {
+     "row": 8,
+     "n": 4,
+     "fps": 14,
+     "loop": false
+    },
+    "spdown": {
+     "row": 9,
+     "n": 4,
+     "fps": 14,
+     "loop": false
+    },
+    "dash": {
+     "row": 10,
+     "n": 2,
+     "fps": 12,
+     "loop": true
+    },
+    "hurt": {
+     "row": 11,
+     "n": 1,
+     "fps": 10,
+     "loop": false
+    },
+    "ko": {
+     "row": 12,
+     "n": 2,
+     "fps": 6,
+     "loop": false
+    },
+    "call": {
+     "row": 13,
+     "n": 2,
+     "fps": 10,
+     "loop": false
+    },
+    "awaken": {
+     "row": 14,
+     "n": 3,
+     "fps": 8,
+     "loop": false
+    },
+    "win": {
+     "row": 15,
+     "n": 2,
+     "fps": 6,
+     "loop": true
+    }
+   }
+  },
+  "tetsu": {
+   "cell": [
+    72,
+    56
+   ],
+   "origin": [
+    28,
+    52
+   ],
+   "anims": {
+    "idle": {
+     "row": 0,
+     "n": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "run": {
+     "row": 1,
+     "n": 6,
+     "fps": 12,
+     "loop": true
+    },
+    "jump": {
+     "row": 2,
+     "n": 1,
+     "fps": 8,
+     "loop": false
+    },
+    "fall": {
+     "row": 3,
+     "n": 1,
+     "fps": 8,
+     "loop": false
+    },
+    "atk1": {
+     "row": 4,
+     "n": 3,
+     "fps": 18,
+     "loop": false
+    },
+    "atk2": {
+     "row": 5,
+     "n": 3,
+     "fps": 18,
+     "loop": false
+    },
+    "atk3": {
+     "row": 6,
+     "n": 4,
+     "fps": 16,
+     "loop": false
+    },
+    "air": {
+     "row": 7,
+     "n": 2,
+     "fps": 16,
+     "loop": false
+    },
+    "spup": {
+     "row": 8,
+     "n": 4,
+     "fps": 14,
+     "loop": false
+    },
+    "spdown": {
+     "row": 9,
+     "n": 4,
+     "fps": 14,
+     "loop": false
+    },
+    "dash": {
+     "row": 10,
+     "n": 2,
+     "fps": 12,
+     "loop": true
+    },
+    "hurt": {
+     "row": 11,
+     "n": 1,
+     "fps": 10,
+     "loop": false
+    },
+    "ko": {
+     "row": 12,
+     "n": 2,
+     "fps": 6,
+     "loop": false
+    },
+    "call": {
+     "row": 13,
+     "n": 2,
+     "fps": 10,
+     "loop": false
+    },
+    "awaken": {
+     "row": 14,
+     "n": 3,
+     "fps": 8,
+     "loop": false
+    },
+    "win": {
+     "row": 15,
+     "n": 2,
+     "fps": 6,
+     "loop": true
+    }
+   }
+  },
   "brute": {
    "cell": [
     64,

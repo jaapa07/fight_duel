@@ -173,7 +173,7 @@ G.Shot = class {
         if (e.dead || e.dying || this.hits.has(e)) continue;
         if (G.overlap(this.box(), e.hurtbox())) {
           this.hits.add(e);
-          scene.damageEnemy(e, this.mult, { kb: this.kb * Math.sign(this.vx || 1), launch: this.launch, special: true, x: this.x, y: this.y });
+          scene.damageEnemy(e, this.mult, { partner: this.partner, kb: this.kb * Math.sign(this.vx || 1), launch: this.launch, special: true, x: this.x, y: this.y });
           if (!this.pierce) { this.dead = true; break; }
         }
       }
@@ -212,7 +212,10 @@ G.Player = class {
     this.shieldT = 0;
     this.attackHits = new Set();
     this.dmgTaken = 0;
+    this.partner = G.partnerOf ? G.partnerOf() : null;
+    this.pmeter = 0; // golpe em dupla: enche batendo e apanhando
   }
+  gainPartner(n) { if (this.partner && !this.scene.partnerActive) this.pmeter = Math.min(100, this.pmeter + n); }
   get atk() { return this.st.atk * (this.awakenT > 0 ? 1.5 : 1); }
   hurtbox() { return { x: this.x - 6, y: this.y - 26, w: 12, h: 26 }; }
   set(state, anim) {
@@ -274,6 +277,7 @@ G.Player = class {
       else if (G.hit('dash')) this.startDash();
       else if (G.hit('support')) this.callSupport();
       else if (G.hit('awaken')) this.startAwaken();
+      else if (G.hit('partner')) this.callPartner();
       if (this.state === 'idle' || this.state === 'run' || this.state === 'air') {
         if (!this.ground) this.anim.play(this.vy < 0 ? 'jump' : 'fall');
         else if (this.vx) { this.state = 'run'; this.anim.play('run'); }
@@ -375,7 +379,8 @@ G.Player = class {
     const reach = H.reach[n];
     if (f === strikeFrame && !this._swung) {
       this._swung = true;
-      this.scene.fx.push(new G.FX('slash', this.x + this.face * (reach / 2 + 2), this.y - 16, { flip: this.face < 0 }));
+      if (H.ranged) this.shootArrows(n);
+      else this.scene.fx.push(new G.FX('slash', this.x + this.face * (reach / 2 + 2), this.y - 16, { flip: this.face < 0 }));
     }
     this.hitbox(f === strikeFrame, H.dmg[n], reach, 24, -24, n === 2 ? 3.5 : 1.2, n === 2 ? -2.6 : 0);
     if (this.anim.done) {
@@ -394,6 +399,15 @@ G.Player = class {
         this._swung = false;
         this.set('idle', 'idle');
       }
+    }
+  }
+  // arqueira: flechas no combo (o 3º golpe solta três em leque)
+  shootArrows(n) {
+    const sc = this.scene, f = this.face;
+    const list = n === 2 ? [-0.18, 0, 0.18] : [0];
+    for (const a of list) {
+      sc.shots.push(new G.Shot({ owner: 'player', kind: 'arrow', x: this.x + f * 12, y: this.y - 17, vx: f * 6.2 * Math.cos(a), vy: 6.2 * Math.sin(a),
+        w: 14, h: 6, life: 34, mult: this.H.dmg[n], kb: n === 2 ? 2.4 : 1, launch: n === 2 ? -1.5 : 0 }));
     }
   }
   hitbox(active, mult, w, h, oy, kb, launch) {
@@ -468,8 +482,13 @@ G.Player = class {
       for (let i = -1; i <= 1; i++) sc.fx.push(new G.Pillar(this.x + i * 22, '#f2a03a', 26, 12));
       sc.shake(6);
     }
-    const w = this.key === 'bram' ? 70 : 34;
+    const w = this.key === 'bram' ? 70 : this.key === 'tetsu' ? 64 : 34;
     const box = { x: this.x - w / 2, y: this.y - 40, w, h: 44 };
+    if (this.key === 'aiko' && this.stateT % 9 === 3) { // flechas para o alto e à frente
+      const f = this.face;
+      for (const a of [-0.9, -0.5]) sc.shots.push(new G.Shot({ owner: 'player', kind: 'arrow', x: this.x + f * 8, y: this.y - 20, vx: f * 5.6 * Math.cos(a), vy: 5.6 * Math.sin(a),
+        w: 12, h: 8, life: 30, mult: this.specMult(0.6), kb: 1, launch: -2 }));
+    }
     if (this.stateT % 8 === 1) this.attackHits = new Set();
     for (const e of sc.enemies) {
       if (e.dead || e.dying || this.attackHits.has(e)) continue;
@@ -482,8 +501,14 @@ G.Player = class {
     if (this.stateT > 50) this.set('air', 'fall');
   }
   updateSpDown() {
-    this.vx = 0;
     const sc = this.scene;
+    if (this.lungeT > 0) { // investida do lanceiro
+      this.lungeT--;
+      this.vx = this.face * 7;
+      if (this.stateT % 4 === 0) this.attackHits = new Set();
+      this.hitbox(true, this.specMult(0.9), 46, 26, -26, 3, -2.2);
+      if (this.stateT % 2 === 0) sc.fx.push(new G.FX('dust', this.x - this.face * 8, this.y - 4, { alpha: 0.6 }));
+    } else this.vx = 0;
     if (this.stateT === 16) {
       const f = this.face;
       if (this.key === 'ren') {
@@ -491,6 +516,14 @@ G.Player = class {
         sc.shots.push(new G.Shot({ owner: 'player', x: this.x + f * 18, y: this.y - 16, vx: f * 4.6, w: big ? 40 : 26, h: big ? 40 : 24,
           life: big ? 90 : 70, pierce: true, mult: this.specMult(1.7), kb: 3, sheet: 'slash' }));
         if (big) sc.shots.push(new G.Shot({ owner: 'player', x: this.x + f * 6, y: this.y - 26, vx: f * 3.8, w: 26, h: 24, life: 80, pierce: true, mult: this.specMult(1), kb: 2, sheet: 'slash' }));
+      } else if (this.key === 'aiko') { // flecha perfurante gigante
+        const big = this.techLv === 3;
+        sc.shots.push(new G.Shot({ owner: 'player', kind: 'arrow', big: true, x: this.x + f * 14, y: this.y - 17, vx: f * 7.5, w: big ? 30 : 22, h: big ? 16 : 12,
+          life: 70, pierce: true, mult: this.specMult(big ? 2.2 : 1.7), kb: 3, launch: -2 }));
+        sc.shake(4);
+      } else if (this.key === 'tetsu') { // investida: avança atravessando os inimigos
+        this.vx = f * 7; this.lungeT = 14;
+        sc.shake(5);
       } else if (this.key === 'mika') {
         for (let i = 0; i < (this.techLv === 3 ? 5 : 3); i++) {
           sc.shots.push(new G.Shot({ owner: 'player', x: this.x + f * 14, y: this.y - 8 - i * 8, vx: f * (4 + i * 0.6),
@@ -537,6 +570,16 @@ G.Player = class {
     this.set('call', 'call');
     G.audio.sfx('support');
     this.scene.runSupport(key, this);
+  }
+
+  callPartner() {
+    const sc = this.scene;
+    if (!this.partner) { sc.popup('Sem parceiro ainda', this.x, this.y - 44, '#c9c2d6'); G.audio.sfx('deny'); return; }
+    if (this.pmeter < 100 || sc.partnerActive) { G.audio.sfx('deny'); return; }
+    this.pmeter = 0;
+    this.inv = Math.max(this.inv, 90);
+    this.set('call', 'call');
+    sc.partnerActive = new G.Partner(sc, this.partner, this);
   }
 
   startAwaken() {

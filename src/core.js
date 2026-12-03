@@ -43,7 +43,7 @@ const KEYMAP = {
   KeyZ: 'attack', KeyJ: 'attack', KeyX: 'jump', KeyK: 'jump',
   KeyC: 'special', KeyL: 'special', KeyV: 'support', KeyI: 'support',
   ShiftLeft: 'dash', ShiftRight: 'dash', KeyU: 'dash',
-  Space: 'awaken', KeyO: 'awaken',
+  Space: 'awaken', KeyO: 'awaken', KeyF: 'partner', KeyP: 'partner',
   Enter: 'start', Escape: 'back', Backspace: 'back', Tab: 'tab', KeyQ: 'prev', KeyE: 'next',
 };
 G.input = { down: {}, pressed: {}, _raw: {} };
@@ -63,7 +63,7 @@ G.initInput = function () {
   addEventListener('pointerdown', () => G.audio.unlock());
 };
 const PAD = { 0: 'jump', 1: 'dash', 2: 'attack', 3: 'special', 4: 'awaken', 5: 'support',
-  9: 'start', 8: 'back', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+  6: 'partner', 7: 'partner', 9: 'start', 8: 'back', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 G.pollInput = function () {
   const inp = G.input;
   const now = Object.assign({}, inp._raw);

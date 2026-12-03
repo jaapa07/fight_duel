@@ -45,6 +45,20 @@ PALETTES = {
         'p': '#4a3a30', 'P': '#30251f',
         's': '#e2b28a', 'S': '#b9835e',
     },
+    'aiko': {**BASE,
+        'h': '#b8323e', 'H': '#e8606a',   # cabelo carmim
+        'c': '#3a6a4a', 'C': '#244a32',   # roupa de caçadora verde
+        'a': '#f2c040', 'A': '#b07a1c',   # faixa dourada
+        'e': '#ffb030',
+        'p': '#3a3048', 'P': '#262030',
+    },
+    'tetsu': {**BASE,
+        'h': '#d8dce8', 'H': '#f6f8ff',   # cabelo prateado
+        'c': '#7a2430', 'C': '#4e141e',   # armadura vermelha
+        'a': '#e8c050', 'A': '#a07a20',   # lenço dourado
+        'e': '#ff6a3a',
+        'p': '#2a2430', 'P': '#1a1620',
+    },
     'brute': {**BASE,
         'h': '#3a2f4a', 'H': '#5a4a6e',
         'c': '#4a2a5a', 'C': '#2e1a3a',   # carne umbral
@@ -435,6 +449,63 @@ kkkkkkkkkkkgyyyyGk
 kAMk............
 kkk.............
 """, (1, 9)),
+}
+
+WEAPON_BOW = {
+    'fwd': ("""
+..kkk.
+.kGgk.
+kGk.wk
+kgk..w
+kgk..w
+kAk..w
+kAk..w
+kgk..w
+kgk..w
+kGk.wk
+.kGgk.
+..kkk.
+""", (1, 6)),
+    'diag': ("""
+......kkkk
+....kkGggk
+...kGk..wk
+..kgk..w.k
+.kgk..w..k
+kAk..w...k
+kAkkw...k.
+.kkw...k..
+..kAk.k...
+...kkk....
+""", (1, 6)),
+}
+
+WEAPON_SPEAR = {
+    'fwd': ("""
+....................kk...
+..................kkmmk..
+kkkkkkkkkkkkkkkkkkgmmmmk.
+kAAAMAAAMAAAMAAAAkgmwwwwk
+kkkkkkkkkkkkkkkkkkgmmmmk.
+..................kkmmk..
+....................kk...
+""", (6, 3)),
+    'diag': ("""
+.............kk
+............kmk
+...........kwmk
+..........kmmk.
+........kgkkk..
+.......kAk.....
+......kAk......
+.....kMk.......
+....kAk........
+...kAk.........
+..kMk..........
+.kAk...........
+kAk............
+kk.............
+""", (4, 9)),
 }
 
 WEAPON_CLAW = {  # o brutamontes usa garras de osso

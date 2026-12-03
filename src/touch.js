@@ -21,6 +21,7 @@ G.Touch = {
         <button data-k="dash" class="b-dash">»</button>
         <button data-k="support" class="b-sup">❖</button>
         <button data-k="awaken" class="b-awk">龍</button>
+        <button data-k="partner" class="b-par">友</button>
       </div>
       <div class="tz-top">
         <button data-k="prev" class="b-menu m-only">◀</button>
@@ -33,6 +34,7 @@ G.Touch = {
     this.knob = root.querySelector('.stick-knob');
     this.base = root.querySelector('.stick-base');
     this.awk = root.querySelector('.b-awk');
+    this.par = root.querySelector('.b-par');
     const raw = G.input._raw;
     const press = (k) => { if (!raw[k]) G.input._queue = (G.input._queue || []).concat(k); raw[k] = true; G.audio.unlock(); };
     const release = (k) => { raw[k] = false; };
@@ -99,5 +101,10 @@ G.Touch = {
     const stage = !!(G.scene && G.scene.player);
     this.root.classList.toggle('menu', !stage);
     if (stage && this.awk) this.awk.classList.toggle('ready', G.scene.player.aura >= 100);
+    if (stage && this.par) {
+      const p = G.scene.player;
+      this.par.classList.toggle('none', !p.partner);
+      this.par.classList.toggle('ready', p.pmeter >= 100);
+    }
   },
 };

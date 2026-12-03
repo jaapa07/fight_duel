@@ -42,6 +42,9 @@
   #touch .b-dash { right: calc(16vmin + env(safe-area-inset-right)); bottom: calc(26vmin + env(safe-area-inset-bottom)); }
   #touch .b-sup { right: calc(2vmin + env(safe-area-inset-right)); bottom: calc(26vmin + env(safe-area-inset-bottom)); width: 12vmin; height: 12vmin; background: rgba(80,180,120,0.4); }
   #touch .b-awk { right: calc(3vmin + env(safe-area-inset-right)); bottom: calc(41vmin + env(safe-area-inset-bottom)); width: 13vmin; height: 13vmin; opacity: 0.45; }
+  #touch .b-par { right: calc(18vmin + env(safe-area-inset-right)); bottom: calc(41vmin + env(safe-area-inset-bottom)); width: 12vmin; height: 12vmin; opacity: 0.45; background: rgba(255,120,60,0.35); }
+  #touch .b-par.ready { opacity: 1; background: rgba(255,110,60,0.6); box-shadow: 0 0 4vmin rgba(255,120,60,0.9); animation: pulse 0.8s infinite alternate; }
+  #touch .b-par.none { display: none; }
   #touch .b-awk.ready { opacity: 1; background: rgba(255,200,60,0.55); box-shadow: 0 0 4vmin rgba(255,210,80,0.9); animation: pulse 0.8s infinite alternate; }
   @keyframes pulse { to { transform: scale(1.08); } }
   .tz-top button { top: calc(2vmin + env(safe-area-inset-top)); width: 10vmin; height: 10vmin; font-size: 4vmin; border-radius: 3vmin; }
@@ -51,7 +54,7 @@
   .tz-top [data-k=prev] { right: calc(42vmin + env(safe-area-inset-right)); }
   #touch .m-only { display: none; }
   #touch.menu .m-only { display: block; }
-  #touch.menu .b-spec, #touch.menu .b-dash, #touch.menu .b-sup, #touch.menu .b-awk { display: none; }
+  #touch.menu .b-spec, #touch.menu .b-dash, #touch.menu .b-sup, #touch.menu .b-awk, #touch.menu .b-par { display: none; }
   #rotate { position: fixed; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center;
     background: #0e0a1e; color: #ffe98a; font: 14px 'Press Start 2P', monospace; text-align: center; gap: 24px; }
   #rotate div { font-size: 64px; animation: spin 1.6s infinite ease-in-out; }
@@ -79,6 +82,7 @@
 <script src="src/vfx.js"></script>
 <script src="src/ambient.js"></script>
 <script src="src/actors3d.js"></script>
+<script src="src/partner.js"></script>
 <script src="src/scenes.js"></script>
 <script src="src/touch.js"></script>
 <script src="src/main.js"></script>

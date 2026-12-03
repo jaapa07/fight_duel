@@ -16,7 +16,7 @@ transformações por nível. Personagens, nomes, cenários e história são **or
 
 **Celular (iPhone / Android):** abra o link acima. Dá para instalar como app ("Adicionar à tela inicial"): abre em tela cheia,
 na horizontal, e funciona offline depois da primeira vez. No celular aparecem controles de toque:
-analógico à esquerda; ataque ⚔, pulo ⤒, técnica ✦, dash », suporte ❖ e Despertar 龍 à direita.
+analógico à esquerda; ataque ⚔, pulo ⤒, técnica ✦, dash », suporte ❖, Despertar 龍 e Golpe em Dupla 友 à direita.
 Se não aparecerem, toque na tela uma vez ou abra com `?touch=1`.
 
 A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Para forçar: `index.html?q=baixa`.
@@ -24,21 +24,28 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
 | Ação | Teclado | Controle |
 |---|---|---|
 | Mover / mirar técnica | Setas ou WASD | Analógico / D-pad |
-| Ataque (combo de 3) | Z ou J | A/X |
-| Pulo (duplo) | X ou K | B |
-| Descer da plataforma | ↓ + pulo | ↓ + B |
+| Ataque (combo de 3) | Z ou J | X |
+| Pulo (duplo) | X ou K | A |
+| Descer da plataforma | ↓ + pulo | ↓ + A |
 | Técnica (↑C, C, no ar ↑C, C) | C ou L | Y |
-| Suporte (V, ↑V, ↓V) | V ou I | LB |
-| Dash (↑ e ↓ no ar também) | Shift ou U | RB |
-| Despertar (aura cheia) | Espaço ou O | RT |
+| Suporte (V, ↑V, ↓V) | V ou I | RB |
+| Dash (↑ e ↓ no ar também) | Shift ou U | B |
+| Despertar (aura cheia) | Espaço ou O | LB |
+| Golpe em Dupla (medidor do parceiro cheio) | F ou P | LT / RT (gatilhos) |
+| Hub, aba Heróis: principal / parceiro | Z / X | X / A |
 | Confirmar / Pausa | Enter / Esc | Start |
-| Trocar aba no hub | Q / E | LT / RT |
+| Trocar aba no hub | Q / E | — |
 
 ## O que tem
 
-- **3 heróis em 3D estilo anime**: rosto desenhado com 5 expressões (normal, piscar, raiva,
+- **5 heróis, ganhos ao longo da campanha**: começa com Ren (katana); vencer cada fase libera
+  Mika (leque), Aiko (**arco**, ataca de longe com flechas), Bram (martelo) e Tetsu (**lança**, alcance longo).
+- **Golpe em Dupla**: escolha um parceiro no hub. O medidor enche batendo e apanhando; cheio, aperte F
+  (ou 友 no celular) e o parceiro entra para soltar o super dele (Chuva de Flechas, Mil Estocadas,
+  Martelo do Trovão, Tufão de Pétalas, Corte do Dragão Azul).
+- **Heróis em 3D estilo anime**: rosto desenhado com 5 expressões (normal, piscar, raiva,
   dor, grito), cabelo em mechas espetadas, roupas (casaco, quimono, colete), cachecol e
-  rabo de cavalo com física. Cores de energia: Ren (azul), Mika (verde/rosa), Bram (fogo).
+  rabo de cavalo com física. Cores de energia: Ren (azul), Mika (verde/rosa), Bram (fogo), Aiko (âmbar), Tetsu (laranja).
 - **Armas detalhadas**: katana curva com fio luminoso, leque de guerra pintado com borda
   brilhante, martelo com runas acesas, núcleo-lanterna e **raios elétricos animados**.
 - **Esqueletos KayKit animados** (CC0): os inimigos agora são esqueletos com animações de
@@ -85,6 +92,7 @@ src/entities.js       lógica do jogador, inimigos, chefe, projéteis (plano 2D)
 src/render3d.js       cena, câmera e cenários 3D
 src/models.js         modelos 3D dos personagens + poses
 src/vfx.js            partículas, fumaça, cortes, rastros, dragões
+src/partner.js        Golpe em Dupla: o parceiro entra e solta o super
 src/kaykit.js         carrega os modelos KayKit (GLB), animações, esqueletos e cenário
 assets/models.js      modelos GLB embutidos em base64 (gerado por tools/pack_models.mjs)
 src/actors3d.js       liga a lógica aos modelos 3D e efeitos
