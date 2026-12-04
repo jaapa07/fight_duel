@@ -510,6 +510,14 @@ STAGE_STYLES = {
     'portao': {'sky': ['#14081e', '#24102e', '#3a1440', '#521a50'],
                'ground': {'S': '#4a3488', 's': '#7a5ac8', 'n': '#2c2050', 'N': '#3c2c66',
                           'b': '#5a4490'}, 'mid': 'gate', 'tint': None},
+    'cripta': {'sky': ['#060a0a', '#0c1614', '#12201c', '#1a2c26'],
+               'ground': {'S': '#3a4a44', 's': '#5a6a62', 'n': '#26302c', 'N': '#34403a', 'b': '#4a5a52'}, 'mid': 'gate', 'tint': None},
+    'neve': {'sky': ['#0e1830', '#1a2a44', '#2a4060', '#3a5880'],
+             'ground': {'S': '#a8bcd8', 's': '#e8f0fa', 'n': '#8aa0c0', 'N': '#c0d0e8', 'b': '#d8e4f4'}, 'mid': 'forest', 'tint': None},
+    'biblio': {'sky': ['#060c16', '#0e1a2a', '#16283e', '#203650'],
+               'ground': {'S': '#2a3a4a', 's': '#4a6a7a', 'n': '#1a2630', 'N': '#26343e', 'b': '#3a5060'}, 'mid': 'city', 'tint': None},
+    'ninho': {'sky': ['#140604', '#2a0e08', '#4a1a0c', '#6a2a10'],
+              'ground': {'S': '#2a1a16', 's': '#4a2a20', 'n': '#1a100c', 'N': '#3a1a10', 'b': '#ff5a10'}, 'mid': 'gate', 'tint': None},
 }
 
 STAR_MAP = """

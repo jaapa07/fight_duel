@@ -8,6 +8,10 @@ G.Ambient = {
     telhado: { n: 220, color: [1.0, 0.55, 0.25], color2: [1.0, 0.85, 0.4], size: 3.5, fall: -0.35, drift: 1.4, kind: 1, fog: 0x2a3a70 },
     bosque:  { n: 200, color: [0.7, 1.0, 0.45], color2: [1.0, 1.0, 0.6], size: 4, fall: 0.0, drift: 0.25, kind: 2, fog: 0x1a4030 },
     portao:  { n: 260, color: [1.0, 0.45, 0.85], color2: [0.7, 0.6, 1.0], size: 3.5, fall: -0.5, drift: 0.3, kind: 1, fog: 0x4a1a50 },
+    cripta:  { n: 160, color: [0.5, 1.0, 0.8], color2: [0.8, 1.0, 0.9], size: 3, fall: -0.15, drift: 0.2, kind: 2, fog: 0x1a3a30 },
+    neve:    { n: 360, color: [1.0, 1.0, 1.0], color2: [0.8, 0.9, 1.0], size: 4.5, fall: 0.6, drift: 0.8, kind: 0, fog: 0x6a8ab0 },
+    biblio:  { n: 200, color: [0.5, 0.8, 1.0], color2: [0.9, 0.7, 1.0], size: 3, fall: -0.2, drift: 0.2, kind: 2, fog: 0x1a3a5a },
+    ninho:   { n: 280, color: [1.0, 0.5, 0.15], color2: [1.0, 0.85, 0.3], size: 3.5, fall: -0.6, drift: 0.6, kind: 1, fog: 0x5a1a0a },
   },
   build(R, key) {
     const S = this.STY[key];

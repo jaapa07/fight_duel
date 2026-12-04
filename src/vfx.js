@@ -104,12 +104,16 @@ G.VFX = {
     }
   },
   dust(x, y) { this.smoke(x, y - 1, 0x8a8098, 3, 6, 2); },
-  flash(x, y, color = 0xffffff, size = 22) {
-    this.particle({ color, pos: this.W(x, y, 10), life: 8, size, size1: size * 1.6, alpha: 1 });
+  flash(x, y, color = 0xffffff, size = 22, alpha = 1) {
+    this.particle({ color, pos: this.W(x, y, 10), life: 8, size, size1: size * 1.6, alpha });
   },
+  // impacto: clarão curto e contido (vários golpes juntos não estouram a tela em branco)
   hit(x, y, color = 0xfff0a0, big) {
-    this.flash(x, y, 0xffffff, big ? 30 : 18);
-    this.flash(x, y, color, big ? 40 : 24);
+    const now = performance.now();
+    if (now - (this._hitT || 0) > 30) { this._hitT = now; this._hitN = 0; }
+    const k = ++this._hitN > 2 ? 0.45 : 1; // muitos acertos no mesmo instante: clarões menores
+    this.particle({ color: 0xffffff, pos: this.W(x, y, 10), life: 6, size: (big ? 16 : 9) * k, size1: (big ? 22 : 13) * k, alpha: 0.9 });
+    this.particle({ color, pos: this.W(x, y, 10), life: 7, size: (big ? 22 : 13) * k, size1: (big ? 30 : 18) * k, alpha: 0.7 });
     this.sparks(x, y, color, big ? 16 : 9, big ? 4.5 : 3);
     this.ring(x, y, color, big ? 26 : 14, 'v');
     if (big) this.smoke(x, y, 0x6a6080, 3, 8, 6);

@@ -296,7 +296,7 @@ G.Kit = {
     c.traverse((o) => {
       if (!o.isMesh || o.name === 'outline') return;
       o.castShadow = !!opt.shadow; o.receiveShadow = true;
-      if (opt.tint) { o.material = o.material.clone(); o.material.color.setHex(opt.tint); }
+      if (opt.tint) { o.material = o.material.clone(); o.material.color.setHex(opt.tint); if (opt.flat) o.material.map = null; }
     });
     return c;
   },
@@ -331,6 +331,17 @@ G.Kit = {
     } else if (key === 'portao') {
       for (let i = 0; i < 18; i++) add(pick(F.bare), 90 + rnd() * 70, -200 + rnd() * (L + 400), -120 - rnd() * 200, { tint: 0x9a70b0 });
       for (let i = 0; i < 26; i++) add(pick(F.rocks), 10 + rnd() * 26, -200 + rnd() * (L + 400), -30 - rnd() * 150, { shadow: true, tint: 0xa080c0 });
+    } else if (key === 'cripta') {
+      for (let i = 0; i < 16; i++) add(pick(F.bare), 70 + rnd() * 50, -200 + rnd() * (L + 400), -70 - rnd() * 60, { tint: 0x5a6a60, shadow: true, flat: true });
+      for (let i = 0; i < 20; i++) add(pick(F.rocks), 8 + rnd() * 16, -200 + rnd() * (L + 400), -20 - rnd() * 80, { tint: 0x90a098 });
+    } else if (key === 'neve') {
+      for (let i = 0; i < 24; i++) add(pick(F.rocks), 10 + rnd() * 24, -200 + rnd() * (L + 400), -30 - rnd() * 120, { tint: 0xd0e0f8, shadow: true });
+      for (let i = 0; i < 12; i++) add(pick(F.bare), 80 + rnd() * 40, -200 + rnd() * (L + 400), -160 - rnd() * 100, { tint: 0xe0ecff, flat: true });
+    } else if (key === 'biblio') {
+      for (let i = 0; i < 10; i++) add(pick(F.rocks), 8 + rnd() * 10, -200 + rnd() * (L + 400), -20 - rnd() * 60, { tint: 0x6a8aa0 });
+    } else if (key === 'ninho') {
+      for (let i = 0; i < 26; i++) add(pick(F.rocks), 12 + rnd() * 30, -200 + rnd() * (L + 400), -30 - rnd() * 100, { tint: 0x4a2a24, shadow: true });
+      for (let i = 0; i < 8; i++) add(pick(F.bare), 70 + rnd() * 40, -200 + rnd() * (L + 400), -120 - rnd() * 80, { tint: 0x2a1610, flat: true });
     } else if (key === 'telhado') {
       for (let i = 0; i < 10; i++) add(pick(F.trees), 120 + rnd() * 40, -200 + rnd() * (L + 400), -260 - rnd() * 80, { tint: 0x7080b0 });
     }

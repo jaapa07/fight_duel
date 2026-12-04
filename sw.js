@@ -1,7 +1,7 @@
 // Ronin do Véu — cache offline (o jogo funciona sem internet depois de aberto uma vez)
-const CACHE = 'ronin-v6';
+const CACHE = 'ronin-v8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  'vendor/three.bundle.js', 'assets/atlas.js', 'assets/images.js', 'assets/models.js', "src/kaykit.js","src/actors3d.js","src/ambient.js","src/core.js","src/data.js","src/entities.js","src/faces.js","src/main.js","src/models.js","src/platform.js","src/render3d.js","src/techs.js","src/partner.js","src/scenes.js","src/touch.js","src/vfx.js"];
+  'vendor/three.bundle.js', 'assets/atlas.js', 'assets/images.js', 'assets/models.js', "src/kaykit.js","src/actors3d.js","src/ambient.js","src/core.js","src/data.js","src/entities.js","src/faces.js","src/main.js","src/models.js","src/platform.js","src/render3d.js","src/techs.js","src/partner.js","src/bosses.js","src/scenes.js","src/touch.js","src/vfx.js"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));

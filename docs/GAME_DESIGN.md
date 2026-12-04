@@ -155,6 +155,14 @@ celular): o parceiro entra na tela, solta o super e some. Os inimigos ficam lent
 | Rin | Eclipse Carmesim | Puxa os inimigos para a lua, ceifa e cura o herói a cada acerto |
 | Haru | Aurora Sagrada | Cura 25% do herói, dá escudo e solta pilares de luz pela tela |
 
+### Corpo e armaduras
+`Models.ARMOR[key]` escolhe o tipo e `Models.armor()` monta as peças sobre o corpo; `Models.SLIM` lista as
+heroínas (corpo mais fino, mesma armadura em escala 0,86). Heróis com armadura: peito ×1,16, cintura
+×1,02, braços 1,62, pernas 1,95, cabeça 5,15 (era 5,6). Peças presas nas juntas (ombro, cotovelo,
+joelho) acompanham a animação.
+
+![Armaduras](img/herois_armadura_close.png)
+
 ### Evolução (formas)
 
 | Forma | Requisito | Visual | Efeito |
@@ -284,5 +292,41 @@ duplo sempre passa); plataformas ficam a 26–70 de altura (as mais altas pedem 
 2. **Telhados** — corrida sobre os telhados, borda em primeiro plano.
 3. **Bosque** — árvores em três camadas de profundidade.
 4. **Portão do Véu** — portais roxos e cristais flutuantes; chefe.
+5. **Catacumbas do Templo** — colunas, lápides com velas e luz verde. Chefe **Garrak** (esqueleto KayKit
+   ×2,4): pisão com onda, investida com escudo, salto; 2ª fase invoca esqueletos e chama pilares.
+6. **Pico Hyōzan** — pinheiros nevados, montanhas, cristais de gelo e neve caindo. Chefe **Hyōga**
+   (Yeti Quaternius ×2,5): pisão, chuva de gelo, investida; gelo deixa lento.
+7. **Biblioteca Afundada** — estantes, livros que voam e luzes arcanas. Chefe **Morvath** (mago
+   KayKit ×2,2, flutua): rajadas de orbes, teleporte, pilares, invoca fantasmas.
+8. **Ninho do Dragão do Véu** — rio de lava, basalto, ossos e brasas subindo. Chefe **Vaalor**
+   (dragão Quaternius ×4,6, voa a 72): sopro de fogo, mergulho, chuva de brasas.
+- **Torre do Véu** — `G.towerStage(n)`: andar gerado com semente, visual de uma das 8 fases, ondas
+  crescentes (vida ×(1+0,16n), ataque ×(1+0,03n)), chefe a cada 5 andares (chefes das fases), Sōen no
+  30º e a cada 10 depois. A vida passa de um andar ao outro (+25%).
+
+![Garrak](img/chefe_garrak.png) ![Hyōga](img/chefe_hyoga.png)
+![Morvath](img/chefe_morvath.png) ![Vaalor](img/chefe_vaalor.png)
+![Sōen](img/chefe_soen.png) ![Mapa](img/mapa_cap2.png)
+
+### Chefes (src/bosses.js)
+`G.BOSSES[tipo]` define modelo, escala, cor, altura de voo, falas e listas de golpes (`moves` e
+`moves2` para a 2ª fase, abaixo de 50%). `G.KitBoss` (estende `G.Enemy`) é uma máquina de estados:
+`intro → move (windup '!' → golpe) → walk → move...`, com `hurt` só por acúmulo de golpes pesados. O
+desenho reaproveita os animadores dos esqueletos/monstros com o modelo em escala gigante.
+
+### Dificuldades, missões e progressão
+| | Vida inimigos | Ataque | Ouro | EXP | Extra |
+|---|---|---|---|---|---|
+| Normal | ×1 | ×1 | ×1 | ×1 | — |
+| Difícil | ×1,9 | ×1,5 | ×1,8 | ×1,7 | libera com a missão "vencer" no Normal |
+| Pesadelo | ×3,2 | ×2,2 | ×3 | ×2,6 | +1 inimigo por onda |
+
+Além disso cada fase escala por posição (×(1+0,3·índice)). Missões (`G.MISSIONS`): vencer, não cair,
+combo 40, rank A/S, terminar com ≥50% da vida — 5 × 3 dificuldades × 8 fases = 120 estrelas; cada
+estrela nova dá 100 × (dificuldade+1) Lúmens.
+
+### Entrada durante o congelamento de impacto
+Botões apertados durante o hitstop (3–5 quadros após acertar) ficam guardados e são aplicados no
+primeiro quadro seguinte — antes eles se perdiam e o ↑Z logo depois de um combo pesado às vezes falhava.
 
 ![Combate](img/3d_combate.png)

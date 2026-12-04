@@ -88,12 +88,49 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
 - **Terreno com buracos e plataformas** nos trechos entre as arenas: fendas no chão (vãos entre
   os telhados na fase 2) com brilho no fundo, plataformas de mão única para subir (↓ + pulo desce).
   Cair no buraco tira 8% da vida e volta para a beirada.
-- 4 fases (Rua das Lanternas, Telhados, Bosque, Portão do Véu) com ondas e chefe 3D
-  (Carapaça do Véu) com 2 fases de luta.
+- **8 fases em 2 capítulos + Torre infinita**. Capítulo 1: Rua das Lanternas, Telhados, Bosque, Portão do
+  Véu (chefe Carapaça do Véu). Capítulo 2: **Catacumbas do Templo** (Garrak, o Rei Ossudo — esqueleto
+  gigante com escudo de cravos), **Pico Hyōzan** (Hyōga, o Yeti Ancestral), **Biblioteca Afundada**
+  (Morvath, o Lich, que flutua e teleporta) e **Ninho do Dragão do Véu** (Vaalor, dragão voador).
+  Cada chefe tem fala de entrada/derrota, 2ª fase abaixo de 50% de vida e golpes próprios (pisão,
+  investida, salto, chuva de pedras, pilares, rajadas, teleporte, giro, sopro, mergulho, invocação).
+- **Torre do Véu** (depois do Capítulo 2): andares gerados, chefe a cada 5, a vida passa de um andar
+  para o outro, ponto de controle a cada chefe. **Sōen, o Tecelão do Véu**, espera no 30º andar
+  (final verdadeiro); depois disso a Torre segue para recordes.
+- **3 dificuldades** (Normal, Difícil, Pesadelo) e **5 missões por fase e dificuldade** (vencer, não cair,
+  combo de 40, rank A/S, terminar com metade da vida) = 120 estrelas. Estrelas, a Torre e o Pesadelo
+  liberam heróis (Tsubaki 30★, Sakura 60★, Jun andar 15, Kuro: Catacumbas no Difícil, Touya: Pico Hyōzan).
+- **História com diálogos** antes e depois de cada fase, retrato de quem fala e vilão com rosto —
+  veja [docs/HISTORIA.md](docs/HISTORIA.md).
+- **Heróis fortes e com armadura**: corpo em V (ombros largos, trapézio, deltoide e bíceps, cabeça
+  menor) e 4 tipos de armadura — **samurai** (couraça laqueada *dō* com peitoral esculpido, ombreiras
+  *sode* em 3 placas, saia de placas *kusazuri*, braçadeiras, caneleiras e placa na testa: Ren, Tetsu,
+  Touya, Daichi, Sakura, Tsubaki), **placas** (ombreiras enormes, manoplas, peitoral de aço: Haru,
+  Akira, Bram, Goro de peito nu musculoso), **leve** (correias de couro em X, ombreira de laca: Kaito,
+  Kuro, Aiko, Hayate, Rin, Jun, Nami) e **manto de mago** (gola de metal, joia, ombreiras: Mika, Yuki,
+  Hana, Hotaru).
+- **Fraqueza elemental dos chefes** (mostrada no mapa): Garrak/Terra, Hyōga/Fogo, Morvath/Luz,
+  Vaalor/Gelo, Sōen/Luz → dano ×1,5. Escolher a dupla certa vira estratégia.
+- **Impacto pelo peso do golpe**: golpe leve congela 2 quadros, pesado 5–7, golpe final em chefe 10+.
+- **Voadores ao alcance**: o combo no chão acerta inimigos que voam baixo; os que voam alto pedem
+  pulo ou ↑ + ataque.
 - Rank D–S por fase, roleta de prêmios, Tabuleiro de Selos 3×3 com ligações por cor,
   Forja de estrelas, EXP e níveis. Salvo automaticamente no navegador.
 
-Detalhes de design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
+Detalhes de design: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md). Próximos passos: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+![Heróis com armadura](docs/img/herois_armadura.png)
+
+### Quanto tempo de jogo
+Capítulos 1 e 2 no Normal: ~1h30. Difícil e Pesadelo nas 8 fases: +3h. Todas as 120 estrelas: +2–3h.
+Torre até o 30º andar (final verdadeiro): +2–3h. Recrutar e upar os 21 heróis: +2h. **Total: 10–12 h**
+para completar tudo, e a Torre continua sem fim depois disso.
+
+### Teste de QA
+`node tests/qa.js` (precisa do Playwright) roda o jogo num navegador real, passo a passo: carga, dados
+dos 21 heróis, 13 golpes de cada herói, as 8 fases jogadas por um robô do começo ao resultado, andares
+1, 5 e 30 da Torre, missões/dificuldades/final verdadeiro, todas as cenas de história, hub e celular.
+Relatório em `tests/qa-out/qa-report.md`. Opções: `--heroes=ren,goro`, `--no-frames`, `QA_STAGE=4`.
 
 ## Estrutura
 
@@ -116,7 +153,9 @@ src/partner.js        Golpe em Dupla: o parceiro entra e solta o super
 src/kaykit.js         carrega os modelos KayKit (GLB), animações, esqueletos e cenário
 assets/models.js      modelos GLB embutidos em base64 (gerado por tools/pack_models.mjs)
 src/actors3d.js       liga a lógica aos modelos 3D e efeitos
+src/bosses.js         chefes do Capítulo 2 e da Torre (modelos KayKit/Quaternius gigantes)
 src/scenes.js         título, história, hub, fase, resultado
+tests/qa.js           teste completo de QA (Playwright)
 tools/                geradores dos sprites/retratos/texturas (Python + Pillow)
 assets/               imagens geradas (retratos, ícones, texturas de cenário)
 ```

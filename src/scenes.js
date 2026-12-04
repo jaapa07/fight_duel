@@ -6,9 +6,9 @@ G.go = function (scene) { G.scene = scene; if (scene.enter) scene.enter(); };
 // Desenha um cenário em paralaxe.
 // O cenário agora é 3D (render3d.js): aqui só escolhemos fase e câmera.
 G.drawBackdrop = function (ctx, key, cam, focus) {
-  const st = G.STAGES.find((s) => s.id === key);
+  const st = typeof key === 'object' ? key : G.STAGES.find((s) => s.id === key);
   const len = st ? st.length : 1600;
-  G.R3.setStage(key, len);
+  G.R3.setStage(st ? st.id : key, len, st && st.look ? st : undefined);
   const c = ((cam % (len - G.W)) + (len - G.W)) % (len - G.W);
   G.R3.setCam(c, { focus: focus !== undefined ? focus : c + G.W / 2 });
 };
@@ -79,12 +79,13 @@ G.TitleScene = class {
 
 // ================================================================= HISTÓRIA
 G.StoryScene = class {
-  constructor(lines, next) { this.lines = lines; this.next = next; }
+  // linhas: texto simples (narração) ou [quem, texto]; quem = herói ou '?Nome' (vilão/NPC)
+  constructor(lines, next, bg) { this.lines = lines.map((l) => (typeof l === 'string' ? [null, l] : l)); this.next = next; this.bg = bg || 'portao'; }
   enter() { this.i = 0; this.c = 0; this.t = 0; }
   update() {
     this.t++;
-    const line = this.lines[this.i];
-    if (this.c < line.length) this.c += 0.6;
+    const line = this.lines[this.i][1];
+    if (this.c < line.length) this.c += 0.8;
     if (G.confirm() || G.hit('jump')) {
       if (this.c < line.length) this.c = line.length;
       else if (++this.i >= this.lines.length) this.next();
@@ -94,12 +95,21 @@ G.StoryScene = class {
     if (G.hit('back')) this.next();
   }
   draw(ctx) {
-    G.drawBackdrop(ctx, 'portao', 100 + this.t * 0.35);
+    G.drawBackdrop(ctx, this.bg, 100 + this.t * 0.35);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.fillRect(0, 0, G.W, G.H);
-    G.panel(ctx, 24, 150, G.W - 48, 46);
-    const line = this.lines[this.i] || '';
-    G.text(ctx, line.slice(0, Math.floor(this.c)), 34, 160, { color: '#f6f1e7', maxW: G.W - 72 });
+    const [who, line] = this.lines[this.i] || [null, ''];
+    const H = who && G.HEROES[who];
+    const x0 = who ? 70 : 34;
+    G.panel(ctx, 24, 146, G.W - 48, 54);
+    if (H) { // retrato e nome de quem fala
+      G.panel(ctx, 26, 112, 44, 40, { fill: '#1a1430', border: H.color });
+      ctx.drawImage(G.img['portrait_' + who], 28, 115);
+      G.text(ctx, H.name.split(' ')[0], 76, 136, { color: H.color });
+    } else if (who) {
+      G.text(ctx, who.slice(1), 34, 136, { color: '#ff6ad8' });
+    }
+    G.text(ctx, line.slice(0, Math.floor(this.c)), x0 - (who && !H ? 36 : 0), 156, { color: who && !H ? '#ffd0f4' : '#f6f1e7', maxW: G.W - 60 - x0 + (who && !H ? 36 : 0) });
     if (this.c >= line.length && this.t % 40 < 25) G.text(ctx, '▼', G.W - 40, 184, { color: '#ffe98a' });
     G.text(ctx, 'Esc pula', G.W - 30, 8, { color: '#8090a8', align: 'right' });
   }
@@ -109,8 +119,9 @@ G.StoryScene = class {
 G.HubScene = class {
   enter() {
     this.tab = 0; this.t = 0;
-    this.mapSel = 0;
+    this.mapSel = 0; this.diffSel = 0;
     for (let i = 0; i < G.STAGES.length; i++) if (this.unlocked(i)) this.mapSel = i;
+    this.towerFloor = (G.state.tower && G.state.tower.ck) || 1;
     this.cell = 0; this.picking = false; this.pickSel = 0;
     this.forgeSel = 0;
     this.heroSel = Object.keys(G.HEROES).indexOf(G.state.hero);
@@ -119,7 +130,10 @@ G.HubScene = class {
     G.audio.playMusic(G.SONGS.title);
     G.save();
   }
-  unlocked(i) { return i === 0 || !!G.state.cleared[G.STAGES[i - 1].id]; }
+  unlocked(i) {
+    if (i === G.STAGES.length) return !!G.state.cleared.ninho; // Torre do Véu
+    return i === 0 || !!G.state.cleared[G.STAGES[i - 1].id];
+  }
   say(m) { this.msg = m; this.msgT = 120; }
   update(dt) {
     this.t++;
@@ -134,13 +148,27 @@ G.HubScene = class {
   }
   // ---- mapa
   updMap() {
-    const n = G.STAGES.length;
-    if (G.hit('right') || G.hit('down')) { this.mapSel = Math.min(n - 1, this.mapSel + 1); G.audio.sfx('select'); }
-    if (G.hit('left') || G.hit('up')) { this.mapSel = Math.max(0, this.mapSel - 1); G.audio.sfx('select'); }
+    const n = G.STAGES.length + 1; // + Torre
+    if (G.hit('right')) { this.mapSel = Math.min(n - 1, this.mapSel + 1); this.diffSel = 0; G.audio.sfx('select'); }
+    if (G.hit('left')) { this.mapSel = Math.max(0, this.mapSel - 1); this.diffSel = 0; G.audio.sfx('select'); }
+    const tower = this.mapSel === G.STAGES.length;
+    if (tower) { // ↑↓ escolhe o andar de partida (pontos de controle a cada 5)
+      const ck = G.state.tower.ck || 1;
+      if (G.hit('up')) { this.towerFloor = Math.min(ck, this.towerFloor + 5); G.audio.sfx('select'); }
+      if (G.hit('down')) { this.towerFloor = Math.max(1, this.towerFloor - 5); G.audio.sfx('select'); }
+    } else {
+      const id = G.STAGES[this.mapSel].id;
+      if (G.hit('up') && this.diffSel < 2) { if (G.diffOpen(id, this.diffSel + 1)) { this.diffSel++; G.audio.sfx('select'); } else { G.audio.sfx('deny'); this.say(`Vença no ${G.DIFFS[this.diffSel].name} para liberar o ${G.DIFFS[this.diffSel + 1].name}.`); } }
+      if (G.hit('down') && this.diffSel > 0) { this.diffSel--; G.audio.sfx('select'); }
+    }
     if (G.confirm()) {
-      if (!this.unlocked(this.mapSel)) { G.audio.sfx('deny'); this.say('Conclua a fase anterior.'); return; }
+      if (!this.unlocked(this.mapSel)) { G.audio.sfx('deny'); this.say(tower ? 'Vença o Capítulo 2 para abrir a Torre.' : 'Conclua a fase anterior.'); return; }
       G.audio.sfx('confirm');
-      G.go(new G.StageScene(this.mapSel));
+      if (tower) { G.go(new G.StageScene(-1, { tower: this.towerFloor })); return; }
+      const S = G.STAGES[this.mapSel], idx = this.mapSel, diff = this.diffSel;
+      const play = () => G.go(new G.StageScene(idx, { diff }));
+      if (S.pre && !G.state.seen[S.id]) { G.state.seen[S.id] = true; G.save(); G.go(new G.StoryScene(S.pre, play, S.id)); }
+      else play();
     }
   }
   // ---- tabuleiro de selos
@@ -235,7 +263,7 @@ G.HubScene = class {
       G.text(ctx, n, x + 35, 9, { align: 'center', color: i === this.tab ? '#ffe98a' : '#c9c2d6' });
     });
     G.text(ctx, `${G.state.gold} ◆`, G.W - 8, 9, { align: 'right', color: '#f2c040' });
-    G.text(ctx, 'Q/E abas · Esc título', G.W - 8, 205, { align: 'right', color: '#6a7090' });
+    G.text(ctx, 'Q/E abas · Esc título', G.W - 8, 205, { align: 'right', color: '#6a7090', size: 8 });
     [this.drawMap, this.drawBoard, this.drawForge, this.drawHero][this.tab].call(this, ctx);
     if (this.msgT) {
       G.panel(ctx, 60, 180, G.W - 120, 18, { fill: '#3a2050' });
@@ -244,35 +272,73 @@ G.HubScene = class {
   }
   drawMap(ctx) {
     G.panel(ctx, 8, 26, G.W - 16, 150, { fill: '#1a1430' });
-    const pts = [[50, 140], [130, 90], [230, 130], [320, 70]];
+    const pts = [[28, 160], [66, 132], [104, 162], [142, 128], [186, 158], [228, 124], [270, 154], [312, 120], [354, 100]];
     ctx.strokeStyle = '#6a5a80';
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.stroke();
     ctx.setLineDash([]);
-    G.STAGES.forEach((s, i) => {
+    G.text(ctx, 'CAP. 1', 86, 112, { align: 'center', color: '#6a5a80', size: 8 });
+    G.text(ctx, 'CAP. 2', 250, 104, { align: 'center', color: '#6a5a80', size: 8 });
+    const nodes = G.STAGES.concat([{ id: 'torre', name: 'Torre do Véu' }]);
+    nodes.forEach((s, i) => {
       const [x, y] = pts[i];
       const open = this.unlocked(i);
       const on = i === this.mapSel;
-      ctx.fillStyle = open ? (G.state.cleared[s.id] ? '#5ac85a' : '#f2a03a') : '#3a3058';
+      const tower = s.id === 'torre';
+      const stars = tower ? 0 : [0, 1, 2].filter((d) => G.state.stars[G.starKey(s.id, d, 'clear')]).length;
+      ctx.fillStyle = !open ? '#3a3058' : tower ? '#b050e0' : stars === 3 ? '#ff4a6a' : stars === 2 ? '#ff8a5a' : G.state.cleared[s.id] ? '#5ac85a' : '#f2a03a';
       ctx.fillRect(x - 6, y - 6, 12, 12);
       ctx.strokeStyle = on ? '#ffe98a' : '#120e1c';
       ctx.lineWidth = on ? 2 : 1;
       ctx.strokeRect(x - 7.5, y - 7.5, 15, 15);
-      G.text(ctx, String(i + 1), x, y - 3, { align: 'center', size: 8 });
+      G.text(ctx, tower ? 'T' : String(i + 1), x, y - 3, { align: 'center', size: 8 });
       if (on) {
         const a = this.heroAnims[Object.keys(G.HEROES).indexOf(G.state.hero)];
         a.draw(ctx, x, y - 8 + Math.sin(this.t * 0.1), false);
       }
     });
+    // quadro de informações (dificuldade e missões)
+    const tower = this.mapSel === G.STAGES.length;
+    G.panel(ctx, 12, 30, 250, 70, { fill: '#120e1c' });
+    if (tower) {
+      const T = G.state.tower;
+      G.text(ctx, 'TORRE DO VÉU — modo infinito', 18, 36, { color: '#e070ff' });
+      G.text(ctx, `Recorde: andar ${T.best || 0}`, 18, 50, { color: '#ffe98a' });
+      G.text(ctx, `Começar no andar ${this.towerFloor}  (↑↓)`, 18, 62, { color: '#c9c2d6' });
+      G.text(ctx, 'Chefe a cada 5 andares.', 18, 74, { color: '#8a7aa0' });
+      G.text(ctx, G.state.trueEnd ? 'Sōen derrotado! Siga pelos recordes.' : 'Sōen espera no 30º andar.', 18, 86, { color: G.state.trueEnd ? '#7affa0' : '#ff6ad8' });
+    } else {
+      const S = G.STAGES[this.mapSel], D = G.DIFFS[this.diffSel];
+      G.text(ctx, D.name, 18, 36, { color: D.col });
+      G.text(ctx, '↑↓ muda a dificuldade', 256, 37, { align: 'right', color: '#6a5a80', size: 8 });
+      G.MISSIONS.forEach((M, i) => {
+        const ok = G.state.stars[G.starKey(S.id, this.diffSel, M.id)];
+        G.stars(ctx, 18, 49 + i * 10, ok ? 1 : 0, 1);
+        G.text(ctx, M.name, 28, 48 + i * 10, { color: ok ? '#ffe14a' : '#8a7aa0', size: 8 });
+      });
+    }
+    G.text(ctx, `${G.starCount()}/${G.STAGES.length * 15}`, G.W - 14, 32, { align: 'right', color: '#ffe14a' });
+    G.stars(ctx, G.W - 14 - 8 - ctx.measureText(`${G.starCount()}/${G.STAGES.length * 15}`).width * 0 - 52, 33, 1, 1);
+    G.panel(ctx, 8, 178, 226, 34, { fill: '#2a2040' });
+    if (tower) {
+      G.text(ctx, 'T. Torre do Véu', 16, 184, { color: this.unlocked(this.mapSel) ? '#e070ff' : '#6a7090' });
+      G.text(ctx, this.unlocked(this.mapSel) ? 'Z: subir' : 'Vença o Capítulo 2', 16, 198, { color: '#8090a8' });
+      return;
+    }
     const s = G.STAGES[this.mapSel];
-    G.panel(ctx, 8, 178, 250, 34, { fill: '#2a2040' });
-    G.text(ctx, `${this.mapSel + 1}. ${s.name}`, 16, 184, { color: this.unlocked(this.mapSel) ? '#ffe98a' : '#6a7090' });
+    G.text(ctx, `${this.mapSel + 1}. ${s.name}`, 16, 184, { color: this.unlocked(this.mapSel) ? '#ffe98a' : '#6a7090', fit: 212 });
     const best = G.state.best[s.id];
     G.text(ctx, best ? `Melhor: ${best}` : this.unlocked(this.mapSel) ? 'Inédita' : 'Bloqueada', 16, 198, { color: best ? RANK_COL[best] : '#8090a8' });
-    G.text(ctx, 'Recompensa:', 130, 198, { color: '#c9c2d6' });
-    G.drawSigil(ctx, s.reward, 226, 193);
+    G.text(ctx, 'Recompensa:', 110, 198, { color: '#c9c2d6' });
+    const bs = s.sections.find((x) => x.boss), bt = bs && bs.waves[bs.waves.length - 1][0][0], BB = bt && G.BOSSES[bt];
+    if (BB && BB.weak && this.unlocked(this.mapSel)) {
+      G.panel(ctx, 238, 178, 138, 34, { fill: '#2a2040' });
+      G.text(ctx, BB.title.split(',')[0], 244, 184, { color: '#ff8ad0', fit: 126 });
+      G.text(ctx, `Fraco a ${G.ELEM[BB.weak].name}`, 244, 198, { color: G.ELEM[BB.weak].col });
+    }
+    G.drawSigil(ctx, s.reward, 212, 193);
   }
   drawBoard(ctx) {
     const b = G.state.board;
@@ -435,10 +501,22 @@ G.forgeCost = (star) => 120 * star * star;
 
 // ===================================================================== FASE
 G.StageScene = class {
-  constructor(idx) {
+  // opt.diff: 0 Normal, 1 Difícil, 2 Pesadelo · opt.tower: andar da Torre do Véu
+  constructor(idx, opt = {}) {
+    this.opt = opt;
     this.idx = idx;
-    this.S = G.STAGES[idx];
-    this.difficulty = 1 + idx * 0.35;
+    this.diff = opt.diff || 0;
+    const D = G.DIFFS[this.diff];
+    if (opt.tower) {
+      this.tower = opt.tower;
+      this.S = G.towerStage(opt.tower);
+      this.difficulty = 1 + opt.tower * 0.16;
+      this.atkMul = 1 + opt.tower * 0.03; this.goldMul = 1 + opt.tower * 0.05; this.expMul = 1 + opt.tower * 0.05;
+    } else {
+      this.S = G.STAGES[idx];
+      this.difficulty = (1 + idx * 0.3) * D.hp;
+      this.atkMul = D.atk; this.goldMul = D.gold; this.expMul = D.exp;
+    }
   }
   enter() {
     this.t = 0;
@@ -457,7 +535,9 @@ G.StageScene = class {
     this.boss = null;
     this.partnerActive = null;
         G.audio.playMusic(G.SONGS[this.S.music]);
-    this.banner(this.S.name, '#ffe98a');
+    this.banner(this.tower ? this.S.name : this.diff ? `${this.S.name} (${G.DIFFS[this.diff].name})` : this.S.name, this.diff ? G.DIFFS[this.diff].col : '#ffe98a');
+    // Torre: a vida passa de um andar para o outro
+    if (this.opt.hpFrac) this.player.hp = Math.max(1, Math.round(this.player.st.hp * this.opt.hpFrac));
   }
   // ---- terreno: buracos e plataformas
   pitAt(x, m = 3) {
@@ -482,6 +562,7 @@ G.StageScene = class {
     const x = side < 0 ? this.cam - 16 : this.cam + G.W + 16;
     let e;
     if (type === 'boss') { e = new G.Boss(this, this.cam + G.W - 70); this.boss = e; }
+    else if (G.BOSSES[type]) { e = new G.KitBoss(this, type, this.cam + G.W - 80); this.boss = e; }
     else e = new G.Enemy(this, type, x, type === 'wisp' ? G.GROUND - 50 : G.GROUND);
     this.enemies.push(e);
   }
@@ -489,17 +570,26 @@ G.StageScene = class {
     const sec = this.S.sections[this.section];
     const wave = sec.waves[this.waveIdx];
     for (const [type, side, delay] of wave) this.spawn(type, side, delay + 1);
+    // Pesadelo: um inimigo a mais em cada onda comum
+    if (this.diff === 2 && !wave.some(([t]) => G.ENEMIES[t].boss)) this.spawn(wave[0][0], -wave[0][1], 30);
     if (sec.boss && this.waveIdx === sec.waves.length - 1) this.banner(sec.boss, '#ff4a6a');
   }
 
   // ---- combate
   damageEnemy(e, mult, o) {
     const p = this.player;
-    const { dmg, crit } = G.calcDamage(p.atk, mult, e.def, p.st.crit);
+    // fraqueza elemental dos chefes: dano ×1,5
+    const atkEl = o.partner ? (o.el || (this.partnerActive && this.partnerActive.H.el)) : p.H.el;
+    const weak = !!(e.B && e.B.weak && atkEl === e.B.weak);
+    let { dmg, crit } = G.calcDamage(p.atk, mult, e.def, p.st.crit);
+    if (weak) dmg = Math.round(dmg * 1.5);
     e.hp -= dmg;
-    this.popup(String(dmg), e.x + G.rand(-6, 6), e.y - e.h - 6, crit ? '#ffe14a' : '#f6f1e7', crit ? 10 : 8);
+    this.popup(String(dmg), e.x + G.rand(-6, 6), e.y - e.h - 6, weak ? G.ELEM[atkEl].col : crit ? '#ffe14a' : '#f6f1e7', crit || weak ? 10 : 8);
+    if (weak && this.t - (this.weakT || -99) > 50) { this.weakT = this.t; this.popup('FRAQUEZA!', e.x, e.y - e.h - 18, G.ELEM[atkEl].col, 9); }
     this.fx.push(new G.FX('spark', o.x !== undefined ? o.x : e.x, (o.y !== undefined ? o.y : e.y - e.h / 2) + G.rand(-4, 4)));
-    this.hitstop = crit ? 5 : 3;
+    // congelamento de impacto proporcional ao peso do golpe (sem reiniciar no multi-acerto)
+    const hs = (mult < 0.9 ? 2 : mult < 1.4 ? 3 : mult < 2.2 ? 5 : 7) + (crit ? 2 : 0) + (e.hp <= 0 && (e.D.boss || e.D.mini) ? 10 : 0);
+    this.hitstop = Math.max(this.hitstop, Math.min(o.partner ? 4 : 14, hs));
     this.combo++; this.comboT = 100;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     if (this.combo === 50) this.banner('50 CORTES! TEMPO LENTO', '#8fd0ff');
@@ -519,11 +609,11 @@ G.StageScene = class {
     e.die();
     G.audio.sfx('kill');
     const D = e.D;
-    this.dropCoins(e.x, e.y - e.h / 2, Math.ceil(D.gold / 10));
+    this.dropCoins(e.x, e.y - e.h / 2, Math.ceil(D.gold / 10 * (this.goldMul || 1)));
     if (Math.random() < 0.35) this.pickups.push(new G.Pickup('orb', e.x, e.y - 10));
     if (Math.random() < (D.mini || D.boss ? 1 : 0.08)) this.pickups.push(new G.Pickup('heart', e.x, e.y - 10));
     G.state.kills = (G.state.kills || 0) + 1;
-    this.gainExp(Math.round(D.exp * (1 + this.player.st.exp / 100)));
+    this.gainExp(Math.round(D.exp * (1 + this.player.st.exp / 100) * (this.expMul || 1)));
     if (D.boss) { this.flash = 30; this.shake(30); this.banner('VITÓRIA!', '#ffe14a'); }
   }
   dropCoins(x, y, n) {
@@ -664,7 +754,14 @@ G.StageScene = class {
   update(dt) {
     if (this.paused) return this.updatePause();
     if (G.hit('start') && !this.koT && !this.endT) { this.paused = true; this.pauseSel = 0; G.audio.sfx('select'); return; }
-    if (this.hitstop > 0) { this.hitstop--; return; }
+    // congelamento de impacto: guarda os botões apertados e aplica quando o jogo volta
+    if (this.hitstop > 0) {
+      this.hitstop--;
+      this.bufKeys = this.bufKeys || {};
+      for (const k in G.input.pressed) if (G.input.pressed[k]) this.bufKeys[k] = true;
+      return;
+    }
+    if (this.bufKeys) { for (const k in this.bufKeys) G.input.pressed[k] = true; this.bufKeys = null; }
     this.t++;
     if (this.t === 110 && this.player.partner) { // sinergia da dupla
       const syn = G.synergy(this.player.key, this.player.partner);
@@ -680,7 +777,7 @@ G.StageScene = class {
     if (this.koT) {
       this.koT++;
       p.update(dt);
-      if (this.koT > 150) { this.bankGold(); G.go(new G.GameOverScene(this.idx)); }
+      if (this.koT > 150) { this.bankGold(); G.go(new G.GameOverScene(this.idx, this.tower ? { tower: G.state.tower.ck || 1 } : this.opt)); }
       return;
     }
 
@@ -858,7 +955,8 @@ G.StageScene = class {
     // chefe
     const boss = this.boss || this.enemies.find((e) => e.D.mini);
     if (boss && !boss.dead && boss.hp > 0) {
-      const name = boss.D.boss ? 'Carapaça do Véu' : 'Capataz Mascarado';
+      const name = boss.D.title || (boss.D.boss ? 'Carapaça do Véu' : 'Capataz Mascarado');
+      ctx.fillStyle = 'rgba(10,6,20,0.6)'; ctx.fillRect(G.W / 2 - ctx.measureText(name).width * 0 - 90, 192, 180, 11);
       G.text(ctx, name, G.W / 2, 194, { align: 'center', color: '#ff8ad0', size: 8 });
       G.bar(ctx, 60, 205, G.W - 120, 5, boss.hp, boss.maxhp, '#e070a0');
     }
@@ -917,12 +1015,29 @@ G.ResultScene = class {
     // recompensa fixa da primeira vitória
     const S = st.S;
     const had = G.unlockedHeroes();
-    this.firstClear = !G.state.cleared[S.id];
-    G.state.cleared[S.id] = true;
-    const order = { S: 4, A: 3, B: 2, C: 1, D: 0 };
-    if (!G.state.best[S.id] || order[this.total] > order[G.state.best[S.id]]) G.state.best[S.id] = this.total;
-    this.newSigil = null;
-    if (this.firstClear && !G.state.owned[S.reward]) { G.state.owned[S.reward] = 1; this.newSigil = S.reward; }
+    this.newSigil = null; this.newStars = []; this.missionGold = 0;
+    if (st.tower) { // Torre: recorde, ponto de controle e bônus de chefe
+      const T = G.state.tower, n = st.tower;
+      this.firstClear = n > (T.best || 0);
+      T.best = Math.max(T.best || 0, n);
+      if (n % 5 === 0) T.ck = Math.max(T.ck || 1, n + 1);
+      if (this.firstClear) { this.missionGold = n % 5 === 0 ? 300 * n / 5 : 40 + n * 6; }
+      this.towerMsg = n % 5 === 0 ? `Chefe do andar ${n} vencido! Ponto de controle: ${n + 1}` : `Andar ${n} concluído`;
+    } else {
+      this.firstClear = !G.state.cleared[S.id];
+      G.state.cleared[S.id] = true;
+      const order = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+      if (!G.state.best[S.id] || order[this.total] > order[G.state.best[S.id]]) G.state.best[S.id] = this.total;
+      if (this.firstClear && !G.state.owned[S.reward]) { G.state.owned[S.reward] = 1; this.newSigil = S.reward; }
+      // missões (estrelas) da dificuldade jogada
+      const r = { falls: st.falls || 0, maxCombo: st.maxCombo, total: this.total, hpFrac: p.hp / p.st.hp };
+      this.missions = G.MISSIONS.map((M) => {
+        const key = G.starKey(S.id, st.diff, M.id), had = !!G.state.stars[key], ok = M.test(r);
+        if (ok && !had) { G.state.stars[key] = 1; this.newStars.push(M.name); this.missionGold += 100 * (st.diff + 1); }
+        return { name: M.name, ok: ok || had, fresh: ok && !had };
+      });
+    }
+    G.state.gold += this.missionGold;
     this.newHeroes = G.unlockedHeroes().filter((k) => !had.includes(k));
     this.newHero = this.newHeroes[0] || null;
     if (this.newHero && !G.state.partner) G.state.partner = this.newHero;
@@ -938,13 +1053,28 @@ G.ResultScene = class {
       if (this.t > 40 && (G.hit('attack') || G.hit('start'))) this.stopping = true;
       return;
     }
+    const st = this.stage;
+    if (st.tower && this.t > 30 && G.hit('jump')) { G.audio.sfx('select'); G.go(new G.HubScene()); return; }
     if (this.t > 30 && (G.confirm())) {
       G.audio.sfx('confirm');
-      const last = this.stage.idx === G.STAGES.length - 1;
-      if (last && !G.state.finished) {
-        G.state.finished = true; G.save();
-        G.go(new G.StoryScene(G.STORY.ending, () => G.go(new G.HubScene())));
-      } else G.go(new G.HubScene());
+      const hub = () => G.go(new G.HubScene());
+      if (st.tower) {
+        const n = st.tower;
+        const next = () => G.go(new G.StageScene(-1, { tower: n + 1, hpFrac: Math.min(1, st.player.hp / st.player.st.hp + 0.25) }));
+        if (n >= 30 && this.stage.boss && this.stage.boss.type === 'soen' && !G.state.trueEnd) {
+          G.state.trueEnd = true; G.save();
+          G.go(new G.StoryScene(G.STORY.trueEnd, hub, 'ninho'));
+        } else next();
+        return;
+      }
+      // história depois da fase (primeira vitória) e fins de capítulo
+      const S = st.S, chain = [];
+      if (this.firstClear && S.post) chain.push([S.post, S.id]);
+      if (S.id === 'portao' && !G.state.finished) { G.state.finished = true; chain.push([G.STORY.ending, 'portao']); }
+      if (S.id === 'ninho' && !G.state.chapter2) { G.state.chapter2 = true; chain.push([G.STORY.ending2, 'ninho']); }
+      G.save();
+      const run = (i) => (i < chain.length ? G.go(new G.StoryScene(chain[i][0], () => run(i + 1), chain[i][1])) : hub());
+      run(0);
     }
   }
   land() {
@@ -961,7 +1091,7 @@ G.ResultScene = class {
     G.save();
   }
   draw(ctx) {
-    G.drawBackdrop(ctx, this.stage.S.id, this.stage.cam);
+    G.drawBackdrop(ctx, this.stage.S, this.stage.cam);
     ctx.fillStyle = 'rgba(10,8,24,0.7)';
     ctx.fillRect(0, 0, G.W, G.H);
     G.panel(ctx, 12, 12, 170, 130);
@@ -975,9 +1105,17 @@ G.ResultScene = class {
     G.text(ctx, 'TOTAL', 22, 114, { color: '#c9c2d6' });
     G.text(ctx, this.total, 166, 108, { size: 20, align: 'right', color: RANK_COL[this.total] });
     G.panel(ctx, 12, 148, 170, 56);
-    G.text(ctx, `Lúmens: +${this.stage.runGold}`, 22, 156, { color: '#f2c040' });
-    G.text(ctx, `EXP: +${this.stage.runExp}`, 22, 170, { color: '#8be3d3' });
-    if (this.newSigil) { G.text(ctx, 'Selo:', 22, 186, { color: '#ff8ad0' }); G.drawSigil(ctx, this.newSigil, 66, 181); G.text(ctx, G.SIGILS[this.newSigil].name.replace('Selo da ', '').replace('Selo do ', ''), 86, 186, { color: '#ff8ad0' }); }
+    G.text(ctx, `Lúmens +${this.stage.runGold + this.missionGold}  EXP +${this.stage.runExp}`, 22, 154, { color: '#f2c040', fit: 152 });
+    if (this.stage.tower) {
+      G.text(ctx, this.towerMsg, 22, 168, { color: '#e070ff', fit: 152 });
+      G.text(ctx, `Recorde: andar ${G.state.tower.best}`, 22, 182, { color: '#ffe98a' });
+    } else {
+      const ok = this.missions.filter((m) => m.ok).length;
+      G.stars(ctx, 22, 167, ok, 5);
+      G.text(ctx, this.newStars.length ? `+${this.newStars.length} missão(ões)!` : `Missões ${ok}/5`, 56, 166, { color: this.newStars.length ? '#ffe14a' : '#c9c2d6', fit: 120 });
+      if (this.newStars.length) G.text(ctx, this.newStars[0], 22, 178, { color: '#ffe98a', fit: 152, size: 8 });
+      if (this.newSigil) { G.text(ctx, 'Selo:', 22, 190, { color: '#ff8ad0' }); G.drawSigil(ctx, this.newSigil, 66, 185); G.text(ctx, G.SIGILS[this.newSigil].name.replace('Selo da ', '').replace('Selo do ', ''), 86, 190, { color: '#ff8ad0' }); }
+    }
     // roleta
     G.panel(ctx, 196, 30, 176, 120, { fill: '#2a1a30', border: '#f2c040' });
     G.text(ctx, 'ROLETA BÔNUS', 284, 38, { align: 'center', color: '#ffe98a' });
@@ -999,21 +1137,21 @@ G.ResultScene = class {
     if (this.spinning) G.text(ctx, this.stopping ? '...' : 'Z: parar', 284, 134, { align: 'center', color: '#f6f1e7' });
     else {
       G.text(ctx, this.prize || '', 284, 160, { align: 'center', color: '#ffe14a' });
-      if (this.t > 30 && this.t % 40 < 26) G.text(ctx, 'Z: continuar', 284, 186, { align: 'center' });
+      if (this.t > 30 && this.t % 40 < 26) G.text(ctx, this.stage.tower ? 'Z: próximo andar · X: sair' : 'Z: continuar', 284, 186, { align: 'center' });
     }
   }
 };
 
 // ================================================================ GAME OVER
 G.GameOverScene = class {
-  constructor(idx) { this.idx = idx; }
+  constructor(idx, opt) { this.idx = idx; this.opt = opt || {}; }
   enter() { this.t = 0; this.sel = 0; G.save(); }
   update() {
     this.t++;
     if (G.hit('up') || G.hit('down')) { this.sel ^= 1; G.audio.sfx('select'); }
     if (this.t > 30 && G.confirm()) {
       G.audio.sfx('confirm');
-      G.go(this.sel === 0 ? new G.StageScene(this.idx) : new G.HubScene());
+      G.go(this.sel === 0 ? new G.StageScene(this.idx, this.opt) : new G.HubScene());
     }
   }
   draw(ctx) {
@@ -1021,6 +1159,7 @@ G.GameOverScene = class {
     ctx.fillRect(0, 0, G.W, G.H);
     G.text(ctx, 'O VÉU TE ENGOLIU...', G.W / 2, 70, { align: 'center', size: 12, color: '#ff4a6a' });
     G.text(ctx, 'A EXP e os Lúmens coletados foram mantidos.', G.W / 2, 96, { align: 'center', color: '#8090a8', size: 8 });
+    if (this.opt.tower) G.text(ctx, `Torre: recomeça no andar ${this.opt.tower} (ponto de controle)`, G.W / 2, 108, { align: 'center', color: '#e070ff', size: 8 });
     ['Tentar de novo', 'Voltar ao mapa'].forEach((s, i) => G.text(ctx, (i === this.sel ? '> ' : '  ') + s, G.W / 2 - 60, 124 + i * 16, { color: i === this.sel ? '#ffe98a' : '#c9c2d6' }));
   }
 };

@@ -120,6 +120,10 @@ G.R3 = {
     this.stage = key;
     this.length = length;
     this.tkey = tkey;
+    // visual: fases novas e andares da Torre usam o "look" (texturas/cenário) de uma fase
+    const look = (terrain && terrain.look) || key;
+    this.look = look;
+    key = look;
     this.pits = (terrain && terrain.pits) || [];
     this.plats = (terrain && terrain.plats) || [];
     for (const c of [...this.env.children]) { this.env.remove(c); }
@@ -128,7 +132,11 @@ G.R3 = {
       telhado: { fog: 0x121a3a, amb: 0x7a8ac8, ground: 0x7a6a7a },
       bosque:  { fog: 0x0e2018, amb: 0x6aa08a, ground: 0x5a7a5a },
       portao:  { fog: 0x24102e, amb: 0xa070b0, ground: 0x6a5090 },
-    }[key];
+      cripta:  { fog: 0x101a18, amb: 0x7a9a8a, ground: 0x5a6a60 },
+      neve:    { fog: 0x1a2a44, amb: 0xb0c8f0, ground: 0xd0e0f0 },
+      biblio:  { fog: 0x0e1a2a, amb: 0x70a0c0, ground: 0x3a5a6a },
+      ninho:   { fog: 0x2a0e08, amb: 0xd08060, ground: 0x4a2a20 },
+    }[key] || { fog: 0x1a1436, amb: 0x8a7ac0, ground: 0x6a6090 };
     this.scene.fog = new THREE.Fog(STY.fog, 380, 1500);
     this.scene.background = new THREE.Color(STY.fog);
     this.ambient.color.setHex(STY.amb);
@@ -138,7 +146,7 @@ G.R3 = {
     sky.scale.set(384 * 4 * 2.2, 216 * 2.2, 1);
     sky.position.set(length / 2, 150, -1300);
     this.env.add(sky);
-    if (key !== 'portao') {
+    if (!['portao', 'cripta', 'biblio', 'ninho'].includes(key)) {
       const moon = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ map: this.tex('prop_moon'), transparent: true, fog: false }));
       moon.scale.set(110, 110, 1);
       moon.position.set(length * 0.55, 330, -1250);
@@ -180,6 +188,10 @@ G.R3 = {
     if (key === 'telhado') { B.houseRow.call(this, -170, 0.9, 0.3, -46); B.houseRow.call(this, -360, 1.3, 0.7, -20); B.roofTop.call(this); }
     if (key === 'bosque') { TR.call(this, -60, 34, 1); TR.call(this, -170, 30, 1.4); TR.call(this, -320, 24, 1.8); B.lanterns.call(this, -30); TR.call(this, 70, 9, 0.8, true); }
     if (key === 'portao') { B.gates.call(this); B.crystals.call(this); TR.call(this, -260, 14, 1.6); }
+    if (key === 'cripta') B.crypt.call(this);
+    if (key === 'neve') B.snow.call(this);
+    if (key === 'biblio') B.library.call(this);
+    if (key === 'ninho') B.lava.call(this);
     this.env.traverse((o) => { const mt = o.isMesh && (Array.isArray(o.material) ? o.material[0] : o.material); if (mt && !mt.transparent && mt.isMeshLambertMaterial) { o.receiveShadow = true; o.castShadow = o.geometry === this.geo.box; } });
     if (kit) G.Kit.scatter(this, key);
     if (G.Ambient) G.Ambient.build(this, key);
@@ -189,7 +201,7 @@ G.R3 = {
     // fenda no chão: paredes de pedra, fundo escuro com brilho e névoa
     pit([a, b], gtex, BZ, key) {
       const w = b - a, D = 170, depth = 80 - BZ;
-      const glowC = { rua: 0x5a3aa0, telhado: 0x2a4a9a, bosque: 0x1a6a4a, portao: 0xb03a9a }[key] || 0x4a3a8a;
+      const glowC = { rua: 0x5a3aa0, telhado: 0x2a4a9a, bosque: 0x1a6a4a, portao: 0xb03a9a, cripta: 0x2a8a6a, neve: 0x4a8ad0, biblio: 0x3a6ab0, ninho: 0xff4a10 }[key] || 0x4a3a8a;
       const wallM = this.lambert(gtex, w / 16, D / 16, { alphaTest: 0, color: 0x8a80a8, emissive: glowC, emissiveIntensity: 0.25 });
       const backW = new THREE.Mesh(this.geo.box, wallM);
       backW.scale.set(w, D, 2);
@@ -227,6 +239,10 @@ G.R3 = {
         telhado: { tex: 'tile_roof', color: 0xc07080, post: 0x5a3a4a },
         bosque:  { tex: 'tile_wall', color: 0x8aa070, post: 0x5a4a30 },
         portao:  { tex: 'tile_wall', color: 0x9a80d0, post: 0x4a2a6a },
+        cripta:  { tex: 'tile_wall', color: 0x8a9a90, post: 0x3a4a40 },
+        neve:    { tex: 'tile_wall', color: 0xd8e8f8, post: 0x6a7a90 },
+        biblio:  { tex: 'tile_wall', color: 0x7a5a40, post: 0x4a3020 },
+        ninho:   { tex: 'tile_wall', color: 0x5a3a30, post: 0x2a1a14 },
       }[key] || { tex: 'tile_wall', color: 0xa0a0a0, post: 0x505050 };
       const slab = new THREE.Mesh(this.geo.box, this.lambert(S.tex, w / 16, 1, { alphaTest: 0, color: S.color }));
       slab.scale.set(w, 8, 30);
@@ -352,6 +368,96 @@ G.R3 = {
         this.env.add(glow);
       }
     },
+    // ----- Catacumbas: lápides, colunas de pedra e velas
+    crypt() {
+      const stone = new THREE.MeshLambertMaterial({ color: 0x7a8a80 });
+      const dark = new THREE.MeshLambertMaterial({ color: 0x4a564e });
+      for (let x = -200; x < this.length + 300; x += 140) {
+        const col = new THREE.Mesh(this.geo.box, dark);
+        col.scale.set(18, 170, 18); col.position.set(x, 85, -120); this.env.add(col);
+        const cap = new THREE.Mesh(this.geo.box, stone);
+        cap.scale.set(28, 10, 28); cap.position.set(x, 168, -120); this.env.add(cap);
+      }
+      const arch = new THREE.Mesh(this.geo.box, dark);
+      arch.scale.set(this.length + 800, 14, 20); arch.position.set(this.length / 2, 176, -120); this.env.add(arch);
+      for (let i = 0; i < 40; i++) {
+        const x = -150 + i * (this.length + 300) / 40 + (i * 37) % 30, z = -30 - (i * 53) % 60;
+        if ((this.pits || []).some(([a, b]) => x > a - 20 && x < b + 20)) continue;
+        const t = new THREE.Mesh(this.geo.box, stone);
+        const h = 14 + (i * 7) % 10;
+        t.scale.set(10, h, 4); t.position.set(x, h / 2, z); t.rotation.z = ((i % 5) - 2) * 0.06; this.env.add(t);
+        if (i % 6 === 0 && this.lights.length < 6) {
+          const fl = new THREE.Mesh(this.geo.box, new THREE.MeshBasicMaterial({ color: 0xffc060 }));
+          fl.scale.set(2, 3, 2); fl.position.set(x, h + 3, z); this.env.add(fl);
+          const pl = new THREE.PointLight(0x7affc0, 1.0, 140, 1.6); pl.position.set(x, h + 10, z + 10); this.env.add(pl); this.lights.push(pl);
+        }
+      }
+    },
+    // ----- Pico Hyōzan: montes de neve, pinheiros brancos e cristais de gelo
+    snow() {
+      const snowM = new THREE.MeshLambertMaterial({ color: 0xf0f6ff });
+      const iceM = new THREE.MeshLambertMaterial({ color: 0xa8e0ff, emissive: 0x204060, flatShading: true, transparent: true, opacity: 0.9 });
+      const pineM = new THREE.MeshLambertMaterial({ color: 0x2a4a50, flatShading: true });
+      for (let i = 0; i < 26; i++) {
+        const x = -250 + i * (this.length + 500) / 26, z = -110 - (i * 41) % 160, h = 60 + (i * 13) % 50;
+        const tr = new THREE.Mesh(new THREE.ConeGeometry(h * 0.32, h, 6), pineM); tr.position.set(x, h / 2, z); this.env.add(tr);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(h * 0.2, h * 0.45, 6), snowM); cap.position.set(x, h * 0.8, z); this.env.add(cap);
+      }
+      for (let i = 0; i < 30; i++) {
+        const x = -200 + i * (this.length + 400) / 30, z = -24 - (i * 29) % 60;
+        if ((this.pits || []).some(([a, b]) => x > a - 25 && x < b + 25)) continue;
+        const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), snowM);
+        m.scale.set(16 + (i * 7) % 14, 6 + (i * 3) % 6, 10); m.position.set(x, 0, z); this.env.add(m);
+        if (i % 3 === 0) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), iceM); c.scale.set(4, 12 + (i % 4) * 4, 4); c.position.set(x + 8, 6, z - 4); c.rotation.z = 0.2; this.env.add(c); }
+      }
+      const mountain = new THREE.MeshLambertMaterial({ color: 0x8aa0c0, flatShading: true });
+      for (let i = 0; i < 8; i++) {
+        const h = 260 + (i * 61) % 140;
+        const m = new THREE.Mesh(new THREE.ConeGeometry(h * 0.7, h, 5), mountain); m.position.set(-300 + i * (this.length + 600) / 8, h / 2 - 20, -520); this.env.add(m);
+        const top = new THREE.Mesh(new THREE.ConeGeometry(h * 0.25, h * 0.36, 5), snowM); top.position.set(m.position.x, h - 20 - h * 0.18, -520); this.env.add(top);
+      }
+    },
+    // ----- Biblioteca Afundada: estantes, livros voando e luzes arcanas
+    library() {
+      const wood = new THREE.MeshLambertMaterial({ color: 0x4a3020 });
+      const cols = [0x8a2a2a, 0x2a5a8a, 0x3a7a3a, 0x8a6a2a, 0x5a2a7a];
+      for (let x = -220; x < this.length + 300; x += 90) {
+        const sh = new THREE.Mesh(this.geo.box, wood);
+        sh.scale.set(70, 150, 16); sh.position.set(x, 75, -110); this.env.add(sh);
+        for (let r = 0; r < 5; r++) {
+          const b = new THREE.Mesh(this.geo.box, new THREE.MeshLambertMaterial({ color: cols[Math.abs(r + Math.round(x / 90)) % 5] }));
+          b.scale.set(62, 18, 4); b.position.set(x, 18 + r * 28, -101); this.env.add(b);
+        }
+      }
+      this.books = [];
+      for (let i = 0; i < 14; i++) {
+        const b = new THREE.Mesh(this.geo.box, new THREE.MeshLambertMaterial({ color: cols[i % 5], emissive: 0x101830 }));
+        b.scale.set(8, 2, 6); b.position.set(-100 + i * (this.length + 200) / 14, 60 + (i * 17) % 60, -40 - (i * 31) % 50);
+        b.userData.base = b.position.y; this.env.add(b); this.books.push(b);
+        if (i % 4 === 0 && this.lights.length < 6) { const pl = new THREE.PointLight(0x6ac0ff, 1.0, 160, 1.6); pl.position.copy(b.position); this.env.add(pl); this.lights.push(pl); }
+      }
+    },
+    // ----- Ninho do Dragão: rios de lava, rochas de basalto e ossos
+    lava() {
+      const lavaM = new THREE.MeshBasicMaterial({ color: 0xff5a10 });
+      const rock = new THREE.MeshLambertMaterial({ color: 0x2a1a16, flatShading: true });
+      const river = new THREE.Mesh(this.geo.plane, lavaM);
+      river.rotation.x = -Math.PI / 2; river.scale.set(this.length + 900, 60, 1); river.position.set(this.length / 2, 0.5, -150); this.env.add(river);
+      const glow = new THREE.Mesh(this.geo.plane, new THREE.MeshBasicMaterial({ color: 0xff3a00, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.scale.set(this.length + 900, 120, 1); glow.position.set(this.length / 2, 50, -175); this.env.add(glow);
+      for (let i = 0; i < 30; i++) {
+        const s = 14 + (i * 11) % 30;
+        const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rock);
+        r.scale.set(s, s * (0.8 + (i % 3) * 0.4), s); r.position.set(-250 + i * (this.length + 500) / 30, s * 0.3, -200 - (i * 37) % 160); this.env.add(r);
+      }
+      const bone = new THREE.MeshLambertMaterial({ color: 0xe0d8c0 });
+      for (let i = 0; i < 12; i++) {
+        const x = -100 + i * (this.length + 200) / 12;
+        if ((this.pits || []).some(([a, b]) => x > a - 25 && x < b + 25)) continue;
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 22, 6), bone); b.rotation.z = Math.PI / 2 + (i % 3) * 0.3; b.position.set(x, 2, -30 - (i * 13) % 40); this.env.add(b);
+        if (i % 3 === 0 && this.lights.length < 6) { const pl = new THREE.PointLight(0xff6a20, 1.3, 200, 1.5); pl.position.set(x, 30, -60); this.env.add(pl); this.lights.push(pl); }
+      }
+    },
     crystals() {
       this.crystalMeshes = [];
       const mat = new THREE.MeshLambertMaterial({ color: 0xe070a0, emissive: 0x8a2a6a, flatShading: true });
@@ -387,7 +493,11 @@ G.R3 = {
     const sy = this.shake ? (Math.random() * 2 - 1) * Math.min(4, this.shake / 3) : 0;
     this.camera.position.set(cx + lead + sx, 96 - this.zoom * 0.15 + sy, dist);
     this.camera.lookAt(cx + lead * 0.4, 56 - this.zoom * 0.08, 0);
-    if (this.crystalMeshes && this.stage === 'portao') {
+    if (this.books && this.look === 'biblio') {
+      const t = performance.now() / 1000;
+      this.books.forEach((b, i) => { b.rotation.y = t * 0.8 + i; b.position.y = b.userData.base + Math.sin(t * 1.3 + i) * 6; });
+    }
+    if (this.crystalMeshes && this.look === 'portao') {
       const t = performance.now() / 1000;
       this.crystalMeshes.forEach((c, i) => { c.rotation.y = t * 0.6 + i; c.position.y = c.userData.base + Math.sin(t + i) * 4; });
     }

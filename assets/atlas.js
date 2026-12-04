@@ -2593,6 +2593,18 @@ window.ATLAS = {
   },
   "portao": {
    "groundY": 168
+  },
+  "cripta": {
+   "groundY": 168
+  },
+  "neve": {
+   "groundY": 168
+  },
+  "biblio": {
+   "groundY": 168
+  },
+  "ninho": {
+   "groundY": 168
   }
  }
 };

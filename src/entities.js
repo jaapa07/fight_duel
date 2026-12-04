@@ -296,7 +296,7 @@ G.Player = class {
       this.updateAttack();
     } else if (this.state === 'airatk') {
       this.vx = (R - L) * speed * 0.8;
-      this.hitbox(this.stateT >= 3 && this.stateT <= 16, 0.95, 30, 36, -30, 1.5, 0);
+      this.hitbox(this.stateT >= 3 && this.stateT <= 16, 0.95, 30, 56, -30, 1.5, 0); // desce até o chão: pega quem está embaixo
       if (this.ground || this.anim.done && this.stateT > 18) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
     } else if (this.state === 'launch' || this.state === 'sweep' || this.state === 'airup' || this.state === 'meteor') {
       this.updateDirAttack();
@@ -408,7 +408,9 @@ G.Player = class {
       else if (H.magic) G.TL.iceBolt(this, n);
       else this.scene.fx.push(new G.FX('slash', this.x + this.face * (reach / 2 + 2), this.y - 16, { flip: this.face < 0 }));
     }
-    this.hitbox(f === strikeFrame, H.dmg[n], reach, 24, -24, n === 2 ? 3.5 : 1.2, n === 2 ? -2.6 : 0);
+    // altura do golpe: pega voadores baixos; o 3º golpe sobe mais (voadores médios)
+    const gh = n === 2 ? 58 : 46;
+    this.hitbox(f === strikeFrame, H.dmg[n], reach, gh, -gh, n === 2 ? 3.5 : 1.2, n === 2 ? -2.6 : 0);
     if (this.anim.done) {
       if (this.queued && n < 2) {
         this.combo++;
@@ -452,7 +454,7 @@ G.Player = class {
     } else if (this.state === 'airup') { // corte alto no ar
       this.vx *= 0.9;
       if (t === 3 && shooter) this.dirShot(f * 1.5, -6, this.y - 24, { launch: -3 });
-      if (t >= 3 && t <= 12) { const box = { x: this.x - 18, y: this.y - 58, w: 50 + reach * 0.6, h: 62 };
+      if (t >= 3 && t <= 12) { const box = { x: this.x - 18, y: this.y - 58, w: 50 + reach * 0.6, h: 80 };
         if (f < 0) box.x = this.x - box.w + 18;
         for (const e of sc.enemies) if (!e.dead && !e.dying && !this.attackHits.has(e) && G.overlap(box, e.hurtbox())) { this.attackHits.add(e); sc.damageEnemy(e, 1.0, { kb: f * 0.5, launch: -4, x: e.x, y: e.y - e.h / 2 }); } }
       if (this.ground || t > 20) this.set(this.ground ? 'idle' : 'air', this.ground ? 'idle' : 'fall');
@@ -708,9 +710,11 @@ G.Enemy = class {
     this.type = type;
     this.D = G.ENEMIES[type];
     const lvl = scene.difficulty;
-    this.maxhp = Math.round(this.D.hp * lvl);
+    // chefes gigantes crescem mais devagar com a fase (senão viram esponjas de dano)
+    const hpl = G.BOSSES && G.BOSSES[type] ? 1 + (lvl - 1) * 0.5 : lvl;
+    this.maxhp = Math.round(this.D.hp * hpl);
     this.hp = this.maxhp;
-    this.atk = Math.round(this.D.atk * (0.85 + 0.15 * lvl));
+    this.atk = Math.round(this.D.atk * (0.85 + 0.15 * Math.min(lvl, 4)) * (scene.atkMul || 1));
     this.def = this.D.boss ? 8 : this.D.mini ? 6 : 2;
     this.w = this.D.w; this.h = this.D.h;
     this.anim = new G.Anim(this.D.sheet);
@@ -814,7 +818,7 @@ G.Enemy = class {
     const sc = this.scene;
     const want = dist < 80 ? -1 : dist > 130 ? 1 : 0;
     this.vx += (Math.sign(dx) * want * this.spd - this.vx) * 0.05;
-    const ty = G.GROUND - 34 + Math.sin(this.t * 0.05) * 7;
+    const ty = G.GROUND - (this.D.alt || 34) + Math.sin(this.t * 0.05) * 7; // altura de voo (cada voador tem a sua)
     this.vy = (ty - this.y) * 0.05;
     if (--this.cool <= 0) {
       this.cool = G.irand(130, 190);

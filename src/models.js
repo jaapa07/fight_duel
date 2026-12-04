@@ -150,21 +150,181 @@ G.Models = {
       pants: 0x10261e, boots: 0x0a1a14, eye: 0x7affc8, energy: 0x7affc8, energy2: 0xffffff, weapon: 'club', hairStyle: 'oni', scale: 1.45, bulky: true, oni: true, horns: true, armor: true },
   },
 
+  // tipo de armadura de cada herói
+  ARMOR: {
+    ren: 'samurai', tetsu: 'samurai', sakura: 'samurai', touya: 'samurai', tsubaki: 'samurai', daichi: 'samurai',
+    haru: 'plate', bram: 'plate', goro: 'plate', akira: 'plate',
+    kaito: 'light', kuro: 'light', aiko: 'light', hayate: 'light', rin: 'light', jun: 'light', nami: 'light',
+    mika: 'robe', yuki: 'robe', hana: 'robe', hotaru: 'robe',
+  },
+  SLIM: ['mika', 'aiko', 'yuki', 'rin', 'hotaru', 'nami', 'hana', 'tsubaki', 'sakura'],
+
+  // peitoral e abdômen definidos (peito nu)
+  muscles(skin, torso, bw, bww) {
+    const z = 3.0 * bw;
+    for (const sx of [-1, 1]) {
+      const pec = this.part(new THREE.SphereGeometry(2.3 * bw, 12, 8), skin, torso, [sx * 1.75 * bw, 8.6, z * 0.78], 0.2);
+      pec.scale.set(1.05, 0.68, 0.5); pec.rotation.z = -sx * 0.18;
+      for (let r = 0; r < 3; r++) {
+        const ab = this.part(new THREE.SphereGeometry(0.95, 8, 6), skin, torso, [sx * 0.85, 5.6 - r * 1.75, 2.45 * bww], 0.12);
+        ab.scale.set(0.95, 0.75, 0.45);
+      }
+      const ob = this.part(new THREE.SphereGeometry(1.2, 8, 6), skin, torso, [sx * 2.4 * bww, 3.5, 1.4], 0.12); ob.scale.set(0.5, 1.5, 0.6);
+    }
+  },
+
+  // armaduras: samurai (dō, sode, kusazuri, kote, suneate), placas, leve e manto de mago
+  armor(type, S, J, key, bw, bww, slim) {
+    const T = (c, o) => this.toon(c, o);
+    const ds = { side: THREE.DoubleSide };
+    const lac = T(S.cloth2, ds);                 // laca da armadura
+    const lace = T(S.accent);                    // amarração colorida
+    const gold = T(S.trim, { emissive: S.trim, emissiveIntensity: 0.12 });
+    const steel = T(key === 'bram' || key === 'daichi' ? 0xb07a40 : 0xb8c2d0, { emissive: 0x202830, emissiveIntensity: 0.2 });
+    const torso = J.torso;
+    const zs = 0.76;
+    const ring = (r, y, mat, t = 0.28, par = torso) => { const m = this.part(new THREE.TorusGeometry(r, t, 4, 22), mat, par, [0, y, 0], 0); m.rotation.x = Math.PI / 2; m.scale.y = zs; return m; };
+    const shoulders = [[J.rSh, -1], [J.lSh, 1]], elbows = [[J.rEl, -1], [J.lEl, 1]], knees = [[J.rKn, -1], [J.lKn, 1]];
+    const s = slim ? 0.86 : 1;
+    // braçadeira (kote) e caneleira (suneate) para todos
+    const kote = (mat, plate) => elbows.forEach(([el]) => {
+      const c = this.part(new THREE.CylinderGeometry(1.55 * s * (S.bulky ? 1.25 : 1.08), 1.3 * s * (S.bulky ? 1.25 : 1.08), 3.6, 10, 1, true), T(plate ? 0x9aa4b0 : S.cloth2, ds), el, [0, -2.9, 0], 0.22);
+      c.scale.z = 1.05;
+      ring(1.55 * s * (S.bulky ? 1.25 : 1.08), -1.2, mat, 0.22, el).scale.y = 1;
+      const hp = this.part(new THREE.BoxGeometry(1.8 * s, 1.6, 0.5), plate ? steel : lac, el, [0, -5.6, -1.1], 0.15); hp.rotation.x = 0.15;
+    });
+    const sune = (mat) => knees.forEach(([kn]) => {
+      const g = this.part(new THREE.CylinderGeometry(2.0 * s * (S.bulky ? 1.25 : 1.1), 1.65 * s * (S.bulky ? 1.25 : 1.1), 4.4, 10, 1, true, -1.2, 2.4), mat, kn, [0, -2.9, 0.2], 0.2);
+      g.material = mat.side === THREE.DoubleSide ? mat : T(mat.color.getHex(), ds);
+      const kp = this.part(new THREE.SphereGeometry(1.4 * s * (S.bulky ? 1.25 : 1.1), 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), type === 'plate' ? steel : gold, kn, [0, 0.1, 1.1], 0.2);
+      kp.rotation.x = Math.PI / 2; kp.scale.z = 0.6;
+    });
+
+    if (type === 'samurai') {
+      // dō: couraça de laca com peitoral esculpido e faixas de amarração
+      const r = (y) => y < 4 ? 3.45 * bww : y < 8 ? 4.45 * bw : 4.85 * bw;
+      this.lathe([[3.35 * bww, 0.6], [3.75 * bww, 4.4], [4.5 * bw, 7.6], [4.85 * bw, 9.5], [4.1 * bw, 10.8]], lac, torso, [0, 0, 0], 18, 0.35, zs);
+      for (const y of [1.6, 3.2]) ring(r(y) - 0.1 + (y > 2 ? 0.25 : 0), y, lace);
+      ring(4.55 * bw, 7.6, gold, 0.3);
+      ring(4.15 * bw, 10.7, gold, 0.35);
+      for (const sx of [-1, 1]) { // peitoral moldado na couraça
+        const pec = this.part(new THREE.SphereGeometry(2.4 * bw, 12, 8), lac, torso, [sx * 1.85 * bw, 8.7, 4.85 * bw * zs * 0.82], 0.2);
+        pec.scale.set(1.0, 0.62, 0.42); pec.rotation.z = -sx * 0.15;
+      }
+      this.part(new THREE.BoxGeometry(0.5, 4.5, 0.5), gold, torso, [0, 8.2, 4.85 * bw * zs * 0.98], 0); // linha central
+      // emblema (mon) da Lanterna no peito
+      const mon = this.part(new THREE.CircleGeometry(1.0, 12), this.glow(S.energy, 0.85), torso, [0, 5.4, 3.75 * bww * zs + 0.25], 0);
+      // sode: 3 placas largas em cada ombro, amarradas com cordão colorido
+      shoulders.forEach(([sh, side]) => {
+        for (let i = 0; i < 3; i++) {
+          const w = 4.4 + i * 0.5, pl = this.part(new THREE.BoxGeometry(w * s, 1.7, 4.6 * s + i * 0.3), i === 0 ? gold : lac, sh, [side * (0.9 + i * 0.35), 1.2 - i * 1.55, 0], 0.22);
+          pl.rotation.z = side * (0.32 + i * 0.06);
+          if (i > 0) { const ln = this.part(new THREE.BoxGeometry(w * s + 0.1, 0.32, 4.7 * s + i * 0.3), lace, pl, [0, -0.45, 0], 0); }
+        }
+      });
+      // kusazuri: saia de placas na cintura
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI + (i + 0.5) * (Math.PI * 2 / n);
+        const g = new THREE.Group(); g.rotation.y = a; torso.add(g);
+        const pr = 3.55 * bww;
+        const pl = this.part(new THREE.BoxGeometry(2.9 * s, 5.2, 0.55), lac, g, [0, -2.4, pr * 0.92], 0.18);
+        pl.rotation.x = 0.22;
+        for (const yy of [0.8, -1.0]) this.part(new THREE.BoxGeometry(2.95 * s, 0.32, 0.6), lace, pl, [0, yy, 0.05], 0);
+        this.part(new THREE.BoxGeometry(2.95 * s, 0.4, 0.62), gold, pl, [0, -2.45, 0.05], 0);
+      }
+      kote(gold, false);
+      sune(lac);
+      // hachigane: placa de metal na testa (amarrada pela faixa)
+      if (!slim || key === 'sakura') {
+        const hp = this.part(new THREE.CylinderGeometry(J.hr * 1.03, J.hr * 1.03, 1.0, 16, 1, true, -0.6, 1.2), steel, J.head, [0, J.headC + J.hr * 0.56, 0], 0.15);
+        hp.material = T(0x7a8698, ds);
+        hp.scale.z = 0.95;
+      }
+    } else if (type === 'plate') {
+      // ombreiras enormes em camadas e manoplas
+      shoulders.forEach(([sh, side]) => {
+        const big = S.bulky ? 1.3 : 1.1;
+        const p1 = this.part(new THREE.SphereGeometry(3.0 * big, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel, sh, [side * 0.6, 0.9, 0], 0.3);
+        p1.scale.set(1.15, 0.85, 1.1); p1.rotation.z = -side * 0.35;
+        const p2 = this.part(new THREE.SphereGeometry(3.4 * big, 12, 6, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.18), steel, sh, [side * 0.7, 0.2, 0], 0.25);
+        p2.material = T(steel.color.getHex(), ds); p2.rotation.z = -side * 0.35;
+        const rim = this.part(new THREE.TorusGeometry(3.05 * big, 0.3, 4, 18), gold, p1, [0, 0, 0], 0); rim.rotation.x = Math.PI / 2;
+      });
+      if (key === 'haru' || key === 'akira') { // peitoral de aço com músculos esculpidos
+        this.lathe([[3.3 * bww, 1.0], [3.7 * bww, 4.4], [4.45 * bw, 7.6], [4.8 * bw, 9.5], [4.0 * bw, 10.8]], T(key === 'haru' ? 0xd8dee8 : 0x3a3a48, ds), torso, [0, 0, 0], 18, 0.35, zs);
+        for (const sx of [-1, 1]) {
+          const pec = this.part(new THREE.SphereGeometry(2.4 * bw, 12, 8), key === 'haru' ? T(0xe4eaf2) : T(0x4a4a5a), torso, [sx * 1.85 * bw, 8.7, 4.8 * bw * zs * 0.82], 0.2);
+          pec.scale.set(1.0, 0.62, 0.42);
+        }
+        ring(4.75 * bw, 9.6, gold, 0.3);
+        const mon = this.part(new THREE.CircleGeometry(1.1, 6), this.glow(S.energy, 0.85), torso, [0, 6.0, 3.8 * bww * zs + 0.3], 0);
+      }
+      // cinto largo com fivela
+      ring(3.35 * bww, 0.6, T(0x4a3020), 0.7);
+      this.part(new THREE.BoxGeometry(2.4, 2, 0.6), gold, torso, [0, 0.6, 3.35 * bww * zs + 0.4], 0.15);
+      // manoplas grandes
+      elbows.forEach(([el]) => {
+        const g = this.part(new THREE.CylinderGeometry(1.9 * (S.bulky ? 1.25 : 1), 1.6 * (S.bulky ? 1.25 : 1), 3.8, 10), steel, el, [0, -3.0, 0], 0.25);
+        ring(1.95 * (S.bulky ? 1.25 : 1), -1.1, gold, 0.25, el).scale.y = 1;
+      });
+      sune(steel);
+    } else if (type === 'light') {
+      // couro: correias em X, uma ombreira de laca e protetor de peito
+      for (const sx of [-1, 1]) {
+        const st = this.part(new THREE.BoxGeometry(1.0, 13.5, 0.4), T(0x4a2e1c), torso, [0, 6.2, 3.35 * bw * zs + 0.35], 0.12);
+        st.rotation.z = sx * 0.55;
+        const bk = this.part(new THREE.BoxGeometry(1.0, 13.5, 0.4), T(0x4a2e1c), torso, [0, 6.2, -3.3 * bw * zs - 0.35], 0.12);
+        bk.rotation.z = sx * 0.55;
+      }
+      this.part(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 8), gold, torso, [0, 6.6, 3.5 * bw * zs + 0.6], 0.12).rotation.x = Math.PI / 2;
+      const [sh, side] = shoulders[1];
+      for (let i = 0; i < 2; i++) {
+        const pl = this.part(new THREE.BoxGeometry(3.8 * s + i * 0.4, 1.5, 4.0 * s), i === 0 ? gold : lac, sh, [side * (0.8 + i * 0.3), 1.0 - i * 1.4, 0], 0.2);
+        pl.rotation.z = side * 0.35;
+      }
+      const [sh2, side2] = shoulders[0];
+      const pd = this.part(new THREE.SphereGeometry(1.9 * s, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lac, sh2, [side2 * 0.3, 0.7, 0], 0.2); pd.scale.set(1.1, 0.8, 1.05);
+      ring(3.3 * bww, 0.6, lace, 0.45);
+      kote(gold, false);
+      sune(lac);
+    } else if (type === 'robe') {
+      // manto de mago: gola de metal, ombreiras pequenas com borda dourada e braçadeiras
+      const gor = this.part(new THREE.CylinderGeometry(2.6 * bw, 4.4 * bw, 2.2, 16, 1, true), T(S.trim, Object.assign({ emissive: S.trim, emissiveIntensity: 0.12 }, ds)), torso, [0, 10.9, 0], 0.22);
+      gor.scale.z = zs;
+      const gem = this.part(new THREE.OctahedronGeometry(0.9, 0), this.glow(S.energy, 0.95), torso, [0, 9.6, 3.6 * bw * zs + 0.3], 0);
+      shoulders.forEach(([sh, side]) => {
+        const p = this.part(new THREE.SphereGeometry(2.0, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lac, sh, [side * 0.3, 0.6, 0], 0.2); p.scale.set(1.15, 0.75, 1.05);
+        const rim = this.part(new THREE.TorusGeometry(2.05, 0.22, 4, 16), gold, p, [0, 0, 0], 0); rim.rotation.x = Math.PI / 2;
+      });
+      kote(gold, false);
+    }
+  },
+
   humanoid(key) {
     const S = this.HERO_SPECS[key];
     const T = (c, o) => this.toon(c, o);
     const root = new THREE.Group();
     const body = this.joint(root, 0, 0, 0);
     body.scale.setScalar(S.scale);
-    const bw = S.bulky ? 1.28 : 1;
+    const AR = this.ARMOR[key];
+    const slim = this.SLIM.includes(key);
+    const bw = S.bulky ? 1.34 : slim ? 1.02 : AR ? 1.16 : 1;
+    const bww = S.bulky ? 1.18 : slim ? 0.96 : AR ? 1.02 : 1; // cintura: mais fina que o peito
     const J = { root, body, hipY: 14.5, spec: S, updaters: [] };
     const hips = J.hips = this.joint(body, 0, J.hipY, 0);
     const skin = T(S.skin), cloth = T(S.cloth), cloth2 = T(S.cloth2), trim = T(S.trim), pants = T(S.pants), boots = T(S.boots);
     // ---------------- tronco (torno: cintura fina, peito largo)
     const torso = J.torso = this.joint(hips, 0, 0, 0);
-    const chestMat = key === 'bram' ? skin : cloth;
-    this.lathe([[0.001, -0.6], [3.0 * bw, -0.4], [3.1 * bw, 1.5], [3.5 * bw, 4.5], [4.2 * bw, 7.5], [4.5 * bw, 9.6], [3.6 * bw, 11.2], [1.7, 12.4], [0.001, 12.6]],
+    const chestMat = key === 'bram' || key === 'goro' ? skin : cloth;
+    this.lathe([[0.001, -0.6], [3.0 * bww, -0.4], [3.1 * bww, 1.5], [3.5 * bww, 4.5], [4.2 * bw, 7.5], [4.6 * bw, 9.6], [3.8 * bw, 11.2], [1.9 * Math.max(1, bw * 0.95), 12.4], [0.001, 12.6]],
       chestMat, torso, [0, 0, 0], 16, 0.45, 0.72);
+    if (!slim) { // trapézio: ombros que sobem até o pescoço
+      for (const sx of [-1, 1]) {
+        const tr = this.part(new THREE.SphereGeometry(1.7 * bw, 10, 6), chestMat, torso, [sx * 2.2 * bw, 11.3, -0.3], 0.25);
+        tr.scale.set(1.35, 0.6, 0.95); tr.rotation.z = sx * 0.35;
+      }
+    }
     if (key === 'bram') { // colete aberto sobre o peito nu
       for (const sx of [-1, 1]) {
         const v = this.part(new THREE.BoxGeometry(3.2 * bw, 10, 1), cloth, torso, [sx * 2.6 * bw, 6, 2.2], 0.3);
@@ -175,16 +335,17 @@ G.Models = {
       // peitorais e abdômen
       for (const sx of [-1, 1]) this.part(new THREE.SphereGeometry(2.1, 10, 8), skin, torso, [sx * 1.6, 8, 2.1], 0).scale.set(1.1, 0.75, 0.55);
     }
+    if (key === 'bram' || key === 'goro') this.muscles(skin, torso, bw, bww);
+    if (key === 'goro') { // corda shimenawa grossa na cintura e faixa no ombro
+      const rope = this.part(new THREE.TorusGeometry(3.4 * bww, 0.85, 6, 20), T(0xe8dcc0), torso, [0, 0.9, 0], 0.2); rope.rotation.x = Math.PI / 2; rope.scale.y = 0.78;
+      for (const sx of [-0.7, 0.7]) { const t = this.part(new THREE.ConeGeometry(0.7, 3.2, 5), T(0xe8dcc0), torso, [sx, -1.2, 3.0 * bww], 0.15); t.rotation.x = Math.PI; }
+    }
     if (key === 'ren') { // casaco: gola alta, lapelas e abas longas
       const collar = this.part(new THREE.CylinderGeometry(2.4, 2.8, 2.6, 12, 1, true, 0.6, Math.PI * 2 - 1.2), cloth2, torso, [0, 12.2, 0], 0.25);
       collar.material = T(S.cloth2, { side: THREE.DoubleSide });
-      for (const sx of [-1, 1]) {
-        const lap = this.part(new THREE.BoxGeometry(1.2, 7, 0.5), trim, torso, [sx * 1.4, 7.8, 3.1], 0.2);
-        lap.rotation.z = sx * 0.25; lap.rotation.x = -0.12;
-      }
       const skirtMat = T(S.cloth, { side: THREE.DoubleSide });
       const coat = this.part(new THREE.CylinderGeometry(3.4, 6.2, 9.5, 14, 1, true, 0.5, Math.PI * 2 - 1.0), skirtMat, torso, [0, -4.2, 0], 0.3);
-      coat.scale.z = 0.8;
+      coat.scale.z = 0.8; coat.scale.y = 0.75; coat.position.y = -5.2; // hakama por baixo das placas
       J.coat = coat;
       const hem = this.part(new THREE.TorusGeometry(6.2, 0.35, 4, 24, Math.PI * 2 - 1.0), trim, coat, [0, -4.75, 0], 0);
       hem.rotation.set(Math.PI / 2, 0, Math.PI / 2 + 0.5);
@@ -218,7 +379,7 @@ G.Models = {
     const neck = J.neck = this.joint(torso, 0, 12.4, 0);
     this.limb(neck, 1.3 * bw, 1.5 * bw, 1.8, skin, 8, 0.25).position.y = 1.4;
     const head = J.head = this.joint(neck, 0, 0.6, 0);
-    const hr = S.oni ? 5.2 : 5.6;
+    const hr = S.oni ? 5.2 : AR && !slim ? 5.15 : 5.45; // cabeça menor = herói mais imponente
     J.hr = hr;
     const hc = hr * 1.0 + 0.6; // centro da cabeça acima do pescoço
     J.headC = hc;
@@ -249,9 +410,13 @@ G.Models = {
     // ---------------- braços
     const arm = (side) => {
       const sh = this.joint(torso, side * (4.1 * bw + 0.7), 10.2, 0);
-      const ar = S.bulky ? 1.85 : 1.35;
-      const upMat = key === 'bram' || S.oni ? skin : cloth;
+      const ar = S.bulky ? 2.05 : slim ? 1.38 : AR ? 1.62 : 1.35;
+      const upMat = key === 'bram' || key === 'goro' || S.oni ? skin : cloth;
       this.limb(sh, ar * 1.05, ar * 0.9, 5.6, upMat);
+      if (!slim && !S.oni) { // deltoide e bíceps
+        const dl = this.part(new THREE.SphereGeometry(ar * 1.22, 10, 8), upMat, sh, [side * 0.25, -0.4, 0], 0.3); dl.scale.set(1, 1.05, 1.05);
+        const bi = this.part(new THREE.SphereGeometry(ar * 0.82, 10, 8), upMat, sh, [0, -2.9, ar * 0.32], 0.2); bi.scale.set(0.95, 1.45, 0.95);
+      }
       if (key === 'ren' || key === 'mika') { // manga
         const sl = this.part(new THREE.CylinderGeometry(ar * 1.2, ar * 1.5, 3, 10, 1, true), T(key === 'ren' ? S.cloth2 : S.cloth, { side: THREE.DoubleSide }), sh, [0, -1.2, 0], 0.25);
         sl.userData.sleeve = true;
@@ -278,7 +443,7 @@ G.Models = {
     // ---------------- pernas
     const leg = (side) => {
       const th = this.joint(hips, side * 2.0 * bw, 0.2, 0);
-      const lr = S.bulky ? 2.1 : 1.7;
+      const lr = S.bulky ? 2.3 : slim ? 1.72 : AR ? 1.95 : 1.7;
       this.limb(th, lr * 1.08, lr * 0.85, 7.0, pants);
       const kn = this.joint(th, 0, -7.0, 0);
       this.limb(kn, lr * 0.85, lr * (key === 'bram' || S.oni ? 0.95 : 0.7), 6.4, key === 'mika' ? T(0xf4efe4) : pants);
@@ -291,6 +456,7 @@ G.Models = {
     const RL = leg(-1), LL = leg(1);
     Object.assign(J, { rTh: RL.th, rKn: RL.kn, lTh: LL.th, lKn: LL.kn });
     // ---------------- arma, cachecol, formas
+    if (AR) this.armor(AR, S, J, key, bw, bww, slim);
     J.weapon = this.weapon(S, J.rHand, key);
     if (S.offhand) J.off = this.offhand(S, J);
     if (S.mask) { // máscara ninja cobrindo nariz e boca
@@ -839,7 +1005,8 @@ G.Models = {
     const metal = new THREE.MeshPhongMaterial({ color: 0xd7e2ee, specular: 0xffffff, shininess: 80, emissive: S.energy, emissiveIntensity: 0.25 });
     for (const side of [-1, 1]) {
       const sh = side < 0 ? J.rSh : J.lSh;
-      const pad = this.part(new THREE.SphereGeometry(2.6, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal, sh, [0, 0.6, 0], 0.25);
+      const big = this.ARMOR[key] ? 1.35 : 1;
+      const pad = this.part(new THREE.SphereGeometry(2.6 * big, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal, sh, [side * 0.4 * (big - 1) * 3, 0.6 + (big - 1) * 4, 0], 0.25);
       pad.scale.set(1.15, 0.9, 1.1);
       const spike = this.part(new THREE.ConeGeometry(0.7, 3, 5), metal, pad, [side * 1.6, 1.4, 0], 0.15);
       spike.rotation.z = -side * 0.9;

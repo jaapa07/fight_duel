@@ -151,7 +151,7 @@ G.HEROES = {
     reach: [20, 22, 24], dmg: [0.7, 0.75, 1.1], fast: true, shadowDash: true,
     techs: { up: 'Bote da Serpente', down: 'Névoa Tóxica', air: 'Agulhas', dive: 'Picada Mortal' },
     core: ['G', 'R', 'G', 'W'], color: '#8aff3a',
-    req: { kills: 600 }, super: 'Ninho de Víboras',
+    req: { diff: ['cripta', 1] }, super: 'Ninho de Víboras',
   },
   hana: {
     name: 'Hana Iyashi', title: 'Flor Curandeira', sheet: 'hana', el: 'luz',
@@ -178,7 +178,7 @@ G.HEROES = {
     reach: [34, 36, 40], dmg: [0.95, 1.0, 1.5], wide: true, lifesteal: 0.01,
     techs: { up: 'Giro Carmesim', down: 'Ceifa Ardente', air: 'Lua de Fogo', dive: 'Inferno' },
     core: ['R', 'W', 'R', 'R'], color: '#ff3a5a',
-    req: { levels: 60 }, super: 'Jardim de Chamas',
+    req: { stars: 30 }, super: 'Jardim de Chamas',
   },
   sakura: {
     name: 'Sakura Mai', title: 'Dança das Pétalas', sheet: 'sakura', el: 'vento',
@@ -187,7 +187,7 @@ G.HEROES = {
     reach: [26, 28, 32], dmg: [0.9, 1.0, 1.4], fast: true, airDash: true,
     techs: { up: 'Pétala Ascendente', down: 'Vendaval Rosa', air: 'Dança Aérea', dive: 'Tempestade de Pétalas' },
     core: ['G', 'R', 'W', 'G'], color: '#ff9ad0',
-    req: { kills: 900 }, super: 'Mil Pétalas',
+    req: { stars: 60 }, super: 'Mil Pétalas',
   },
   jun: {
     name: 'Jun Kaminari', title: 'Cajado Tempestade', sheet: 'jun', el: 'raio',
@@ -196,7 +196,7 @@ G.HEROES = {
     reach: [24, 24, 28], dmg: [0.8, 0.85, 1.1], magic: true,
     techs: { up: 'Coluna de Raios', down: 'Corrente Elétrica', air: 'Nuvem de Tempestade', dive: 'Juízo do Céu' },
     core: ['Y', 'B', 'Y', 'W'], color: '#b08aff',
-    req: { gold: 4000 }, super: 'Tempestade Final',
+    req: { tower: 15 }, super: 'Tempestade Final',
   },
   touya: {
     name: 'Touya Hyou', title: 'Lâmina Glacial', sheet: 'touya', el: 'gelo',
@@ -205,7 +205,7 @@ G.HEROES = {
     reach: [30, 32, 38], dmg: [1.0, 1.1, 1.6], chill: true,
     techs: { up: 'Espinhos de Gelo', down: 'Corte Glacial', air: 'Prisma Congelado', dive: 'Era do Gelo' },
     core: ['B', 'W', 'W', 'B'], color: '#8ae8ff',
-    req: { rank: ['portao', 'S'] }, super: 'Zero Absoluto',
+    unlock: 'neve', super: 'Zero Absoluto',
   },
 };
 const OLD_EL = {'ren': 'raio', 'mika': 'vento', 'bram': 'fogo', 'aiko': 'luz', 'tetsu': 'fogo', 'kaito': 'sombra', 'yuki': 'gelo', 'goro': 'terra', 'rin': 'sombra', 'haru': 'luz'};
@@ -266,6 +266,10 @@ G.heroReq = (k) => {
   if (r.kills) { const n = st.kills || 0; return { ok: n >= r.kills, text: `Derrote ${r.kills} inimigos (${Math.min(n, r.kills)}/${r.kills})`, short: `${Math.floor(Math.min(1, n / r.kills) * 100)}%`, prog: n / r.kills }; }
   if (r.levels) { const n = Object.values(st.heroes || {}).reduce((a, h) => a + h.lv, 0);
     return { ok: n >= r.levels, text: `Soma dos níveis dos heróis: ${Math.min(n, r.levels)}/${r.levels}`, short: `${Math.floor(Math.min(1, n / r.levels) * 100)}%`, prog: n / r.levels }; }
+  if (r.stars) { const n = G.starCount(); return { ok: n >= r.stars, text: `Junte ${r.stars} estrelas de missão (${Math.min(n, r.stars)}/${r.stars})`, short: `${Math.min(n, r.stars)}/${r.stars}`, prog: n / r.stars }; }
+  if (r.tower) { const n = (st.tower && st.tower.best) || 0; return { ok: n >= r.tower, text: `Chegue ao andar ${r.tower} da Torre do Véu (${Math.min(n, r.tower)}/${r.tower})`, short: `T${r.tower}` }; }
+  if (r.diff) { const [id, d] = r.diff; const i = G.STAGES.findIndex((x) => x.id === id);
+    return { ok: !!(st.stars && st.stars[G.starKey(id, d, 'clear')]), text: `Vença a Fase ${i + 1} no ${G.DIFFS[d].name}`, short: `${G.DIFFS[d].name.slice(0, 3)}F${i + 1}` }; }
   if (r.gold) return { ok: !!(st.recruited && st.recruited[k]), text: `Recrute por ${r.gold} Lúmens`, short: `${r.gold} ◆`, gold: r.gold };
   return { ok: false, text: '?' };
 };
@@ -324,16 +328,24 @@ G.ENEMIES = {
   yeti:   { sheet: 'brute', ai: 'brute', mon: 'q_Yeti',        hp: 320, atk: 30, exp: 40, gold: 90,  w: 22, h: 36, speed: 0.45, poise: 5 },
   dino:   { sheet: 'brute', ai: 'brute', mon: 'q_Dino',        hp: 520, atk: 30, exp: 80, gold: 200, w: 24, h: 40, speed: 0.7, poise: 6, mini: true },
   ghost:  { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Ghost',       hp: 32,  atk: 12, exp: 6,  gold: 16,  w: 12, h: 16, speed: 0.7, fly: true },
-  gskull: { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Ghost_Skull', hp: 40,  atk: 14, exp: 8,  gold: 20,  w: 12, h: 16, speed: 0.75, fly: true },
-  dragon: { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Dragon',      hp: 60,  atk: 16, exp: 12, gold: 30,  w: 14, h: 18, speed: 0.6, fly: true, shot: 'big' },
-  boss:  { sheet: 'boss',  hp: 2400, atk: 34, exp: 300, gold: 900, w: 120, h: 70, speed: 0.6, boss: true },
+  gskull: { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Ghost_Skull', hp: 40,  atk: 14, exp: 8,  gold: 20,  w: 12, h: 16, speed: 0.75, fly: true, alt: 48 },
+  dragon: { sheet: 'wisp',  ai: 'wisp',  mon: 'q_Dragon',      hp: 60,  atk: 16, exp: 12, gold: 30,  w: 14, h: 18, speed: 0.6, fly: true, shot: 'big', alt: 70 },
+  boss:  { sheet: 'boss',  hp: 2400, atk: 34, exp: 300, gold: 900, w: 120, h: 70, speed: 0.6, boss: true, title: 'Carapaça do Véu' },
+  // chefes do Capítulo 2 e da Torre (src/bosses.js)
+  garrak:  { sheet: 'brute', hp: 3600, atk: 38, exp: 420, gold: 1200, w: 44, h: 76, speed: 0.7, boss: true, title: 'Garrak, o Rei Ossudo' },
+  hyoga:   { sheet: 'brute', hp: 4400, atk: 42, exp: 520, gold: 1400, w: 54, h: 100, speed: 0.6, boss: true, title: 'Hyōga, o Yeti Ancestral' },
+  morvath: { sheet: 'brute', hp: 4200, atk: 44, exp: 560, gold: 1500, w: 40, h: 70, speed: 0.5, boss: true, fly: true, title: 'Morvath, o Lich' },
+  vaalor:  { sheet: 'brute', hp: 5600, atk: 48, exp: 700, gold: 1900, w: 76, h: 60, speed: 0.9, boss: true, fly: true, title: 'Vaalor, Dragão do Véu' },
+  soen:    { sheet: 'brute', hp: 7200, atk: 52, exp: 1000, gold: 3000, w: 34, h: 66, speed: 1.0, boss: true, title: 'Sōen, o Tecelão do Véu' },
 };
 
 // Fases: cada trecho trava a câmera até as ondas serem derrotadas.
 // spawn: [tipo, lado(-1 esquerda / 1 direita), atraso em quadros]
 G.STAGES = [
   {
-    id: 'rua', name: 'Rua das Lanternas', area: 'Hanamori', reward: 'onda', props: 'lantern',
+    id: 'rua', name: 'Rua das Lanternas', area: 'Hanamori', reward: 'onda', props: 'lantern', chapter: 1,
+    pre: [['mika', 'Ren! As lanternas do festival estão se apagando sozinhas!'], ['ren', 'Sombras Umbrais… e presas por fios negros. Alguém está puxando essas cordas.']],
+    post: [['ren', 'Os fios sumiram quando elas caíram. Vieram dos telhados.']],
     music: 'street', length: 2100,
     // buracos [x0, x1] e plataformas [x0, x1, altura] ficam nos trechos entre as arenas
     pits: [[628, 684], [1270, 1322], [1405, 1450]],
@@ -345,7 +357,9 @@ G.STAGES = [
     ],
   },
   {
-    id: 'telhado', name: 'Telhados de Hanamori', area: 'Hanamori', reward: 'lua', props: 'none',
+    id: 'telhado', name: 'Telhados de Hanamori', area: 'Hanamori', reward: 'lua', props: 'none', chapter: 1,
+    pre: [['mika', 'Lá em cima! Um mascarado comanda as Sombras.'], ['?Gekkō', 'Guardiões… o Tecelão mandou lembranças.']],
+    post: [['?Gekkō', 'Tarde demais. O Tecelão já começou a desfazer a costura!'], ['ren', 'Ele fugiu para o bosque. Atrás dele!']],
     music: 'street', length: 2300,
     pits: [[140, 192], [730, 788], [872, 926], [1440, 1492], [1580, 1632]],
     plats: [[800, 858, 36], [1505, 1565, 44], [1640, 1680, 70]],
@@ -356,7 +370,9 @@ G.STAGES = [
     ],
   },
   {
-    id: 'bosque', name: 'Bosque Sussurrante', area: 'Arredores', reward: 'presa', props: 'lantern',
+    id: 'bosque', name: 'Bosque Sussurrante', area: 'Arredores', reward: 'presa', props: 'lantern', chapter: 1,
+    pre: [['hana', 'As árvores daqui guardam ecos de Yomihara, o mundo afundado.'], ['hana', 'Cada Guardião carrega o núcleo de uma das 9 Lanternas Elementais. Elas costuram o Véu.'], ['ren', 'Então quem rouba as Lanternas… rasga o Véu.']],
+    post: [['hana', 'O rastro dos fios leva ao Portão do Véu.']],
     music: 'forest', length: 2500,
     pits: [[760, 815], [1450, 1502], [1585, 1638]],
     plats: [[150, 210, 30], [840, 900, 36], [912, 962, 66], [1515, 1570, 42]],
@@ -367,7 +383,9 @@ G.STAGES = [
     ],
   },
   {
-    id: 'portao', name: 'Portão do Véu', area: 'O Véu', reward: 'estrela', props: 'crystal',
+    id: 'portao', name: 'Portão do Véu', area: 'O Véu', reward: 'estrela', props: 'crystal', chapter: 1,
+    pre: [['ren', 'O portão está aberto. Uma criatura costurada o protege.'], ['mika', 'Se a gente fechar o portão, acabou, né?']],
+    post: [['?Sōen', 'Muito bem, Guardiões. O portão era só uma distração.'], ['?Sōen', 'Eu sou Sōen, o Tecelão. E já tenho a Lanterna da Terra.'], ['ren', 'Sōen… o maior Guardião de Hanamori?!']],
     music: 'boss', length: 2000,
     pits: [[160, 215], [770, 830], [930, 988]],
     plats: [[850, 910, 40], [1005, 1060, 30]],
@@ -376,7 +394,105 @@ G.STAGES = [
       { at: 1100, boss: 'Carapaça do Véu', waves: [[['boss', 1, 0]]] },
     ],
   },
+  // ------------------------------------------------ Capítulo 2: O Tecelão
+  {
+    id: 'cripta', name: 'Catacumbas do Templo', area: 'Sob Hanamori', reward: 'escudo', look: 'cripta', chapter: 2,
+    music: 'forest', length: 2400,
+    pre: [['hana', 'Sob o templo ficam as catacumbas dos antigos reis.'], ['ren', 'E os mortos estão de pé. É o trabalho dos fios de Sōen.']],
+    post: [['ren', 'A Lanterna da Terra! Garrak a guardava no peito.'], ['mika', 'Uma lanterna a menos para o Tecelão. Para onde ele foi?'], ['hana', 'Para o norte. Para o Pico Hyōzan.']],
+    pits: [[600, 652], [1240, 1296]],
+    plats: [[520, 580, 34], [1180, 1230, 40], [1320, 1380, 30]],
+    sections: [
+      { at: 160, waves: [[['imp', 1, 0], ['imp', -1, 10], ['brute', 1, 40]], [['oskull', 1, 0], ['imp', -1, 20], ['imp', 1, 40]]] },
+      { at: 860, waves: [[['brute', 1, 0], ['brute', -1, 30], ['gskull', 1, 50]], [['elite', 1, 0], ['ghost', -1, 40]]] },
+      { at: 1500, boss: 'Garrak, o Rei Ossudo', waves: [[['oskull', 1, 0], ['imp', -1, 0]], [['garrak', 1, 0]]] },
+    ],
+  },
+  {
+    id: 'neve', name: 'Pico Hyōzan', area: 'Montanhas do Norte', reward: 'lua', look: 'neve', chapter: 2,
+    music: 'forest', length: 2600,
+    pre: [['touya', 'Quem sobe o meu pico sem ser chamado?'], ['ren', 'Guardiões de Hanamori. Sōen quer a sua Lanterna do Gelo.'], ['touya', 'Então o yeti ancestral não enlouqueceu sozinho… Venham.']],
+    post: [['touya', 'Hyōga protegia este pico há mil anos. Os fios o obrigaram a atacar.'], ['touya', 'Eu vou com vocês. Sōen vai pagar.'], ['hana', 'Os fios descem para a Biblioteca Afundada.']],
+    pits: [[700, 756], [1380, 1438], [1530, 1590]],
+    plats: [[640, 690, 36], [1450, 1520, 46]],
+    sections: [
+      { at: 260, waves: [[['tribal', 1, 0], ['imp', -1, 20], ['imp', 1, 40]], [['yeti', 1, 0], ['wisp', -1, 30]]] },
+      { at: 960, waves: [[['yeti', -1, 0], ['tribal', 1, 20]], [['dino', 1, 0], ['ghost', -1, 40], ['ghost', 1, 80]]] },
+      { at: 1700, boss: 'Hyōga, o Yeti Ancestral', waves: [[['tribal', 1, 0], ['tribal', -1, 0]], [['hyoga', 1, 0]]] },
+    ],
+  },
+  {
+    id: 'biblio', name: 'Biblioteca Afundada', area: 'Fronteira de Yomihara', reward: 'olho', look: 'biblio', chapter: 2,
+    music: 'boss', length: 2500,
+    pre: [['hana', 'Esta biblioteca afundou com Yomihara. Só aparece quando o Véu afina.'], ['?Morvath', 'Visitantes vivos… há séculos não leio uma alma nova.']],
+    post: [['ren', 'Sōen perdeu a irmã quando o Véu rasgou… Ele quer Yomihara de volta para trazê-la.'], ['touya', 'Isso não justifica destruir Hanamori.'], ['hana', 'O último fio está preso ao Dragão do Véu.']],
+    pits: [[540, 596], [1180, 1236], [1330, 1384]],
+    plats: [[470, 530, 38], [1250, 1320, 50], [1400, 1450, 30]],
+    sections: [
+      { at: 200, waves: [[['gskull', 1, 0], ['ghost', -1, 20], ['imp', 1, 30]], [['wisp', 1, 0], ['wisp', -1, 0], ['demon', 1, 40]]] },
+      { at: 880, waves: [[['demon', 1, 0], ['gskull', -1, 20], ['gskull', 1, 40]], [['elite', 1, 0], ['dragon', -1, 30]]] },
+      { at: 1600, boss: 'Morvath, o Lich', waves: [[['ghost', 1, 0], ['ghost', -1, 0], ['gskull', 1, 30]], [['morvath', 1, 0]]] },
+    ],
+  },
+  {
+    id: 'ninho', name: 'Ninho do Dragão do Véu', area: 'Fundo do Véu', reward: 'chama', look: 'ninho', chapter: 2,
+    music: 'boss', length: 2700,
+    pre: [['ren', 'Calor… o ninho fica dentro de um vulcão.'], ['touya', 'O dragão está acorrentado pelos fios. Ele não é o inimigo.'], ['mika', 'Mas vai lutar como se fosse!']],
+    post: [['?Vaalor', 'Livre… Guardiões, ouçam: o Tecelão ergueu a Torre do Véu.'], ['?Sōen', 'Subam, se tiverem coragem. Espero no trigésimo andar.'], ['ren', 'Então é lá que isso termina.']],
+    pits: [[620, 680], [880, 940], [1500, 1560], [1660, 1720]],
+    plats: [[700, 760, 36], [1570, 1650, 44]],
+    sections: [
+      { at: 240, waves: [[['demon', 1, 0], ['dragon', -1, 20], ['dragon', 1, 40]], [['dino', 1, 0], ['demon', -1, 30]]] },
+      { at: 1000, waves: [[['dragon', 1, 0], ['dragon', -1, 0], ['tribal', 1, 30]], [['dino', -1, 0], ['elite', 1, 20]]] },
+      { at: 1800, boss: 'Vaalor, Dragão do Véu', waves: [[['dragon', 1, 0], ['demon', -1, 0]], [['vaalor', 1, 0]]] },
+    ],
+  },
 ];
+
+// ---------------------------------------------------- dificuldade e missões
+// Difícil libera ao vencer a fase no Normal; Pesadelo ao vencer no Difícil.
+G.DIFFS = [
+  { name: 'Normal', hp: 1, atk: 1, gold: 1, exp: 1, col: '#5ac85a' },
+  { name: 'Difícil', hp: 1.9, atk: 1.5, gold: 1.8, exp: 1.7, col: '#ff8a5a' },
+  { name: 'Pesadelo', hp: 3.2, atk: 2.2, gold: 3, exp: 2.6, col: '#ff4a6a' },
+];
+// 5 missões por fase em cada dificuldade (cada uma vale uma estrela e Lúmens)
+G.MISSIONS = [
+  { id: 'clear', name: 'Vencer a fase', test: (r) => true },
+  { id: 'nofall', name: 'Não cair em buracos', test: (r) => r.falls === 0 },
+  { id: 'combo', name: 'Combo de 40 cortes', test: (r) => r.maxCombo >= 40 },
+  { id: 'rank', name: 'Rank A ou S', test: (r) => r.total === 'S' || r.total === 'A' },
+  { id: 'hp', name: 'Terminar com metade da vida', test: (r) => r.hpFrac >= 0.5 },
+];
+G.starKey = (id, d, m) => `${id}:${d}:${m}`;
+G.starCount = () => Object.keys((G.state && G.state.stars) || {}).length;
+G.diffOpen = (id, d) => d === 0 || !!(G.state.stars && G.state.stars[G.starKey(id, d - 1, 'clear')]);
+
+// ---------------------------------------------------- Torre do Véu (infinita)
+// Andar gerado: duas arenas; a cada 5 andares um chefe; Sōen no 30º.
+G.TOWER_BOSSES = ['boss', 'garrak', 'hyoga', 'morvath', 'vaalor'];
+G.towerStage = (n) => {
+  let seed = n * 7919 + 13;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const looks = G.STAGES.map((s) => s.id);
+  const tier = Math.min(4, Math.floor((n - 1) / 6));
+  const pools = [['imp', 'imp', 'brute', 'ghost', 'wisp'], ['brute', 'demon', 'tribal', 'ghost', 'gskull'], ['oskull', 'demon', 'tribal', 'gskull', 'yeti'],
+    ['yeti', 'oskull', 'demon', 'dragon', 'gskull', 'elite'], ['yeti', 'dino', 'dragon', 'elite', 'demon', 'oskull']][tier];
+  const wave = (k) => Array.from({ length: k }, (_, i) => [pick(pools), i % 2 ? -1 : 1, i * 25]);
+  const boss = n % 5 === 0;
+  const S = { id: 'torre', tower: n, name: `Torre do Véu — Andar ${n}`, look: looks[(n - 1) % looks.length], reward: null,
+    music: boss ? 'boss' : pick(['street', 'forest']), length: boss ? 900 : 1500, pits: [], plats: [] };
+  if (boss) {
+    const b = n === 30 || (n > 30 && n % 10 === 0) ? 'soen' : G.TOWER_BOSSES[(n / 5 - 1) % G.TOWER_BOSSES.length];
+    S.sections = [{ at: 260, boss: G.ENEMIES[b].title, waves: [wave(2 + tier), [[b, 1, 0]]] }];
+  } else {
+    S.pits = rnd() < 0.6 ? [[560 + Math.floor(rnd() * 120), 0]] : [];
+    for (const P of S.pits) P[1] = P[0] + 44 + Math.floor(rnd() * 14);
+    S.sections = [{ at: 120, waves: [wave(3 + tier), wave(2 + tier)] }, { at: 920, waves: [wave(3 + tier), wave(3 + tier)] }];
+  }
+  return S;
+};
 
 // Trilhas (notas MIDI em colcheias; 0 = pausa). Escritas à mão.
 G.SONGS = {
@@ -409,11 +525,25 @@ G.STORY = {
     'e as Sombras Umbrais atravessam para devorar memórias.',
     'Os Guardiões de Lanterna erguem suas armas mais uma vez.',
   ],
+  // fim do Capítulo 1 (fase 4)
   ending: [
     'A Carapaça do Véu cai, e o portão se fecha.',
-    'As lanternas de Hanamori voltam a brilhar em paz.',
-    'Mas o Véu nunca dorme por muito tempo...',
-    'OBRIGADO POR JOGAR!',
+    'Mas a voz de Sōen, o Tecelão, ecoa sob a cidade.',
+    'Quatro Lanternas Elementais já foram roubadas.',
+    'FIM DO CAPÍTULO 1 — Capítulo 2: O Tecelão foi liberado no mapa.',
+  ],
+  ending2: [
+    'Vaalor, o Dragão do Véu, está livre.',
+    'No horizonte, uma torre de fios negros rasga as nuvens.',
+    'No topo, Sōen espera com as Lanternas roubadas.',
+    'FIM DO CAPÍTULO 2 — A Torre do Véu (modo infinito) foi aberta. Sōen espera no 30º andar.',
+  ],
+  trueEnd: [
+    'Sōen cai de joelhos. As Lanternas roubadas brilham de novo.',
+    'A irmã que ele tentou trazer de volta era só uma lembrança costurada nos fios.',
+    '"Yuzuha… me perdoe." Sōen desfaz o último nó, e o Véu se fecha.',
+    'Hanamori acende mil lanternas pelos Guardiões.',
+    'FINAL VERDADEIRO — Obrigado por jogar! A Torre continua para recordes.',
   ],
 };
 
@@ -421,6 +551,7 @@ G.STORY = {
 G.fixState = function (st) {
   for (const k of Object.keys(G.HEROES)) if (!st.heroes[k]) st.heroes[k] = { lv: 1, exp: 0 };
   st.recruited = st.recruited || {}; st.kills = st.kills || 0;
+  st.stars = st.stars || {}; st.seen = st.seen || {}; st.tower = st.tower || { best: 0, ck: 1 };
   const prev = G.state; G.state = st;
   if (!G.HEROES[st.hero] || !G.heroUnlocked(st.hero)) st.hero = 'ren';
   G.state = prev;
@@ -440,6 +571,6 @@ G.newState = function () {
     owned: { chama: 1, folha: 1 },          // selo -> estrelas
     // 3x3: centro = herói; linha de cima = suportes (V, ↑V, ↓V)
     board: ['chama', 'folha', null, null, 'HERO', null, null, null, null],
-    cleared: {}, best: {}, introSeen: false, finished: false, recruited: {}, kills: 0,
+    cleared: {}, best: {}, introSeen: false, finished: false, recruited: {}, kills: 0, stars: {}, seen: {}, tower: { best: 0, ck: 1 }, chapter2: false, trueEnd: false,
   };
 };
