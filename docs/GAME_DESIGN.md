@@ -163,6 +163,14 @@ joelho) acompanham a animação.
 
 ![Armaduras](img/herois_armadura_close.png)
 
+### Golpes máximos (src/ults.js)
+`G.ULT[herói](fonte)` monta malhas 3D próprias (martelo, punho de rocha, fênix, onda, tornado,
+serpentes, lótus, nuvem, blocos de gelo...) e uma linha do tempo (`Seq` dentro de `scene.fx`, que
+respeita o hitstop) com o dano. A fonte vem de `G.ultFromPlayer` (Despertar; dano pelo melhor entre
+ATK e ESP × forma 1/1,35/1,85) ou `G.ultFromPartner` (super de dupla dos heróis de elemento, ×0,8).
+
+![Supers de dupla](img/golpes_dupla.png)
+
 ### Evolução (formas)
 
 | Forma | Requisito | Visual | Efeito |

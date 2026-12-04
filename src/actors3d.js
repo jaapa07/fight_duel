@@ -388,12 +388,12 @@
     if (was > 0 || this.awakenT !== 600) return;
     const [c1, c2] = DRAGON[this.key] || (G.Models.HERO_SPECS[this.key] ? [G.Models.HERO_SPECS[this.key].energy, G.Models.HERO_SPECS[this.key].energy2] : DRAGON.ren);
     const form = G.formOf(this.key);
-    G.VFX.dragon(this.x, this.y, this.face, c1, c2);
     G.VFX.energySmoke(this.x, this.y, c1, 14, 14);
     G.VFX.smoke(this.x, this.y, 0x5a5070, 8, 14);
-    this.scene.shots.push(new G.Shot({ owner: 'player', x: this.x - this.face * 220, y: this.y - 40, vx: this.face * 5.2, w: 60, h: 70,
-      life: 120, pierce: true, mult: this.specMult(form >= 2 ? 2.6 : form >= 1 ? 1.9 : 1.4), kb: 3 * this.face, launch: -3 }));
-    if (form >= 1) this.scene.banner(`${G.FORMS[form]}: DRAGÃO!`, '#' + c1.toString(16).padStart(6, '0'));
+    // golpe máximo próprio de cada herói (forma, movimento e efeito diferentes)
+    (G.ULT[this.key] || G.ULT.ren)(G.ultFromPlayer(this, c1, c2));
+    const name = G.ULT_NAMES[this.key] || 'Dragão Azul';
+    this.scene.banner(`${form >= 1 ? G.FORMS[form] + ': ' : 'DESPERTAR: '}${name.toUpperCase()}!`, '#' + c1.toString(16).padStart(6, '0'));
   };
 
   // ----------------------------------------------------------- inimigos

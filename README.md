@@ -81,8 +81,17 @@ A qualidade gráfica se ajusta sozinha pelo FPS (alta → média → baixa). Par
   vinheta, pétalas/vaga-lumes/brasas por fase, névoa baixa e halo da lua.
 - **Efeitos 3D**: fumaça, faíscas, brasas, arcos de corte coloridos, rastro da arma,
   ondas de choque, pilares de energia, espinhos de pedra, onda d'água, chuva de estrelas.
-- **Despertar**: aura cheia → poder infinito por 10 s, explosão e um **dragão de energia**
-  na cor do herói que atravessa a tela causando dano.
+- **Despertar com golpe máximo próprio** (aura cheia → 10 s de poder): cada herói tem um golpe com
+  forma, movimento e efeito diferentes — Ren: Dragão Azul · Mika: Tufão de Pétalas (anda e puxa) ·
+  Bram: Martelo Titânico (cai do céu) · Aiko: Chuva Celeste de flechas · Tetsu: Lança do Cometa ·
+  Kaito: Dança das Sombras (cortes em X em todos) · Yuki: Geleira Eterna · Goro: Punho do Vulcão (sai
+  do chão) · Rin: Lua Sangrenta (rouba vida) · Haru: Domo da Aurora (cura e escudo) · Akira: Mil
+  Trovões · Hotaru: Fênix · Nami: Fúria do Oceano (onda) · Hayate: Olho do Furacão (suga) · Kuro: Ninho
+  de Víboras (envenena) · Hana: Lótus Sagrada (cura) · Daichi: Fúria da Montanha · Tsubaki: Jardim de
+  Chamas · Sakura: Mil Pétalas · Jun: Tempestade Final (raios em cadeia) · Touya: Zero Absoluto
+  (congela e estilhaça). Os 11 heróis de elemento usam esse golpe também como super de dupla.
+
+  ![Golpes máximos](docs/img/golpes_maximos.png)
 - **Evolução**: Base → *Liberação* (nível 5, ombreiras e arma maior/brilhante) →
   *Ascensão* (nível 10, asas e coroa de energia no Despertar, dragão mais forte).
 - **Terreno com buracos e plataformas** nos trechos entre as arenas: fendas no chão (vãos entre
@@ -150,6 +159,7 @@ src/models.js         modelos 3D dos personagens + poses
 src/vfx.js            partículas, fumaça, cortes, rastros, dragões
 src/techs.js          técnicas e passivas próprias de cada herói
 src/partner.js        Golpe em Dupla: o parceiro entra e solta o super
+src/ults.js           golpes máximos únicos de cada herói (Despertar e super de dupla)
 src/kaykit.js         carrega os modelos KayKit (GLB), animações, esqueletos e cenário
 assets/models.js      modelos GLB embutidos em base64 (gerado por tools/pack_models.mjs)
 src/actors3d.js       liga a lógica aos modelos 3D e efeitos

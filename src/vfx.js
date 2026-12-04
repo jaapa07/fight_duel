@@ -316,6 +316,7 @@ G.VFX = {
       } else if (e.kind === 'dragon') {
         this.updateDragon(e);
       }
+      else if (e.tick) e.tick(e, k);
       if (e.t >= e.life) { this.dispose(e.mesh); e.dead = true; }
     }
     this.meshes = this.meshes.filter((e) => !e.dead);

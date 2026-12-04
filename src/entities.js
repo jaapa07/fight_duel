@@ -676,7 +676,7 @@ G.Player = class {
     G.audio.sfx('awaken');
     const sc = this.scene;
     sc.flash = 14; sc.shake(10);
-    sc.fx.push(new G.Pillar(this.x, this.H.color, 40, 40));
+    sc.fx.push(new G.Pillar(this.x, this.H.color, 18, 14)); // curto: o destaque é o golpe máximo de cada herói
     sc.fx.push(new G.Ring(this.x, this.y - 10, this.H.color, 140, 5));
     sc.banner('DESPERTAR!', this.H.color);
     for (const e of sc.enemies) {
