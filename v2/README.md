@@ -1,7 +1,13 @@
 # Ronin do Véu — Crônicas 2D (v2)
 
 Versão **totalmente 2D** (canvas 2D, pixel-art) feita com o *Game Pixel-Art Concept Pack*.
-Roda no PC e no celular. Não depende da v1 (three.js); abra `v2/index.html` por um servidor HTTP.
+Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como está.
+
+## Como abrir
+- **GitHub Pages**: com esta branch no `main` (ou o Pages apontado para a branch em Settings → Pages),
+  a v2 fica em `https://jaapa07.github.io/fight_duel/v2/` e a v1 em `https://jaapa07.github.io/fight_duel/`.
+- **No PC**: `git clone`, entrar na branch e rodar `python3 -m http.server` dentro de `v2/`, depois abrir
+  `http://localhost:8000`. Abrir o `index.html` com dois cliques não funciona (o navegador bloqueia as imagens).
 
 ## Como jogar
 | Ação | Teclado | Toque |
@@ -22,7 +28,7 @@ Roda no PC e no celular. Não depende da v1 (three.js); abra `v2/index.html` por
 - **Elementos**: fogo queima, sombra envenena, gelo congela.
 - **7 inimigos + 3 chefes**: ninja, ronin (armadura), oni vermelho (investida), oni roxo (mago), diabrete (kamikaze voador), fantasma, kitsune (teletransporte). Chefes: Kagero (investidas e corte triplo), Umbra (teleporte e pilares sombrios telegrafados), Gorramu (ondas de choque, esmagar, invoca diabretes). Todos ganham fúria abaixo de 50% de vida.
 - **Capítulo 2 — Universo do Véu** (pack Universo): fases 4–6 (Templo Dourado, Cemitério do Shogun, Céu do Dragão Lunar) com fundos de parallax próprios, **27 monstros novos** (slimes que pulam e se dividem, goblins, cogumelos-bomba, esqueletos arqueiros, zumbis, cavaleiros, fogos-fátuos, olhos arcanos, wyverns, trolls que regeneram, golens…), 3 meio-chefes e **5 chefes**: Colosso de Pedra Ancestral, Lich do Véu Eterno, Shogun Kurogane, Asmor (Demônio Alado) e o Dragão Lunar. Golpes novos de chefe: rajada de orbes, chuva de meteoros/pedras telegrafada, sopro de fogo, onda no chão, invocação.
-- **6 fases + Arena do Véu** (a arena alterna os 8 chefes) (ondas sem fim, chefe a cada 5 ondas), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
+- **6 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando os 8 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
 - Juiciness: hitstop, tremor de tela, flash branco, números de dano, críticos, contador de combo, partículas, malabarismo (juggle) com quique.
 - Caixas quebráveis com itens: coração, poções, estrela (dano x1,6), pergaminho (SP da equipe), gemas e baú do chefe.
 
@@ -56,6 +62,7 @@ da v1 virarem 2D, é preciso arte nova no mesmo estilo.
 ## Testes
 ```
 cd v2 && python3 -m http.server 8765 &
-node tests/smoke.js    # bot joga as 3 fases e a arena, procura erros de página
+node tests/smoke.js    # bot joga as fases 1–3 e a arena, procura erros de página
+node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
 node tests/mobile.js   # toque real em viewport de celular
 ```
