@@ -10,13 +10,16 @@ ctx.imageSmoothingEnabled = false;
 const META = {};
 for (const [k, v] of Object.entries(window.ATLAS_META)) META[k] = v.concat(0);
 for (const [k, v] of Object.entries(window.ATLAS2_META || {})) META[k] = v.concat(1);
+for (const [k, v] of Object.entries(window.ATLAS3_META || {})) META[k] = v.concat(2); // pacote de expansão
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
 // ------------------------------------------------------------ assets
 const SRCS = { atlas: 'assets/atlas.png', atlas2: 'assets/atlas2.png', bg: 'assets/bg_town.png',
-  band1: 'assets/bg_band1.png', band2: 'assets/bg_band2.png', band3: 'assets/bg_band3.png' };
+  band1: 'assets/bg_band1.png', band2: 'assets/bg_band2.png', band3: 'assets/bg_band3.png',
+  atlas3: 'assets/atlas3.png', pano_lake: 'assets/pano_lake.png', pano_moon: 'assets/pano_moon.png',
+  pano_a: 'assets/pano_a.png', pano_b: 'assets/pano_b.png', pano_c: 'assets/pano_c.png', pano_d: 'assets/pano_d.png' };
 const IMG = {}, NIMG = Object.keys(SRCS).length;
 let loaded = 0, ATL = [], whites = [], tintCache = {};
 for (const [k, src] of Object.entries(SRCS)) {
@@ -26,7 +29,7 @@ for (const [k, src] of Object.entries(SRCS)) {
 }
 const isReady = () => loaded >= NIMG;
 function onLoaded() {
-  ATL = [IMG.atlas, IMG.atlas2];
+  ATL = [IMG.atlas, IMG.atlas2, IMG.atlas3];
   whites = ATL.map((a) => {
     const c = document.createElement('canvas');
     c.width = a.width; c.height = a.height;
@@ -37,7 +40,7 @@ function onLoaded() {
     return c;
   });
   // cor média da borda de cima de cada faixa de parallax, para emendar com o céu
-  for (const k of ['band1', 'band2', 'band3']) {
+  for (const k of ['band1', 'band2', 'band3', 'pano_lake', 'pano_moon', 'pano_a', 'pano_b', 'pano_c', 'pano_d']) {
     const c = document.createElement('canvas'), im = IMG[k];
     c.width = im.width; c.height = 3;
     const g = c.getContext('2d'); g.drawImage(im, 0, 0);
@@ -106,7 +109,7 @@ function sfx(type) {
 
 // ------------------------------------------------------------ save
 const SAVE_KEY = 'ronin2d_v1';
-let save = { unlocked: 1, best: {}, gold: 0, mute: false };
+let save = { unlocked: 1, best: {}, gold: 0, mute: false, team: ['ren', 'yuki', 'kuro'] };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -204,7 +207,27 @@ function shake(a, t) { shakeA = Math.max(shakeA, a); shakeT = Math.max(shakeT, t
 function showBanner(txt, sub, color = '#ffd24a', life = 110) { banner = { txt, sub, c: color, t: 0, life }; }
 
 // ------------------------------------------------------------ heróis
-const ELEM = { fogo: '#ff7a2a', gelo: '#7fd4ff', sombra: '#b06bff' };
+const ELEM = { fogo: '#ff7a2a', gelo: '#7fd4ff', sombra: '#b06bff', vento: '#9ff0c0', raio: '#ffe86a', luz: '#fff2a0',
+  espirito: '#9fd0ff', fatuo: '#6fa8ff', petala: '#ff9ad0', terra: '#d0a070', dragao: '#ffb040', alquimia: '#b0ff60', oni: '#ff4040', sangue: '#ff3060' };
+const ELEM_NOME = { fogo: 'Fogo', gelo: 'Gelo', sombra: 'Sombra', vento: 'Vento', raio: 'Raio', luz: 'Luz', espirito: 'Espírito', fatuo: 'Fogo-fátuo',
+  petala: 'Pétala', terra: 'Terra', dragao: 'Dragão', alquimia: 'Alquimia', oni: 'Oni', sangue: 'Sangue' };
+// sprites de efeito por elemento: faísca, projétil (+escala, rotação), erupção no chão
+const EFX = {
+  fogo: { spark: 'v_burst_f', proj: 'v_slash_f', ps: 0.42, ground: 'v_explo', gs: 0.6 },
+  gelo: { spark: 'v_burst_b', proj: 'v_moon_i', ps: 0.38, ground: 'v_crys1', gs: 0.7 },
+  sombra: { spark: 'v_spark1', proj: 'v_dflame', ps: 0.4, ground: 'v_pillars', gs: 0.5 },
+  vento: { spark: 'v_spark2', proj: 'v_tornado', ps: 1.0, ground: 'v_tornado', gs: 1.6 },
+  raio: { spark: 'v_burst_b', proj: 'v_bolt3', ps: 0.42, ground: 'v_pillar_b', gs: 0.7 },
+  luz: { spark: 'v_spark2', proj: 'v_plus_s', ps: 0.6, ground: 'v_aura2', gs: 0.7 },
+  espirito: { spark: 'v_spark1', proj: 'f_spirit', ps: 1.0, ground: 'v_circle', gs: 0.6 },
+  fatuo: { spark: 'v_burst_b', proj: 'f_flame_b', ps: 1.0, ground: 'v_pillar_b', gs: 0.7 },
+  petala: { spark: 'v_spark2', proj: 'f_petal', ps: 0.9, ground: 'v_aura1', gs: 0.7 },
+  terra: { spark: 'v_burst_f', proj: 'v_crys1', ps: 0.4, ground: 'v_crys2', gs: 0.6, tint: 'rgba(200,140,70,.75)' },
+  dragao: { spark: 'v_burst_f', proj: 'v_comet', ps: 0.45, ground: 'v_explo', gs: 0.6 },
+  alquimia: { spark: 'v_burst_f', proj: 'f_bomb', ps: 0.9, ground: 'v_explo', gs: 0.55 },
+  oni: { spark: 'v_burst_f', proj: 'v_slash_f', ps: 0.5, ground: 'v_explo', gs: 0.7, tint: 'rgba(255,40,40,.5)' },
+  sangue: { spark: 'v_burst_f', proj: 'v_moon_i', ps: 0.4, ground: 'v_pillars', gs: 0.5, tint: 'rgba(255,30,70,.7)' },
+};
 const HEROES = [
   {
     key: 'ren', nome: 'Ren', titulo: 'Lâmina Rubra', s: 'h1', port: 'p1', elem: 'fogo',
@@ -250,6 +273,74 @@ const HEROES = [
   },
 ];
 
+// ---- heróis do pacote de expansão: poucas poses por herói, o resto da animação é procedural
+const KITS = {
+  blade: {
+    combo: [{ dur: 14, act: [3, 8], box: [0, -62, 60, 60], dmg: 9, kb: 1.6 }, { dur: 15, act: [3, 9], box: [0, -68, 66, 66], dmg: 10, kb: 1.8 },
+      { dur: 24, act: [5, 12], box: [0, -82, 76, 82], dmg: 18, kb: 5, up: -3, big: 1 }],
+    launcher: { dur: 22, act: [4, 10], box: [0, -96, 64, 96], dmg: 12, kb: 1, up: -8.5 },
+    sweep: { dur: 18, act: [4, 9], box: [0, -30, 62, 30], dmg: 11, kb: 3, up: -3 },
+    air: { dur: 16, act: [3, 9], box: [-6, -80, 72, 80], dmg: 9, kb: 2, up: -2.5 },
+  },
+  heavy: {
+    combo: [{ dur: 20, act: [6, 11], box: [0, -72, 74, 72], dmg: 15, kb: 3 }, { dur: 22, act: [7, 12], box: [0, -78, 80, 78], dmg: 17, kb: 3.5 },
+      { dur: 32, act: [9, 15], box: [-10, -96, 100, 96], dmg: 30, kb: 7, up: -4, big: 1 }],
+    launcher: { dur: 26, act: [7, 12], box: [0, -100, 72, 100], dmg: 16, kb: 1, up: -8.5, big: 1 },
+    sweep: { dur: 24, act: [6, 12], box: [-20, -34, 110, 34], dmg: 16, kb: 4, up: -3.5, big: 1 },
+    air: { dur: 20, act: [5, 12], box: [-8, -84, 84, 84], dmg: 14, kb: 3, up: -2.5 },
+  },
+  brawler: {
+    combo: [{ dur: 10, act: [2, 6], box: [0, -60, 46, 50], dmg: 7, kb: 1 }, { dur: 10, act: [2, 6], box: [0, -60, 48, 50], dmg: 7, kb: 1 },
+      { dur: 22, act: [4, 10], box: [0, -72, 62, 70], dmg: 17, kb: 6, up: -3, big: 1 }],
+    launcher: { dur: 20, act: [4, 10], box: [0, -96, 56, 96], dmg: 13, kb: 1, up: -9 },
+    sweep: { dur: 16, act: [3, 8], box: [0, -28, 58, 28], dmg: 11, kb: 3, up: -3 },
+    air: { dur: 14, act: [3, 9], box: [-4, -74, 60, 74], dmg: 9, kb: 2, up: -2.5 },
+  },
+  caster: {
+    combo: [{ dur: 15, act: [4, 8], box: [4, -58, 46, 56], dmg: 8, kb: 2 }, { dur: 18, act: [6, 7], shot: 'g_orb' }, { dur: 26, act: [8, 9], shot: 'g_ground' }],
+    launcher: { dur: 22, act: [6, 7], shot: 'g_pillar' },
+    sweep: { dur: 18, act: [5, 10], box: [0, -30, 56, 30], dmg: 11, kb: 3, up: -3, elem: 1 },
+    air: { dur: 18, act: [5, 6], shot: 'g_orbdown' },
+  },
+  archer: {
+    combo: [{ dur: 12, act: [4, 5], shot: 'g_arrow' }, { dur: 12, act: [4, 5], shot: 'g_arrow' }, { dur: 22, act: [6, 7], shot: 'g_arrow3' }],
+    launcher: { dur: 20, act: [5, 10], box: [0, -90, 50, 90], dmg: 11, kb: 1, up: -8.5 },
+    sweep: { dur: 16, act: [4, 9], box: [0, -30, 56, 30], dmg: 10, kb: 3, up: -3 },
+    air: { dur: 16, act: [4, 5], shot: 'g_arrowdown' },
+  },
+  bomber: {
+    combo: [{ dur: 16, act: [5, 6], shot: 'g_bomb' }, { dur: 16, act: [5, 6], shot: 'g_bomb' }, { dur: 26, act: [8, 9], shot: 'g_bigbomb' }],
+    launcher: { dur: 20, act: [5, 10], box: [0, -90, 50, 90], dmg: 11, kb: 1, up: -8.5 },
+    sweep: { dur: 16, act: [4, 9], box: [0, -30, 56, 30], dmg: 10, kb: 3, up: -3 },
+    air: { dur: 18, act: [5, 6], shot: 'g_bombdown' },
+  },
+};
+// especiais: proj | dash | ground | heal | fury | spirits | bombs ; máximos: rain | wave | beast | nova
+const NEW_HEROES = [
+  ['akira', 'Akira', 'Samurai Carmesim', 'fogo', 'blade', 115, 1.05, 2.3, { kind: 'dash', nome: 'Investida Flamejante' }, { kind: 'wave', nome: 'INFERNO ESCARLATE' }],
+  ['hotaru', 'Hotaru', 'Orbe da Nevasca', 'gelo', 'caster', 92, 1.1, 2.1, { kind: 'proj', nome: 'Lua Congelante' }, { kind: 'rain', nome: 'NEVASCA ETERNA', sprite: 'v_crys1', sc: 0.45 }],
+  ['nami', 'Nami', 'Lâmina do Eclipse', 'sombra', 'blade', 100, 1.0, 2.7, { kind: 'dash', nome: 'Passo Sombrio' }, { kind: 'nova', nome: 'ECLIPSE' }],
+  ['hayate', 'Hayate', 'Arqueiro do Vendaval', 'vento', 'archer', 98, 1.0, 2.4, { kind: 'proj', nome: 'Tornado' }, { kind: 'rain', nome: 'CHUVA DE FLECHAS', sprite: 'v_beam_i', sc: 0.35, rot: 1.57 }],
+  ['raiden', 'Raiden', 'Espada do Trovão', 'raio', 'blade', 105, 1.05, 2.5, { kind: 'proj', nome: 'Raio Cortante' }, { kind: 'rain', nome: 'MIL TROVÕES', sprite: 'v_pillar_b', sc: 0.8, ground: 1 }],
+  ['hana', 'Hana', 'Sacerdotisa da Aurora', 'luz', 'caster', 95, 0.95, 2.2, { kind: 'heal', nome: 'Bênção', cost: 35 }, { kind: 'nova', nome: 'LÓTUS SAGRADA', heal: 1 }],
+  ['tsubaki', 'Tsubaki', 'Invocadora de Almas', 'espirito', 'caster', 90, 1.1, 2.2, { kind: 'spirits', nome: 'Almas Guardiãs' }, { kind: 'beast', nome: 'DESFILE DOS ESPÍRITOS', sprite: 'f_wisp_b', sc: 2.4 }],
+  ['shiro', 'Shiro', 'Chama Fantasma', 'fatuo', 'blade', 100, 1.05, 2.4, { kind: 'spirits', nome: 'Fogos-fátuos' }, { kind: 'wave', nome: 'PIRA AZUL' }],
+  ['sakura', 'Sakura', 'Dança das Pétalas', 'petala', 'blade', 96, 1.0, 2.7, { kind: 'proj', nome: 'Leque de Pétalas' }, { kind: 'rain', nome: 'MIL PÉTALAS', sprite: 'f_petal', sc: 1.1 }],
+  ['daichi', 'Daichi', 'Punho da Montanha', 'terra', 'heavy', 140, 1.1, 1.9, { kind: 'ground', nome: 'Muralha de Pedra' }, { kind: 'wave', nome: 'FÚRIA DA MONTANHA' }],
+  ['rin', 'Rin', 'Lua de Sangue', 'sangue', 'blade', 100, 1.05, 2.6, { kind: 'dash', nome: 'Corte Lunar' }, { kind: 'nova', nome: 'LUA DE SANGUE' }],
+  ['jun', 'Jun', 'Monge do Dragão', 'dragao', 'brawler', 120, 1.0, 2.5, { kind: 'dash', nome: 'Punho do Dragão' }, { kind: 'beast', nome: 'SOPRO DO DRAGÃO', sprite: 'v_dragon', sc: 1.5, tint: 'rgba(255,150,30,.55)' }],
+  ['touya', 'Touya', 'Alquimista Explosivo', 'alquimia', 'bomber', 95, 1.1, 2.2, { kind: 'bombs', nome: 'Saraivada de Bombas' }, { kind: 'rain', nome: 'BOMBARDEIO', sprite: 'f_bomb', sc: 1.0 }],
+  ['goro', 'Goro', 'Berserker Oni', 'oni', 'heavy', 150, 1.2, 1.9, { kind: 'fury', nome: 'Fúria Oni', cost: 30 }, { kind: 'wave', nome: 'TERREMOTO ONI' }],
+];
+for (const [key, nome, titulo, elem, kit, hp, atk, speed, sp, ul] of NEW_HEROES) {
+  const K2 = KITS[kit];
+  HEROES.push({ key, nome, titulo, elem, kit, hp, atk, speed, fr: (window.HERO_FRAMES || {})[key],
+    combo: K2.combo, launcher: K2.launcher, sweep: K2.sweep, air: K2.air,
+    special: Object.assign({ cost: 25 }, sp), ult: ul });
+}
+const heroIdle = (d) => d.fr ? d.fr.idle[0] : d.s + '_idle0';
+const heroCast = (d) => d.fr ? (d.fr.cast || d.fr.atk || d.fr.idle)[0] : d.s + '_cast';
+
 class Hero {
   constructor(def) {
     this.d = def; this.maxHp = def.hp; this.hp = def.hp; this.sp = 0;
@@ -260,6 +351,15 @@ class Hero {
   }
   get on() { return game && game.hero === this; }
   frame() {
+    const F = this.d.fr;
+    if (F) {
+      const idle = F.idle, atk = F.atk || idle, cast = F.cast || atk;
+      if (this.state === 'dead' || this.state === 'hurt') return idle[0];
+      if (this.state === 'atk' && this.move) return atk[(this.moveN || 0) % atk.length];
+      if (this.state === 'cast') return cast[0];
+      if (this.state === 'run') return idle[(this.anim / 10 | 0) % idle.length];
+      return idle[(this.anim / 24 | 0) % idle.length];
+    }
     const s = this.d.s;
     if (this.state === 'dead') return s + '_dead';
     if (this.state === 'hurt') return s + '_hurt';
@@ -287,6 +387,7 @@ class Hero {
     return true;
   }
   startMove(m) {
+    this.moveN = (this.moveN || 0) + 1;
     this.state = 'atk'; this.move = m; this.t = 0; this.hitSet = new Set(); this.hitN = 0;
     sfx(m.shot ? 'magic' : 'slash');
   }
@@ -405,6 +506,29 @@ class Hero {
       hitEnemies([tx - 26, GROUND - 60, 52, 60], this, { dmg: 18, kb: 2, up: -5.5, elem: 1, big: 1 }, new Set());
       sfx('magic');
     }
+    const E = EFX[e] || EFX.fogo;
+    const gproj = (x, y, vx, vy, o) => projs.push(new Proj(this, E.proj, x, y, vx, vy, Object.assign({ sc: E.ps, elem: e, tint: E.tint }, o)));
+    const gground = (tx, dmg, up, w = 52) => {
+      addFx(E.ground, tx, GROUND + 2, { sc: E.gs, life: 28, anchorBottom: 1, tint: E.tint });
+      hitEnemies([tx - w / 2, GROUND - 80, w, 80], this, { dmg, kb: 1.5, up, elem: 1, big: 1 }, new Set());
+    };
+    if (kind === 'g_orb') { gproj(this.x + f * 22, this.y - 44, f * 6.5, 0, { dmg: 10, life: 55 }); sfx('magic'); }
+    if (kind === 'g_orbdown') gproj(this.x + f * 14, this.y - 30, f * 4.5, 4, { dmg: 9, life: 40, rot: f * 0.6 });
+    if (kind === 'g_ground') { gground(this.x + f * 78, 17, -5.5); sfx('magic'); }
+    if (kind === 'g_pillar') gground(this.x + f * 50, 12, -8.5, 44);
+    if (kind === 'g_arrow' || kind === 'g_arrow3') {
+      const n = kind === 'g_arrow3' ? 3 : 1;
+      for (let i = 0; i < n; i++) projs.push(new Proj(this, 'v_beam_i', this.x + f * 20, this.y - 40 + (i - (n - 1) / 2) * 8, f * 9, (i - (n - 1) / 2) * 0.5,
+        { dmg: n > 1 ? 9 : 8, sc: 0.22, life: 45, elem: e, kb: 1.5, tint: 'rgba(160,255,200,.5)' }));
+      sfx('slash');
+    }
+    if (kind === 'g_arrowdown') projs.push(new Proj(this, 'v_beam_i', this.x + f * 10, this.y - 30, f * 6, 5, { dmg: 9, sc: 0.22, life: 40, elem: e, rot: f * 0.7, tint: 'rgba(160,255,200,.5)' }));
+    if (kind === 'g_bomb' || kind === 'g_bigbomb' || kind === 'g_bombdown') {
+      const big = kind === 'g_bigbomb';
+      const p = new Proj(this, 'f_bomb', this.x + f * 16, this.y - 46, f * (big ? 3.2 : 4.2), kind === 'g_bombdown' ? 2 : -4.2,
+        { dmg: 0, sc: big ? 1.3 : 0.9, life: 120, grav: 0.25, spin: f * 0.3, bomb: big ? 2 : 1 });
+      projs.push(p); sfx('jump');
+    }
     if (kind === 'pillar') {
       const tx = this.x + f * 50;
       addFx('v_spike_b', tx, GROUND, { sc: 0.6, life: 26, anchorBottom: 1 });
@@ -433,6 +557,7 @@ class Hero {
       projs.push(new Proj(this, 'v_beam_i', this.x + f * 40, this.y - 40, f * 9, 0, { dmg: 20, sc: 0.6, life: 45, pierce: 1, elem: 'gelo', kb: 2 }));
       sfx('magic');
     });
+    if (d.fr) return this.specialGeneric();
     if (d.key === 'kuro') this.cast(22, 6, () => {
       projs.push(new Proj(this, 'v_dflame', this.x + f * 36, GROUND - 2, f * 4.2, 0, { dmg: 7, sc: 0.55, life: 70, pierce: 1, elem: 'sombra', multi: 10, anchorBottom: 1, kb: 1 }));
       sfx('big');
@@ -444,6 +569,7 @@ class Hero {
     showBanner(d.ult.nome, d.nome + ' — Golpe Máximo', ELEM[d.elem], 90);
     flashScreen = 10; flashColor = ELEM[d.elem]; sfx('ult'); hitstop = 6;
     addFx('v_circle', this.x, this.y + 6, { sc: 1, life: 50, anchorBottom: 1 });
+    if (d.fr) return this.ultGeneric();
     if (d.key === 'ren') this.cast(40, 10, () => {
       for (let i = 0; i < 9; i++) {
         later(i * 6, () => {
@@ -487,6 +613,105 @@ class Hero {
       sfx('big'); shake(5, 30);
     });
   }
+  specialGeneric() {
+    const d = this.d, sp = d.special, f = this.face, e = d.elem, E = EFX[e] || EFX.fogo, col = ELEM[e];
+    if (sp.kind === 'proj') this.cast(22, 6, () => {
+      const big = e === 'vento';
+      projs.push(new Proj(this, E.proj, this.x + f * 34, big ? GROUND : this.y - 44, f * (big ? 3.6 : 6.5), 0,
+        { dmg: big ? 8 : 22, sc: E.ps * 1.6, life: big ? 80 : 60, pierce: 1, elem: e, kb: big ? 1 : 4, up: big ? -3 : -2, multi: big ? 8 : 0, anchorBottom: big ? 1 : 0, tint: E.tint }));
+      sfx('big');
+    });
+    if (sp.kind === 'dash') this.cast(26, 4, () => {
+      const set = new Set(); let n = 0;
+      const tick = () => {
+        if (++n > 12 || this.dead) return;
+        this.x = clamp(this.x + f * 11, game.minX + 12, game.maxX - 12); this.inv = Math.max(this.inv, 4);
+        addFx(this.frame(), this.x, this.y, { life: 12, flip: f < 0, add: false, ghost: 1 });
+        hitEnemies([this.x - 30, this.y - 70, 60, 70], this, { dmg: 16, kb: 3 * f, up: -4, elem: 1, big: 1 }, set, f);
+        later(1, tick);
+      };
+      tick(); sfx('slash');
+      addFx(E.spark, this.x, this.y - 30, { sc: 0.5, life: 16 });
+    });
+    if (sp.kind === 'ground') this.cast(24, 8, () => {
+      for (let i = 0; i < 3; i++) later(i * 6, () => {
+        const tx = this.x + f * (50 + i * 44);
+        addFx(E.ground, tx, GROUND + 2, { sc: E.gs * 1.2, life: 30, anchorBottom: 1, tint: E.tint });
+        hitEnemies([tx - 28, GROUND - 90, 56, 90], this, { dmg: 16, kb: 2 * f, up: -6, elem: 1, big: 1 }, new Set(), f); shake(2, 5);
+      });
+      sfx('big');
+    });
+    if (sp.kind === 'heal') this.cast(30, 8, () => {
+      for (const h of game.team) if (!h.dead) { const v = Math.min(h.maxHp - h.hp, 25); h.hp += v; }
+      addFx('v_aura1', this.x, this.y + 4, { sc: 1, life: 44, anchorBottom: 1 });
+      addFx('v_plus', this.x, this.y - 72, { sc: 0.5, life: 40, vy: -0.6 });
+      pop(this.x, this.y - 90, '+25 equipe', '#7dff8a'); sfx('magic');
+    });
+    if (sp.kind === 'fury') this.cast(24, 6, () => {
+      this.buff = 420; this.hp = Math.min(this.maxHp, this.hp + 12);
+      addFx('v_burst_f', this.x, this.y - 40, { sc: 0.9, life: 24, tint: E.tint }); shake(4, 10);
+      pop(this.x, this.y - 90, 'FÚRIA!', col); sfx('big');
+    });
+    if (sp.kind === 'spirits') this.cast(26, 8, () => {
+      for (let i = 0; i < 3; i++) {
+        const p = new Proj(this, E.proj, this.x, this.y - 60 - i * 12, f * 2, -1.5 + i, { dmg: 12, sc: E.ps, life: 150, elem: e, homing: 1, kb: 2 });
+        projs.push(p);
+      }
+      sfx('magic');
+    });
+    if (sp.kind === 'bombs') this.cast(24, 8, () => {
+      for (let i = 0; i < 3; i++) projs.push(new Proj(this, 'f_bomb', this.x + f * 16, this.y - 50, f * (2.6 + i * 1.3), -5, { dmg: 0, sc: 1, life: 120, grav: 0.25, spin: f * 0.3, bomb: 1 }));
+      sfx('jump');
+    });
+  }
+  ultGeneric() {
+    const d = this.d, ul = d.ult, f = this.face, e = d.elem, E = EFX[e] || EFX.fogo, col = ELEM[e];
+    const U = { dmg: 30, kb: 3, up: -6, elem: 1, big: 1, ult: 1, freeze: e === 'gelo' ? 80 : 0 };
+    if (ul.kind === 'rain') this.cast(40, 10, () => {
+      for (let i = 0; i < 12; i++) later(i * 4, () => {
+        const tx = camX + 30 + ((i * 53) % 580) + rnd(-10, 10);
+        if (ul.ground) {
+          addFx(ul.sprite, tx, GROUND + 4, { sc: ul.sc, life: 22, anchorBottom: 1 });
+          hitEnemies([tx - 30, GROUND - 120, 60, 120], this, U, new Set()); shake(2, 4); sfx('hit');
+          return;
+        }
+        const c = addFx(ul.sprite, tx - 30, -30, { sc: ul.sc, life: 22, vx: 1.4, vy: 15, rot: ul.rot || 0, add: e !== 'alquimia' });
+        c.onEnd = () => {
+          addFx(E.ground, tx, GROUND + 4, { sc: E.gs, life: 24, anchorBottom: 1, tint: E.tint });
+          hitEnemies([tx - 36, GROUND - 90, 72, 90], this, U, new Set()); shake(2, 4); sfx('hit');
+        };
+      });
+    });
+    if (ul.kind === 'wave') this.cast(44, 10, () => {
+      for (let i = 0; i < 7; i++) later(i * 6, () => {
+        const tx = this.x + f * (50 + i * 72);
+        addFx(E.ground, tx, GROUND + 6, { sc: E.gs * 1.5, life: 34, anchorBottom: 1, tint: E.tint });
+        hitEnemies([tx - 50, GROUND - 120, 100, 120], this, U, new Set()); shake(4, 6); sfx('big');
+      });
+    });
+    if (ul.kind === 'beast') this.cast(40, 10, () => {
+      const startX = f > 0 ? camX - 120 : camX + W + 120;
+      const b = addFx(ul.sprite, startX, this.y - 60, { sc: ul.sc, life: 90, vx: f * 9, flip: f < 0, add: true, tint: ul.tint });
+      const seen = new Map();
+      b.onTick = () => {
+        if (b.t % 4) return;
+        const box = [b.x - 90, b.y - 70, 180, 140];
+        for (const en of game.enemies) {
+          const n = seen.get(en) || 0;
+          if (n < 4 && !en.dead && overlap(box, en.box())) { seen.set(en, n + 1); damageEnemy(en, this, { dmg: 14, kb: 2 * f, up: -4, elem: 1, ult: 1 }, f); }
+        }
+      };
+      shake(5, 30); sfx('big');
+    });
+    if (ul.kind === 'nova') this.cast(44, 14, () => {
+      for (let i = 0; i < 3; i++) later(i * 8, () => {
+        addFx(i === 1 ? 'v_circle' : E.ground, this.x, this.y + 6, { sc: 1.2 + i * 0.4, life: 36, anchorBottom: 1, tint: E.tint });
+        hitEnemies([this.x - 170, this.y - 140, 340, 150], this, Object.assign({}, U, { dmg: 22 }), new Set()); shake(4, 8); sfx('big');
+      });
+      if (ul.heal) for (const h of game.team) if (!h.dead) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.4);
+      flashScreen = 14; flashColor = col;
+    });
+  }
   draw() {
     let alpha = 1;
     if (this.inv > 0 && this.inv < 60 && !this.dead && (this.inv >> 2) % 2) alpha = 0.55;
@@ -496,7 +721,34 @@ class Hero {
     const sw = 18 * (1 - clamp((GROUND - this.y) / 200, 0, 0.6));
     ctx.beginPath(); ctx.ellipse(this.x - camX, GROUND + 1, sw, 4, 0, 0, 7); ctx.fill();
     if (this.buff > 0) spr('v_aura2', this.x, this.y + 6, { sc: 0.55, alpha: 0.5 + 0.2 * Math.sin(game.frame / 5), add: true, anchor: 1 });
-    spr(this.frame(), this.x + ox, this.y, { flip: this.face < 0, alpha, flash: this.flash / 8 });
+    if (!this.d.fr) { spr(this.frame(), this.x + ox, this.y, { flip: this.face < 0, alpha, flash: this.flash / 8 }); return; }
+    // animação procedural para heróis de poucas poses
+    const f = this.face, a = this.anim;
+    let rot = 0, sx = 1, sy = 1, dx = ox, dy = 0;
+    if (this.state === 'idle') sy = 1 + Math.sin(a / 12) * 0.02;
+    if (this.state === 'run') { dy = -Math.abs(Math.sin(a / 4)) * 2.5; rot = f * 0.07; sy = 1 - Math.abs(Math.sin(a / 4)) * 0.03; }
+    if (this.air && this.state !== 'atk') { rot = f * clamp(this.vy * 0.04, -0.25, 0.3); sy = this.vy < 0 ? 1.05 : 0.97; }
+    if (this.state === 'atk' && this.move) {
+      const k = clamp(this.t / this.move.dur, 0, 1), punch = Math.sin(k * Math.PI);
+      rot = f * (k < 0.25 ? -0.12 * (k / 0.25) : 0.2 * punch); dx += f * 6 * punch; sx = 1 + 0.05 * punch;
+    }
+    if (this.state === 'cast') { sy = 1.04 + Math.sin(a / 3) * 0.02; spr('v_circle', this.x, this.y + 4, { sc: 0.45, add: true, alpha: 0.7 }); }
+    if (this.state === 'hurt') rot = -f * 0.3;
+    if (this.state === 'dead') { rot = -f * 1.45; dy = -6; }
+    if (this.state === 'dash') rot = f * 0.25;
+    spr(this.frame(), this.x + dx, this.y + dy, { flip: f < 0, alpha, flash: this.flash / 8, rot, sc: sx, sy });
+    // rastro do golpe na cor do elemento
+    const m = this.move;
+    if (this.state === 'atk' && m && m.box && this.t >= m.act[0] - 1 && this.t <= m.act[1] + 2) {
+      const k = (this.t - m.act[0] + 1) / (m.act[1] - m.act[0] + 3);
+      const cx = this.x - camX + f * (m.box[0] + m.box[2] * 0.35), cy = this.y + m.box[1] + m.box[3] * 0.5, r = Math.max(m.box[2], m.box[3]) * 0.55;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      const a0 = f > 0 ? -1.6 + k * 0.4 : Math.PI + 1.6 - k * 0.4, a1 = f > 0 ? a0 + 2.6 * Math.min(1, k * 2) : a0 - 2.6 * Math.min(1, k * 2);
+      ctx.strokeStyle = ELEM[this.d.elem]; ctx.globalAlpha = 0.85 * (1 - k * 0.6); ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+      ctx.restore();
+    }
   }
 }
 
@@ -507,9 +759,23 @@ class Proj {
     this.enemy = !(owner instanceof Hero);
   }
   update() {
-    this.t++; this.x += this.vx; this.y += this.vy;
+    this.t++;
+    if (this.homing && !this.enemy && this.t > 10) {
+      let best = null, bd = 1e9;
+      for (const e of game.enemies) { if (e.dead) continue; const dd = Math.abs(e.x - this.x) + Math.abs(e.y - 30 - this.y); if (dd < bd) { bd = dd; best = e; } }
+      if (best) { const ax = best.x - this.x, ay = best.y - 30 * best.sc - this.y, L = Math.hypot(ax, ay) || 1;
+        this.vx += ax / L * 0.5; this.vy += ay / L * 0.5; const v = Math.hypot(this.vx, this.vy); if (v > 5) { this.vx *= 5 / v; this.vy *= 5 / v; } }
+    }
+    if (this.spin) this.rot = (this.rot || 0) + this.spin;
+    this.x += this.vx; this.y += this.vy;
     if (this.grav) this.vy += this.grav;
-    if (this.y > GROUND && this.vy > 0 && !this.anchorBottom) { this.dead = true; burst(this.x, GROUND, this.color || '#9cf', 6); }
+    if (this.bomb && (this.y >= GROUND - 6 || (this.t > 4 && game.enemies.some((e) => !e.dead && overlap([this.x - 8, this.y - 8, 16, 16], e.box()))))) {
+      const r = this.bomb > 1 ? 70 : 44;
+      addFx('v_explo', this.x, GROUND + 4, { sc: this.bomb > 1 ? 0.8 : 0.5, life: 24, anchorBottom: 1 });
+      hitEnemies([this.x - r, this.y - r - 30, r * 2, r * 2 + 30], this.owner, { dmg: this.bomb > 1 ? 24 : 13, kb: 3, up: -5, elem: 1, big: 1 }, new Set());
+      shake(this.bomb > 1 ? 4 : 2, 6); sfx('big'); this.dead = true; return;
+    }
+    if (this.y > GROUND && this.vy > 0 && !this.anchorBottom && !this.bomb) { this.dead = true; burst(this.x, GROUND, this.color || '#9cf', 6); }
     if (this.t > this.life || this.x < camX - 200 || this.x > camX + W + 200) this.dead = true;
     const m = META[this.name] || [0, 0, 20, 20, 10, 10];
     const w = this.r ? this.r * 2 : m[2] * this.sc * 0.8, h = this.r ? this.r * 2 : m[3] * this.sc * 0.8;
@@ -519,7 +785,7 @@ class Proj {
       if (!hr.dead && overlap(box, hr.box())) {
         if (hr.hurt(this.dmg, Math.sign(this.vx) || 1, 2.5, -2)) this.dead = true;
       }
-    } else {
+    } else if (!this.bomb) {
       if (this.multi && this.t % this.multi === 0) this.hitSet.clear();
       const ok = hitEnemies(box, this.owner, this, this.hitSet, Math.sign(this.vx) || 1);
       if (ok && !this.pierce) this.dead = true;
@@ -535,7 +801,7 @@ class Proj {
     }
     const m = META[this.name];
     const yy = this.anchorBottom ? this.y - (m[3] - m[5]) * this.sc : this.y;
-    spr(this.name, this.x, yy, { sc: this.sc, flip: this.vx < 0, add: true, rot: this.rot, alpha: Math.min(1, (this.life - this.t) / 10) });
+    spr(this.name, this.x, yy, { sc: this.sc, flip: this.vx < 0, add: !this.bomb, rot: this.rot, tint: this.tint, alpha: Math.min(1, (this.life - this.t) / 10) });
   }
 }
 
@@ -588,6 +854,12 @@ const ETYPES = {
   shogun: { s: 'b_shogun', sc: 1.0, hp: 1800, spd: 1.4, dmg: 24, range: 80, ranged: 300, wind: 24, cd: 55, score: 8000, gold: 140, boss: 'Shogun Kurogane', armor: 5, summon: ['knight_b', 2], moves: { triple: 3, dash: 3, wave: 2, summon: 1 } },
   demon_boss: { s: 'b_demon', sc: 1.1, hp: 1600, spd: 1.3, dmg: 22, range: 80, ranged: 320, wind: 26, cd: 55, score: 8000, gold: 140, boss: 'Asmor, Demônio Alado', armor: 4, fly: 1, caster: '#ff6a3a', summon: ['imp', 3], moves: { dash: 3, meteor: 3, volley: 2, summon: 1 } },
   dragon_boss: { s: 'b_dragon', sc: 1.15, hp: 2400, spd: 1.1, dmg: 26, range: 90, ranged: 340, wind: 28, cd: 55, score: 12000, gold: 200, boss: 'Dragão Lunar', armor: 6, fly: 1, caster: '#b080ff', summon: ['wyvern', 2], moves: { breath: 3, meteor: 2, pillars: 2, dash: 2, summon: 1 } },
+  // ---- pacote de expansão
+  golem_g: { s: 'm_golem_g', sc: 1.0, hp: 440, spd: 0.8, dmg: 22, range: 70, wind: 30, cd: 75, score: 950, gold: 16, armor: 3, elite: 1, moves: { smash: 3, stomp: 2 } },
+  turtle: { s: 'm_turtle', sc: 0.9, hp: 260, spd: 0.5, dmg: 18, range: 70, wind: 34, cd: 90, score: 500, gold: 8, armor: 4, charge: 1 },
+  gargoyle: { s: 'b_gargoyle', sc: 0.95, hp: 520, spd: 1.3, dmg: 21, range: 80, ranged: 280, wind: 24, cd: 60, score: 1500, gold: 25, armor: 3, elite: 1, summon: ['imp', 2], moves: { smash: 3, dash: 3, summon: 1 } },
+  wyvern_boss: { s: 'b_wyvern', sc: 1.0, hp: 1400, spd: 1.4, dmg: 22, range: 80, ranged: 330, wind: 24, cd: 55, score: 8000, gold: 140, boss: 'Wyvern Escarlate', armor: 4, fly: 1, caster: '#ff6a3a', summon: ['fire', 2], moves: { breath: 3, dash: 3, meteor: 2, summon: 1 } },
+  serpent: { s: 'b_serpent', sc: 1.25, hp: 2600, spd: 0.9, dmg: 26, range: 90, ranged: 340, wind: 28, cd: 55, score: 14000, gold: 220, boss: 'Mizuchi, Serpente do Lago', armor: 6, caster: '#6fd0ff', summon: ['slime_b', 3], moves: { wave: 3, volley: 3, pillars: 2, smash: 2, summon: 1 } },
   ogre: { s: 'e_ogre', hp: 1100, spd: 0.9, dmg: 24, range: 80, wind: 34, cd: 70, score: 5000, gold: 100, boss: 'Gorramu, Ogro do Véu', sc: 1.35, armor: 5 },
 };
 class Enemy {
@@ -864,21 +1136,27 @@ function hitEnemies(box, hero, m, set, dirOverride) {
   return any;
 }
 function damageEnemy(e, hero, m, dir) {
-  const crit = Math.random() < 0.08;
+  const el = hero.d.elem;
+  const crit = Math.random() < (el === 'petala' ? 0.22 : 0.08);
   let dmg = Math.round((m.dmg || 0) * hero.power() * (crit ? 1.8 : 1) * rnd(0.92, 1.08));
-  if (e.T.armor && !m.ult && e.state === 'attack') dmg = Math.round(dmg * 0.8);
+  if (el === 'terra' && e.T.armor) dmg = Math.round(dmg * 1.3);
+  if (e.T.armor && !m.ult && e.state === 'attack' && el !== 'espirito') dmg = Math.round(dmg * 0.8);
+  if ((el === 'oni' || el === 'sangue') && !hero.dead) hero.hp = Math.min(hero.maxHp, hero.hp + (el === 'sangue' ? 2 : 1));
+  if (el === 'luz' && !hero.dead && Math.random() < 0.3) hero.hp = Math.min(hero.maxHp, hero.hp + 1);
   e.hp -= dmg; e.flash = 6;
   pop(e.x + rnd(-6, 6), e.y - META[e.T.s][3] * e.sc - 4, dmg + (crit ? '!' : ''), crit ? '#ffd24a' : '#ffffff', crit || dmg > 25);
   game.combo++; game.comboT = 120; game.maxCombo = Math.max(game.maxCombo, game.combo);
   hero.sp = Math.min(100, hero.sp + (m.ult ? 0 : 3));
-  const el = hero.d.elem;
-  const sparkName = el === 'fogo' ? 'v_burst_f' : el === 'gelo' ? 'v_burst_b' : 'v_spark1';
+  const sparkName = (EFX[el] || EFX.fogo).spark;
   addFx(sparkName, e.x - dir * 4, e.y - 34 * e.sc, { sc: m.big ? 0.42 : 0.28, life: 12, rot: rnd(-1, 1) });
   if (m.elem || m.ult) {
     if (el === 'fogo') e.burn = 120;
     if (el === 'sombra') e.poison = 150;
     if (el === 'gelo' && m.freeze) e.freeze = m.freeze;
     else if (el === 'gelo' && !e.T.boss && Math.random() < 0.3) e.freeze = 40;
+    if (el === 'fatuo' || el === 'dragao') e.burn = 120;
+    if (el === 'alquimia') e.poison = 150;
+    if (el === 'raio' && !e.T.boss) e.stun = Math.max(e.stun, 22);
   }
   const heavy = e.T.boss ? 0.25 : e.T.elite ? 0.45 : e.T.armor && e.state === 'attack' ? 0.4 : 1;
   const hs = (m.big ? 5 : 3) + (crit ? 2 : 0);
@@ -888,7 +1166,7 @@ function damageEnemy(e, hero, m, dir) {
   if (e.state === 'attack' && (e.T.boss || e.T.elite)) { /* superarmor */ }
   else {
     if (e.state === 'wind' || e.state === 'attack') { e.state = 'walk'; e.atkUpdate = null; e.cd = 30; }
-    e.vx = dir * (m.kb || 1) * heavy;
+    e.vx = dir * (m.kb || 1) * heavy * (el === 'vento' ? 1.6 : 1);
     const up = (m.up || 0) * (e.T.boss ? 0.3 : e.T.elite ? 0.55 : 1);
     if (up < -2.5 || e.air) {
       e.air = true; e.bounced = false; e.juggle = 1;
@@ -968,7 +1246,7 @@ const STAGES = [
     ],
   },
   {
-    id: 2, nome: 'Portal Torii', sub: 'Espíritos atravessam o portal', tint: 'rgba(90,30,160,.22)', len: 2900,
+    id: 2, nome: 'Portal Torii', sub: 'Espíritos atravessam o portal', tint: 'rgba(90,30,160,.12)', len: 2900, bg: 'pano_a',
     props: ['torii', 'lantern', 'sakura', 'banner', 'torii', 'house2', 'lantern', 'torii'],
     zones: [
       { x: 650, waves: [['ghost', 'ghost', 'ninja'], ['oni_purple', 'ninja', 'ghost']] },
@@ -978,7 +1256,7 @@ const STAGES = [
     ],
   },
   {
-    id: 3, nome: 'Bosque de Sakura', sub: 'O ogro guarda a raiz do véu', tint: 'rgba(170,30,60,.18)', len: 3100,
+    id: 3, nome: 'Bosque de Sakura', sub: 'O ogro guarda a raiz do véu', tint: 'rgba(170,30,60,.10)', len: 3100, bg: 'pano_b',
     props: ['sakura', 'sakura', 'banner', 'house1', 'sakura', 'torii', 'sakura', 'lantern'],
     zones: [
       { x: 700, waves: [['oni_red', 'ninja', 'ninja'], ['kitsune', 'imp', 'imp', 'ninja']] },
@@ -998,7 +1276,7 @@ const STAGES = [
     ],
   },
   {
-    id: 5, nome: 'Cemitério do Shogun', sub: 'Os mortos marcham de armadura', tint: 'rgba(60,40,140,.22)', len: 3200, bg: 'band2',
+    id: 5, nome: 'Cemitério do Shogun', sub: 'Os mortos marcham de armadura', tint: 'rgba(60,40,140,.14)', len: 3200, bg: 'pano_c',
     props: ['house1', 'banner', 'lantern', 'torii', 'house2', 'banner', 'sakura'],
     zones: [
       { x: 650, waves: [['skel_y', 'skel_y', 'zombie'], ['skel', 'skel_y', 'wisp', 'zombie']] },
@@ -1008,7 +1286,7 @@ const STAGES = [
     ],
   },
   {
-    id: 6, nome: 'Céu do Dragão Lunar', sub: 'A origem do véu', tint: 'rgba(120,60,200,.18)', len: 3400, bg: 'band1',
+    id: 6, nome: 'Céu do Dragão Lunar', sub: 'A origem do véu', tint: 'rgba(120,60,200,.10)', len: 3400, bg: 'pano_moon',
     props: ['sakura', 'torii', 'house2', 'lantern', 'sakura', 'house1', 'banner'],
     zones: [
       { x: 650, waves: [['demon', 'fire', 'imp', 'imp'], ['wolf', 'wolf', 'beast', 'eye']] },
@@ -1018,15 +1296,31 @@ const STAGES = [
       { x: 3400, boss: 'dragon_boss', waves: [['wyvern', 'eye']] },
     ],
   },
+  {
+    id: 7, nome: 'Lago das Lanternas', sub: 'Algo enorme se move sob a água', tint: 'rgba(30,60,160,.10)', len: 3500, bg: 'pano_lake',
+    props: ['house1', 'lantern', 'sakura', 'house2', 'torii', 'banner', 'sakura'],
+    zones: [
+      { x: 650, waves: [['wisp', 'eye', 'slime_b', 'slime_b'], ['goblin', 'cult', 'fire', 'wolf']] },
+      { x: 1450, boss: 'golem_g', waves: [['troll', 'knight_w', 'eye_t']] },
+      { x: 2250, boss: 'gargoyle', waves: [['imp_p', 'demon', 'wyvern'], ['skull_k', 'cult', 'fire']] },
+      { x: 2900, boss: 'wyvern_boss', waves: [['wyvern', 'eye']] },
+      { x: 3500, boss: 'serpent', waves: [['turtle', 'slime_p']] },
+    ],
+  },
 ];
-const ENDLESS = { id: 99, nome: 'Arena do Véu', sub: 'Sobreviva o quanto puder', tint: 'rgba(30,60,140,.2)', len: 900, endless: true, props: ['torii', 'lantern', 'sakura'], zones: [] };
+const ENDLESS = { id: 99, nome: 'Arena do Véu', sub: 'Sobreviva o quanto puder', tint: 'rgba(30,60,140,.1)', bg: 'pano_d', len: 900, endless: true, props: ['torii', 'lantern', 'sakura'], zones: [] };
 
 let game = null;
+function teamDefs() {
+  const ks = (save.team || []).filter((k) => HEROES.some((h) => h.key === k)).slice(0, 3);
+  if (!ks.length) ks.push('ren', 'yuki', 'kuro');
+  return ks.map((k) => HEROES.find((h) => h.key === k));
+}
 function newGame(stage, diff) {
   const old = game;
   game = {
     stage, diff, frame: 0, level: 0, score: 0, gold: 0, kills: 0, combo: 0, comboT: 0, maxCombo: 0, dmgTaken: 0,
-    team: HEROES.map((d) => new Hero(d)), heroIdx: 0, tagCd: 0, enemies: [], zone: 0, wave: 0, locked: false,
+    team: teamDefs().map((d) => new Hero(d)), heroIdx: 0, tagCd: 0, enemies: [], zone: 0, wave: 0, locked: false,
     minX: 0, maxX: stage.len, waveDelay: 0, bossRef: null, done: false, endT: 0, time: 0,
   };
   if (old && old.keepTeam) { /* reservado */ }
@@ -1089,11 +1383,11 @@ function stageLogic() {
       game.wave++;
       game.level = Math.floor(game.wave / 3);
       const pool = ['slime_g', 'ninja', 'goblin', 'imp', 'slime_b', 'skel_y', 'ronin', 'mush', 'ghost', 'wolf', 'skel', 'oni_red', 'oni_purple', 'wisp', 'zombie', 'kitsune', 'monk',
-        'cult', 'fire', 'demon', 'skull_k', 'eye', 'wyvern', 'troll', 'knight_w', 'imp_p', 'eye_t', 'golem_d', 'knight_b', 'golem_w'];
+        'cult', 'fire', 'demon', 'skull_k', 'eye', 'wyvern', 'troll', 'knight_w', 'imp_p', 'eye_t', 'golem_d', 'knight_b', 'golem_w', 'turtle'];
       const n = Math.min(6, 2 + Math.floor(game.wave / 2));
       const list = [];
       for (let i = 0; i < n; i++) list.push(pool[Math.min(pool.length - 1, (Math.random() * (3 + game.wave * 1.5)) | 0)]);
-      const BOSSES = ['ronin_boss', 'golem_boss', 'shadow', 'lich', 'ogre', 'demon_boss', 'shogun', 'dragon_boss'];
+      const BOSSES = ['ronin_boss', 'golem_boss', 'shadow', 'wyvern_boss', 'lich', 'ogre', 'demon_boss', 'shogun', 'serpent', 'dragon_boss'];
       const boss = game.wave % 5 === 0 ? BOSSES[((game.wave / 5) - 1) % BOSSES.length] : null;
       spawnWave(list, boss);
       showBanner('Onda ' + game.wave, boss ? 'Chefe!' : '', '#7fd4ff', 60);
@@ -1139,13 +1433,14 @@ const titleScene = {
     if (KP.mute) { save.mute = !save.mute; persist(); }
     if (KP.tap) {
       const [x, y] = KP.tap;
-      opts.forEach((o, i) => { if (Math.abs(y - (206 + i * 26)) < 12 && Math.abs(x - W / 2) < 120) { this.sel = i; KP.ok = true; } });
+      opts.forEach((o, i) => { if (Math.abs(y - (198 + i * 24)) < 11 && Math.abs(x - W / 2) < 120) { this.sel = i; KP.ok = true; } });
     }
     if (KP.ok || KP.atk || KP.jump) { sfx('ui'); opts[this.sel].go(); }
   },
   opts() {
     return [
       { t: 'Modo História', go: () => setScene(mapScene) },
+      { t: 'Equipe: ' + teamDefs().map((d) => d.nome).join(', '), go: () => setScene(teamScene) },
       { t: 'Arena do Véu (sem fim)', go: () => { newGame(ENDLESS, mapScene.diff); setScene(stageScene); } },
       { t: 'Dificuldade: ' + DIFFS[mapScene.diff].nome, go: () => { const k = Object.keys(DIFFS); mapScene.diff = k[(k.indexOf(mapScene.diff) + 1) % k.length]; } },
       { t: 'Som: ' + (save.mute ? 'desligado' : 'ligado'), go: () => { save.mute = !save.mute; persist(); } },
@@ -1155,24 +1450,81 @@ const titleScene = {
     drawBackdrop(this.t * 0.4, null);
     ctx.fillStyle = 'rgba(5,5,18,.55)'; ctx.fillRect(0, 0, W, H);
     // heróis em fila
-    const names = ['h1_idle', 'h2_idle', 'h3_idle'];
-    names.forEach((n, i) => spr(n + ((this.t / 9 | 0) + i) % 4, 250 + i * 70, 170, { screen: 1, sc: 1 }));
+    teamDefs().forEach((d, i) => {
+      const n = d.fr ? d.fr.idle[((this.t / 24 | 0) + i) % d.fr.idle.length] : d.s + '_idle' + ((this.t / 9 | 0) + i) % 4;
+      spr(n, 250 + i * 70, 170, { screen: 1, sc: 1 });
+    });
     text('RONIN DO VÉU', W / 2, 62, 34, '#ffd24a', '#5a1010');
     text('C R Ô N I C A S   2 D', W / 2, 86, 12, '#cfd8ff');
     const opts = this.opts();
     opts.forEach((o, i) => {
       const s = i === this.sel;
-      if (s) { ctx.fillStyle = 'rgba(255,210,74,.15)'; ctx.fillRect(W / 2 - 130, 194 + i * 26, 260, 22); }
-      text((s ? '» ' : '') + o.t + (s ? ' «' : ''), W / 2, 210 + i * 26, 13, s ? '#ffd24a' : '#d0d4f0');
+      if (s) { ctx.fillStyle = 'rgba(255,210,74,.15)'; ctx.fillRect(W / 2 - 150, 188 + i * 24, 300, 20); }
+      text((s ? '» ' : '') + o.t + (s ? ' «' : ''), W / 2, 198 + i * 24, 12, s ? '#ffd24a' : '#d0d4f0');
     });
     text(touchMode ? 'Toque numa opção' : '↑↓ escolher · Enter/Z confirmar', W / 2, 330, 10, '#8f96c0');
     text('Recorde de ouro: ' + save.gold, W / 2, 346, 9, '#6f76a0');
   },
 };
 
-const MAPC = (i) => [120 + (i % 3) * 200, 122 + ((i / 3) | 0) * 134];
-const MAP_ICON = ['house2', 'torii', 'sakura', 'm_oni_g', 'm_knight_w', 'm_demon'];
-const MAP_BOSS = ['e_ronin', 'e_shadow', 'e_ogre', 'b_golem', 'b_shogun', 'b_dragon'];
+const teamScene = {
+  cur: 0, pick: [], t: 0,
+  enter() { this.t = 0; this.pick = teamDefs().map((d) => d.key); },
+  cell(i) { return [62 + (i % 6) * 103, 70 + ((i / 6) | 0) * 92]; },
+  toggle(i) {
+    const k = HEROES[i].key, j = this.pick.indexOf(k);
+    if (j >= 0) this.pick.splice(j, 1);
+    else if (this.pick.length < 3) this.pick.push(k);
+    else { this.pick.shift(); this.pick.push(k); }
+    sfx('ui');
+  },
+  done() { if (!this.pick.length) return; save.team = this.pick.slice(); persist(); sfx('coin'); setScene(titleScene); },
+  update() {
+    this.t++;
+    const n = HEROES.length;
+    if (KP.left) this.cur = (this.cur + n - 1) % n;
+    if (KP.right) this.cur = (this.cur + 1) % n;
+    if (KP.up) this.cur = Math.max(0, this.cur - 6);
+    if (KP.down) this.cur = Math.min(n - 1, this.cur + 6);
+    if (KP.atk || KP.jump) this.toggle(this.cur);
+    if (KP.ok || KP.pause || KP.sp) this.done();
+    if (KP.tap) {
+      const [x, y] = KP.tap;
+      if (y > 312 && x > W - 136) return this.done();
+      HEROES.forEach((h, i) => { const [cx, cy] = this.cell(i); if (Math.abs(x - cx) < 50 && Math.abs(y - cy) < 44) { this.cur = i; this.toggle(i); } });
+    }
+  },
+  draw() {
+    drawBackdrop(this.t * 0.3, 'rgba(20,10,60,.4)');
+    ctx.fillStyle = 'rgba(5,5,18,.72)'; ctx.fillRect(0, 0, W, H);
+    text('MONTE SUA EQUIPE (até 3)', W / 2, 18, 15, '#ffd24a');
+    HEROES.forEach((d, i) => {
+      const [x, y] = this.cell(i), j = this.pick.indexOf(d.key), cur = i === this.cur;
+      ctx.fillStyle = j >= 0 ? 'rgba(255,210,74,.2)' : 'rgba(255,255,255,.05)';
+      ctx.fillRect(x - 50, y - 42, 100, 86);
+      ctx.strokeStyle = cur ? '#fff' : j >= 0 ? '#ffd24a' : ELEM[d.elem] + '66'; ctx.lineWidth = cur ? 2 : 1;
+      ctx.strokeRect(x - 50, y - 42, 100, 86);
+      const fr = d.fr ? d.fr.idle[(this.t / 24 | 0) % d.fr.idle.length] : d.s + '_idle' + ((this.t / 9 | 0) % 4);
+      const m = META[fr], sc = Math.min(1, 62 / m[3], 90 / m[2]);
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 49, y - 41, 98, 84); ctx.clip();
+      spr(fr, x, y + 22, { screen: 1, sc, flash: cur ? 0.08 : 0 });
+      ctx.restore();
+      text(d.nome, x, y + 32, 10, '#fff');
+      ctx.fillStyle = ELEM[d.elem]; ctx.fillRect(x - 46, y - 38, 6, 6);
+      if (j >= 0) text(String(j + 1), x + 40, y - 32, 12, '#ffd24a');
+    });
+    const d = HEROES[this.cur];
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 300, W, 60);
+    text(d.nome + ' — ' + d.titulo + ' · ' + (ELEM_NOME[d.elem] || d.elem), 12, 312, 11, ELEM[d.elem], null, 'left');
+    text('Especial: ' + d.special.nome + ' · Máximo: ' + d.ult.nome + ' · Vida ' + d.hp, 12, 328, 9, '#cfd8ff', null, 'left');
+    text(touchMode ? 'Toque para escolher' : 'Setas · Z escolher · Enter confirmar', 12, 344, 9, '#8f96c0', null, 'left');
+    ctx.fillStyle = this.pick.length ? '#ffd24a' : '#555'; ctx.fillRect(W - 130, 318, 116, 28);
+    text('PRONTO', W - 72, 332, 12, '#201000', null);
+  },
+};
+const MAPC = (i) => [86 + (i % 4) * 156, 122 + ((i / 4) | 0) * 134];
+const MAP_ICON = ['house2', 'torii', 'sakura', 'm_oni_g', 'm_knight_w', 'm_demon', 'm_turtle'];
+const MAP_BOSS = ['e_ronin', 'e_shadow', 'e_ogre', 'b_golem', 'b_shogun', 'b_dragon', 'b_serpent'];
 const mapScene = {
   sel: 0, diff: 'normal', t: 0,
   enter() { this.t = 0; this.sel = Math.min(this.sel, save.unlocked - 1); },
@@ -1181,12 +1533,12 @@ const mapScene = {
     const max = save.unlocked - 1;
     if (KP.left) { this.sel = Math.max(0, this.sel - 1); sfx('ui'); }
     if (KP.right) { this.sel = Math.min(max, this.sel + 1); sfx('ui'); }
-    if (KP.up && this.sel >= 3) { this.sel -= 3; sfx('ui'); }
-    if (KP.down && this.sel + 3 <= max) { this.sel += 3; sfx('ui'); }
+    if (KP.up && this.sel >= 4) { this.sel -= 4; sfx('ui'); }
+    if (KP.down && this.sel + 4 <= max) { this.sel += 4; sfx('ui'); }
     if (KP.pause) setScene(titleScene);
     if (KP.tap) {
       const [x, y] = KP.tap;
-      STAGES.forEach((s, i) => { const [cx, cy] = MAPC(i); if (Math.abs(x - cx) < 90 && Math.abs(y - cy) < 60 && i <= max) { this.sel = i; KP.ok = true; } });
+      STAGES.forEach((s, i) => { const [cx, cy] = MAPC(i); if (Math.abs(x - cx) < 72 && Math.abs(y - cy) < 60 && i <= max) { this.sel = i; KP.ok = true; } });
       if (y < 40 && x < 100) setScene(titleScene);
     }
     if (KP.ok || KP.atk) { sfx('ui'); newGame(STAGES[this.sel], this.diff); setScene(stageScene); }
@@ -1196,20 +1548,20 @@ const mapScene = {
     ctx.fillStyle = 'rgba(5,5,18,.6)'; ctx.fillRect(0, 0, W, H);
     text('ESCOLHA A FASE', W / 2, 30, 20, '#ffd24a');
     text('‹ voltar', 40, 18, 10, '#8f96c0');
-    text('Capítulo 1', 40, 60, 9, '#8f96c0', null, 'left');
-    text('Capítulo 2 — Universo do Véu', 40, 194, 9, '#8f96c0', null, 'left');
+    text('Capítulo 1', 16, 60, 9, '#8f96c0', null, 'left');
+    text('Capítulo 2 — Universo do Véu', 16, 194, 9, '#8f96c0', null, 'left');
     STAGES.forEach((s, i) => {
       const [x, y] = MAPC(i), lock = i >= save.unlocked, sel = i === this.sel;
       ctx.fillStyle = sel ? 'rgba(255,210,74,.18)' : 'rgba(255,255,255,.06)';
-      ctx.fillRect(x - 90, y - 56, 180, 116);
-      ctx.strokeStyle = sel ? '#ffd24a' : '#3a3f6a'; ctx.lineWidth = 2; ctx.strokeRect(x - 90, y - 56, 180, 116);
-      ctx.save(); ctx.beginPath(); ctx.rect(x - 89, y - 55, 178, 114); ctx.clip();
+      ctx.fillRect(x - 72, y - 56, 144, 116);
+      ctx.strokeStyle = sel ? '#ffd24a' : '#3a3f6a'; ctx.lineWidth = 2; ctx.strokeRect(x - 72, y - 56, 144, 116);
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 71, y - 55, 142, 114); ctx.clip();
       const m = META[MAP_ICON[i]], isc = Math.min(0.5, 70 / m[3]) * (i >= 3 ? 1.6 : 1);
-      spr(MAP_ICON[i], x - 40, y + 18, { screen: 1, sc: Math.min(isc, 80 / m[3]), alpha: lock ? 0.25 : 1 });
-      if (!lock) { const bm = META[MAP_BOSS[i]]; spr(MAP_BOSS[i], x + 50, y + 18, { screen: 1, sc: Math.min(0.55, 64 / bm[3]) }); }
+      spr(MAP_ICON[i], x - 32, y + 18, { screen: 1, sc: Math.min(isc, 80 / m[3]), alpha: lock ? 0.25 : 1 });
+      if (!lock) { const bm = META[MAP_BOSS[i]]; spr(MAP_BOSS[i], x + 38, y + 18, { screen: 1, sc: Math.min(0.55, 64 / bm[3]) }); }
       ctx.restore();
       text('Fase ' + s.id, x, y - 46, 9, '#aab');
-      text(lock ? '???' : s.nome, x, y + 32, 11, lock ? '#667' : '#fff');
+      text(lock ? '???' : s.nome, x, y + 32, 10, lock ? '#667' : '#fff');
       const b = save.best[s.id];
       if (b) text('Rank ' + b.rank + ' · ' + b.score, x, y + 48, 9, '#ffd24a');
       if (lock) text('🔒', x, y - 12, 20, '#fff');
@@ -1367,7 +1719,7 @@ const resultScene = {
       const c = { S: '#ffd24a', A: '#7dff8a', B: '#7fd4ff', C: '#ccc' }[d.rank];
       text(d.rank, 500, 210, 60 + Math.max(0, 90 - this.t), c, '#000');
     }
-    spr(game.hero.d.s + '_cast', 140, 260, { screen: 1, sc: 1.6 });
+    spr(heroCast(game.hero.d), 140, 260, { screen: 1, sc: 1.6 });
     if (this.t > 40) text('Enter / toque para continuar', W / 2, 330, 10, '#8f96c0');
   },
 };
@@ -1397,7 +1749,7 @@ function setScene(s) { scene = s; s.enter && s.enter(); for (const k in KP) dele
 
 // ------------------------------------------------------------ desenho do mundo
 function drawBackdrop(cx, tint, band) {
-  if (band) return drawBand(cx, tint, band);
+  if (band && IMG[band]) return drawBand(cx, tint, band);
   // céu
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0d0f2e'); g.addColorStop(0.6, '#2a2160'); g.addColorStop(1, '#151230');
@@ -1416,10 +1768,10 @@ function drawBackdrop(cx, tint, band) {
   if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); }
 }
 // fundos de parallax do pack Universo: céu em degradê + faixa ampliada 3x
-const BAND_SKY = { band1: ['#0a0c34', '#3b2a8a'], band2: ['#0e0a2a', '#5a2a8a'], band3: ['#160a30', '#a0406a'] };
+const BAND_SKY = { band1: ['#0a0c34'], band2: ['#0e0a2a'], band3: ['#160a30'], pano_lake: ['#0c0a2c'], pano_moon: ['#0a0c34'], pano_a: ['#0c0a30'], pano_b: ['#0e0a30'], pano_c: ['#0a0a2c'], pano_d: ['#0c0a32'] };
 function drawBand(cx, tint, band) {
   const im = IMG[band], c = BAND_SKY[band];
-  const top0 = GROUND - im.height * 3 + 14, tc = BAND_TOP[band] || [40, 30, 90];
+  const SC = Math.min(3, (GROUND + 14) / im.height), top0 = GROUND - im.height * SC + 14, tc = BAND_TOP[band] || [40, 30, 90];
   const rgb = (a) => `rgba(${tc[0]},${tc[1]},${tc[2]},${a})`;
   const g = ctx.createLinearGradient(0, 0, 0, top0 + 8);
   g.addColorStop(0, c[0]); g.addColorStop(1, rgb(1));
@@ -1427,7 +1779,7 @@ function drawBand(cx, tint, band) {
   // estrelas fixas
   ctx.fillStyle = 'rgba(255,255,255,.7)';
   for (let i = 0; i < 40; i++) { const x = (i * 97 + 13) % W, y = (i * 53 + 7) % 130; ctx.fillRect(x, y, 1 + (i % 3 === 0), 1); }
-  const sc = 3, bw = im.width * sc, bh = im.height * sc, top = GROUND - bh + 14;
+  const sc = SC, bw = im.width * sc, bh = im.height * sc, top = GROUND - bh + 14;
   // a borda de cima da faixa se funde no céu
   const off = -((cx * 0.3) % (bw * 2));
   for (let i = -1; i < 3; i++) {
@@ -1483,14 +1835,24 @@ function bar(x, y, w, h, v, c, bg = '#1a1630') {
   ctx.fillStyle = c; ctx.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h);
   ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), 1);
 }
+function drawPortrait(d, x, y, size) {
+  if (d.port) {
+    const pm = META[d.port];
+    ctx.drawImage(IMG.atlas, pm[0] + pm[2] * 0.22, pm[1], pm[2] * 0.56, pm[3] * 0.5, x, y, size, size * (pm[3] * 0.5) / (pm[2] * 0.56));
+    return;
+  }
+  // cabeça do quadro parado, ampliada
+  const m = META[heroIdle(d)], hw = Math.min(m[2], 34);
+  const sx = clamp(m[4] - hw / 2, 0, m[2] - hw);
+  ctx.drawImage(ATL[m[6]], m[0] + sx, m[1], hw, hw, x, y, size, size);
+}
 function drawHUD() {
   const hr = game.hero;
   // retrato
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(6, 6, 54, 54);
   ctx.strokeStyle = ELEM[hr.d.elem]; ctx.lineWidth = 2; ctx.strokeRect(6, 6, 54, 54);
   ctx.save(); ctx.beginPath(); ctx.rect(7, 7, 52, 52); ctx.clip();
-  const pm = META[hr.d.port];
-  ctx.drawImage(IMG.atlas, pm[0] + pm[2] * 0.22, pm[1], pm[2] * 0.56, pm[3] * 0.5, 7, 7, 52, 52 * (pm[3] * 0.5) / (pm[2] * 0.56));
+  drawPortrait(hr.d, 7, 7, 52);
   ctx.restore();
   text(hr.d.nome + ' · ' + hr.d.titulo, 66, 13, 11, '#fff', null, 'left');
   bar(66, 22, 150, 9, hr.hp / hr.maxHp, hr.hp / hr.maxHp < 0.3 ? '#ff4040' : '#5fe07a');
@@ -1502,7 +1864,7 @@ function drawHUD() {
     const x = 66 + (i - (i > game.heroIdx ? 1 : 0)) * 0 + (game.team.indexOf(h) > game.heroIdx ? 1 : 0) * 78;
     const xx = 66 + (game.team.filter((o) => o !== hr).indexOf(h)) * 78;
     void x;
-    spr(h.d.s + '_idle0', xx + 10, 70, { screen: 1, sc: 0.32, alpha: h.dead ? 0.3 : 1 });
+    spr(heroIdle(h.d), xx + 10, 70, { screen: 1, sc: h.d.fr ? 0.3 : 0.32, alpha: h.dead ? 0.3 : 1 });
     bar(xx + 22, 56, 50, 4, h.hp / h.maxHp, h.dead ? '#444' : '#5fe07a');
     bar(xx + 22, 62, 50, 3, h.sp / 100, '#5aa0ff');
   });
@@ -1588,10 +1950,10 @@ requestAnimationFrame(loop);
 
 // gancho para testes automatizados
 window.V2 = {
-  get game() { return game; }, get scene() { return scene; }, K, KP, STAGES, ENDLESS, HEROES, ETYPES,
+  get game() { return game; }, get scene() { return scene; }, get projs() { return projs; }, K, KP, STAGES, ENDLESS, HEROES, ETYPES,
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
-  scenes: { titleScene, mapScene, stageScene, resultScene, overScene }, setScene, Enemy, Item, save,
+  scenes: { titleScene, mapScene, stageScene, resultScene, overScene, teamScene }, setScene, Enemy, Item, save,
   ready: () => isReady(),
 };
 })();

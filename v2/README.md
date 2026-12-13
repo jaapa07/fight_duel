@@ -28,7 +28,10 @@ Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como est
 - **Elementos**: fogo queima, sombra envenena, gelo congela.
 - **7 inimigos + 3 chefes**: ninja, ronin (armadura), oni vermelho (investida), oni roxo (mago), diabrete (kamikaze voador), fantasma, kitsune (teletransporte). Chefes: Kagero (investidas e corte triplo), Umbra (teleporte e pilares sombrios telegrafados), Gorramu (ondas de choque, esmagar, invoca diabretes). Todos ganham fúria abaixo de 50% de vida.
 - **Capítulo 2 — Universo do Véu** (pack Universo): fases 4–6 (Templo Dourado, Cemitério do Shogun, Céu do Dragão Lunar) com fundos de parallax próprios, **27 monstros novos** (slimes que pulam e se dividem, goblins, cogumelos-bomba, esqueletos arqueiros, zumbis, cavaleiros, fogos-fátuos, olhos arcanos, wyverns, trolls que regeneram, golens…), 3 meio-chefes e **5 chefes**: Colosso de Pedra Ancestral, Lich do Véu Eterno, Shogun Kurogane, Asmor (Demônio Alado) e o Dragão Lunar. Golpes novos de chefe: rajada de orbes, chuva de meteoros/pedras telegrafada, sopro de fogo, onda no chão, invocação.
-- **6 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando os 8 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
+- **Expansão (pack de assets expandido)**: **14 heróis novos jogáveis** — Akira (fogo), Hotaru (gelo), Nami (sombra), Hayate (vento, arqueiro), Raiden (raio), Hana (luz, cura), Tsubaki (espírito), Shiro (fogo-fátuo), Sakura (pétalas), Daichi (terra), Rin (sangue), Jun (dragão), Touya (alquimia, bombas) e Goro (oni). Cada um tem kit de luta (lâmina, pesado, lutador, mago, arqueiro, bombardeiro), especial e golpe máximo próprios (chuva, onda, fera, nova) e efeito elemental (crítico, roubo de vida, atordoar, queimar, ignorar armadura…).
+- **Escolha de equipe**: no título, “Equipe” abre a grade com os 17 heróis; escolha até 3 (fica salvo).
+- **Fase 7 — Lago das Lanternas**: Golem de Musgo, Gárgula, Wyvern Escarlate e o chefe **Mizuchi, Serpente do Lago**, com tartarugas de pedra no caminho. As fases 2, 3, 5, 6 e a arena ganharam os panoramas novos do pack.
+- **7 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando 10 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
 - Juiciness: hitstop, tremor de tela, flash branco, números de dano, críticos, contador de combo, partículas, malabarismo (juggle) com quique.
 - Caixas quebráveis com itens: coração, poções, estrela (dano x1,6), pergaminho (SP da equipe), gemas e baú do chefe.
 
@@ -48,10 +51,19 @@ não puxar pedaços dos vizinhos) e `assets/bg_band1-3.png` (fundos de parallax)
 python3 tools/cut_universe.py caminho/full_universe_atlas_concept.png assets
 ```
 
-Do pack Universo, os **12 heróis ainda não entraram como jogáveis**: cada um é um desenho único de ~55 px
-sem quadros de ataque, pulo ou dano — ficariam bem piores que Ren/Yuki/Kuro. Assim que vierem as folhas
-de animação (idle, run, jump, attack_1/2, special, cast, hurt, dodge, death, como o README do pack pede),
-basta acrescentar a linha no recortador e a ficha em `HEROES` no `src/game.js`.
+`tools/cut_expansion.py` recorta as duas pranchas do pack expandido (`concept_art/expanded_atlas_concept_1.png`
+e `_2.png`) em `assets/atlas3.png` + `assets/atlas3.js` (47 sprites: poses dos 14 heróis, criaturas,
+efeitos) e `assets/pano_*.png` (6 panoramas).
+
+```
+python3 tools/cut_expansion.py caminho/expanded_atlas_concept_1.png caminho/expanded_atlas_concept_2.png assets
+```
+
+Os 14 heróis da expansão têm **só 1 a 5 poses** cada (parado, ataque, conjuração). O resto da animação
+(corrida, pulo, dano, golpes do combo) é procedural: inclinação, esmagar/esticar, balanço e um arco de
+golpe na cor do elemento. Ficam jogáveis e distintos, mas menos fluidos que Ren/Yuki/Kuro. Quando vierem
+folhas de animação de verdade (idle, run, jump, attack_1/2, special, cast, hurt, dodge, death — como o
+`docs/ASSET_PIPELINE.md` do pack recomenda), basta trocar as caixas em `HERO_FRAMES` no recortador.
 
 **Limitações honestas do pack**: a folha é uma arte de apresentação, não uma spritesheet técnica.
 Os heróis têm ~11 quadros cada (idle x4, 3 ataques, conjuração, pulo, dano, derrota) e não têm
@@ -65,4 +77,6 @@ cd v2 && python3 -m http.server 8765 &
 node tests/smoke.js    # bot joga as fases 1–3 e a arena, procura erros de página
 node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
 node tests/mobile.js   # toque real em viewport de celular
+node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo causam dano
+node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
 ```
