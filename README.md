@@ -8,6 +8,11 @@ transformações por nível. Personagens, nomes, cenários e história são **or
 
 ![Celular](docs/img/celular.png)
 
+## v2 — Crônicas 2D (pixel-art)
+Versão totalmente 2D feita com o pack pixel-art: veja [`v2/README.md`](v2/README.md).
+
+![v2](docs/img/v2_s2_5400.png)
+
 ## Como jogar
 
 **PC / Mac:** abra `index.html` direto no navegador (funciona em `file://`, sem servidor e sem build).
