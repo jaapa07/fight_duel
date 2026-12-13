@@ -20,6 +20,12 @@ Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como est
 | Meditar (cura, 40 SP) | ↓+X | joystick ↓ + X |
 | Golpe máximo (100 SP) | C | C |
 | Esquiva (invencível) | Shift | » |
+| Esquiva perfeita (câmera lenta + contra-ataque) | Shift no último instante | » |
+| Defesa / **aparar** (devolve projéteis) | segurar ↓ (no tempo certo = aparar) | joystick ↓ |
+| Golpe carregado (2 níveis) | segurar Z e soltar | segurar Z |
+| Correr / investida | ← ← ou → → (e Z correndo) | joystick até o fim |
+| Mergulho com onda de choque | ↓+Z no ar | joystick ↓ + Z no ar |
+| Assistência do parceiro | Q no meio de um golpe | ⇄ no meio de um golpe |
 | Trocar herói (tag) | Q | ⇄ |
 | Pausa | Esc / P | II |
 
@@ -29,6 +35,8 @@ Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como est
 - **7 inimigos + 3 chefes**: ninja, ronin (armadura), oni vermelho (investida), oni roxo (mago), diabrete (kamikaze voador), fantasma, kitsune (teletransporte). Chefes: Kagero (investidas e corte triplo), Umbra (teleporte e pilares sombrios telegrafados), Gorramu (ondas de choque, esmagar, invoca diabretes). Todos ganham fúria abaixo de 50% de vida.
 - **Capítulo 2 — Universo do Véu** (pack Universo): fases 4–6 (Templo Dourado, Cemitério do Shogun, Céu do Dragão Lunar) com fundos de parallax próprios, **27 monstros novos** (slimes que pulam e se dividem, goblins, cogumelos-bomba, esqueletos arqueiros, zumbis, cavaleiros, fogos-fátuos, olhos arcanos, wyverns, trolls que regeneram, golens…), 3 meio-chefes e **5 chefes**: Colosso de Pedra Ancestral, Lich do Véu Eterno, Shogun Kurogane, Asmor (Demônio Alado) e o Dragão Lunar. Golpes novos de chefe: rajada de orbes, chuva de meteoros/pedras telegrafada, sopro de fogo, onda no chão, invocação.
 - **Expansão (pack de assets expandido)**: **14 heróis novos jogáveis** — Akira (fogo), Hotaru (gelo), Nami (sombra), Hayate (vento, arqueiro), Raiden (raio), Hana (luz, cura), Tsubaki (espírito), Shiro (fogo-fátuo), Sakura (pétalas), Daichi (terra), Rin (sangue), Jun (dragão), Touya (alquimia, bombas) e Goro (oni). Cada um tem kit de luta (lâmina, pesado, lutador, mago, arqueiro, bombardeiro), especial e golpe máximo próprios (chuva, onda, fera, nova) e efeito elemental (crítico, roubo de vida, atordoar, queimar, ignorar armadura…).
+- **Movimentos avançados (todos os heróis)**: defesa com escudo elemental; **aparar** no tempo certo atordoa quem está perto, dá SP, deixa o tempo lento e devolve projéteis; **esquiva perfeita** com câmera lenta; após aparar/esquivar, 1,5 s de **contra-ataque** (+50% de dano); **golpe carregado** em dois níveis que quebra armadura; **corrida** com **investida**; **mergulho** que cria onda de choque ao cair; **assistência**: um parceiro do banco entra, lança os inimigos para o alto e volta (recarga de 7 s).
+- **Dojo do Véu**: o ouro das fases fica guardado e compra melhorias permanentes para a equipe — Vigor (+8% vida), Lâmina afiada (+6% dano), Couraça (−5% dano recebido) e Espírito desperto (+10 SP no início), 5 níveis cada.
 - **Escolha de equipe**: no título, “Equipe” abre a grade com os 17 heróis; escolha até 3 (fica salvo).
 - **Fase 7 — Lago das Lanternas**: Golem de Musgo, Gárgula, Wyvern Escarlate e o chefe **Mizuchi, Serpente do Lago**, com tartarugas de pedra no caminho. As fases 2, 3, 5, 6 e a arena ganharam os panoramas novos do pack.
 - **7 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando 10 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
@@ -79,4 +87,5 @@ node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
 node tests/mobile.js   # toque real em viewport de celular
 node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo causam dano
 node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
+node tests/movimentos.js # aparar, defesa, devolver projétil, carga, corrida, mergulho, esquiva, assistência, Dojo
 ```
