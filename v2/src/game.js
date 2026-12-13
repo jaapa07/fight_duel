@@ -6,25 +6,50 @@ const W = 640, H = 360, GROUND = 318;
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
-const META = window.ATLAS_META;
+// atlas 0 = pack conceito (heróis/cenário), atlas 1 = pack Universo (monstros/chefes)
+const META = {};
+for (const [k, v] of Object.entries(window.ATLAS_META)) META[k] = v.concat(0);
+for (const [k, v] of Object.entries(window.ATLAS2_META || {})) META[k] = v.concat(1);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
 // ------------------------------------------------------------ assets
-const IMG = { atlas: new Image(), bg: new Image() };
-let loaded = 0, white = null, tintCache = {};
-IMG.atlas.onload = IMG.bg.onload = () => { if (++loaded === 2) onLoaded(); };
-IMG.atlas.src = 'assets/atlas.png';
-IMG.bg.src = 'assets/bg_town.png';
-function onLoaded() {
-  white = document.createElement('canvas');
-  white.width = IMG.atlas.width; white.height = IMG.atlas.height;
-  const w = white.getContext('2d');
-  w.drawImage(IMG.atlas, 0, 0);
-  w.globalCompositeOperation = 'source-in';
-  w.fillStyle = '#fff'; w.fillRect(0, 0, white.width, white.height);
+const SRCS = { atlas: 'assets/atlas.png', atlas2: 'assets/atlas2.png', bg: 'assets/bg_town.png',
+  band1: 'assets/bg_band1.png', band2: 'assets/bg_band2.png', band3: 'assets/bg_band3.png' };
+const IMG = {}, NIMG = Object.keys(SRCS).length;
+let loaded = 0, ATL = [], whites = [], tintCache = {};
+for (const [k, src] of Object.entries(SRCS)) {
+  IMG[k] = new Image();
+  IMG[k].onload = () => { if (++loaded === NIMG) onLoaded(); };
+  IMG[k].src = src;
 }
+const isReady = () => loaded >= NIMG;
+function onLoaded() {
+  ATL = [IMG.atlas, IMG.atlas2];
+  whites = ATL.map((a) => {
+    const c = document.createElement('canvas');
+    c.width = a.width; c.height = a.height;
+    const w = c.getContext('2d');
+    w.drawImage(a, 0, 0);
+    w.globalCompositeOperation = 'source-in';
+    w.fillStyle = '#fff'; w.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
+  // cor média da borda de cima de cada faixa de parallax, para emendar com o céu
+  for (const k of ['band1', 'band2', 'band3']) {
+    const c = document.createElement('canvas'), im = IMG[k];
+    c.width = im.width; c.height = 3;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    let r = 0, gg = 0, b = 0;
+    try {
+      const d = g.getImageData(0, 0, im.width, 3).data;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4; BAND_TOP[k] = [r / n | 0, gg / n | 0, b / n | 0];
+    } catch (e) { BAND_TOP[k] = [40, 30, 90]; }
+  }
+}
+const BAND_TOP = {};
 // versão tingida de um sprite (para variantes de inimigos/elite)
 function tinted(name, color) {
   const k = name + color;
@@ -32,7 +57,7 @@ function tinted(name, color) {
   const m = META[name], c = document.createElement('canvas');
   c.width = m[2]; c.height = m[3];
   const g = c.getContext('2d');
-  g.drawImage(IMG.atlas, m[0], m[1], m[2], m[3], 0, 0, m[2], m[3]);
+  g.drawImage(ATL[m[6]], m[0], m[1], m[2], m[3], 0, 0, m[2], m[3]);
   g.globalCompositeOperation = 'source-atop';
   g.fillStyle = color; g.fillRect(0, 0, m[2], m[3]);
   return (tintCache[k] = c);
@@ -50,10 +75,10 @@ function spr(name, x, y, o = {}) {
   if (o.add) ctx.globalCompositeOperation = 'lighter';
   const dx = -m[4] * sc, dy = -m[5] * sy, dw = m[2] * sc, dh = m[3] * sy;
   if (o.tint) ctx.drawImage(tinted(name, o.tint), 0, 0, m[2], m[3], dx, dy, dw, dh);
-  else ctx.drawImage(IMG.atlas, m[0], m[1], m[2], m[3], dx, dy, dw, dh);
-  if (o.flash && white) {
+  else ctx.drawImage(ATL[m[6]], m[0], m[1], m[2], m[3], dx, dy, dw, dh);
+  if (o.flash && whites[m[6]]) {
     ctx.globalAlpha = clamp(o.flash, 0, 1) * (o.alpha != null ? o.alpha : 1);
-    ctx.drawImage(white, m[0], m[1], m[2], m[3], dx, dy, dw, dh);
+    ctx.drawImage(whites[m[6]], m[0], m[1], m[2], m[3], dx, dy, dw, dh);
   }
   ctx.restore();
 }
@@ -526,6 +551,43 @@ const ETYPES = {
   // chefes
   ronin_boss: { s: 'e_ronin', hp: 520, spd: 1.5, dmg: 18, range: 64, wind: 22, cd: 60, score: 2000, gold: 40, boss: 'Kagero, o Ronin Errante', sc: 1.35, armor: 3, tint: 'rgba(255,60,40,.18)' },
   shadow: { s: 'e_shadow', hp: 680, spd: 1.6, dmg: 16, range: 60, wind: 22, cd: 60, score: 3000, gold: 60, boss: 'Umbra, a Sombra Faminta', sc: 1.4, armor: 3 },
+  // ---- pack Universo: monstros (sprites pequenos, desenhados ampliados)
+  slime_g: { s: 'm_slime_g', sc: 1.4, hp: 30, spd: 1.3, dmg: 7, range: 30, wind: 14, cd: 50, score: 60, gold: 1, hop: 1 },
+  slime_b: { s: 'm_slime_b', sc: 1.4, hp: 40, spd: 1.2, dmg: 8, range: 30, wind: 14, cd: 55, score: 70, gold: 1, hop: 1, chill: 1 },
+  slime_p: { s: 'm_slime_p', sc: 1.6, hp: 60, spd: 1.0, dmg: 9, range: 34, wind: 16, cd: 60, score: 90, gold: 2, hop: 1, split: 'slime_g' },
+  goblin: { s: 'm_goblin', sc: 1.3, hp: 45, spd: 1.8, dmg: 9, range: 44, wind: 15, cd: 55, score: 110, gold: 2 },
+  mush: { s: 'm_mush', sc: 1.3, hp: 30, spd: 1.5, dmg: 16, range: 24, wind: 26, cd: 40, score: 90, gold: 1, bomb: 1 },
+  monk: { s: 'm_monk', sc: 1.15, hp: 120, spd: 0.9, dmg: 17, range: 54, wind: 28, cd: 85, score: 260, gold: 5, armor: 1, charge: 1 },
+  oni_g: { s: 'm_oni_g', sc: 1.25, hp: 120, spd: 1.0, dmg: 18, range: 54, wind: 26, cd: 80, score: 260, gold: 5, armor: 1 },
+  skel: { s: 'm_skel', sc: 1.35, hp: 45, spd: 1.0, dmg: 9, range: 210, wind: 28, cd: 90, score: 140, gold: 2, caster: '#e8ecff' },
+  skel_y: { s: 'm_skel_y', sc: 1.3, hp: 55, spd: 1.4, dmg: 10, range: 46, wind: 18, cd: 60, score: 140, gold: 2 },
+  zombie: { s: 'm_zombie', sc: 1.35, hp: 130, spd: 0.6, dmg: 15, range: 46, wind: 30, cd: 80, score: 180, gold: 3 },
+  knight_w: { s: 'm_knight_w', sc: 1.15, hp: 150, spd: 1.0, dmg: 18, range: 60, wind: 24, cd: 75, score: 320, gold: 6, armor: 2 },
+  knight_b: { s: 'm_knight_b', sc: 1.2, hp: 170, spd: 1.1, dmg: 19, range: 58, wind: 26, cd: 80, score: 340, gold: 6, armor: 2, charge: 1 },
+  skull_k: { s: 'm_skull_k', sc: 1.25, hp: 130, spd: 1.1, dmg: 17, range: 56, wind: 22, cd: 70, score: 300, gold: 5, armor: 2 },
+  wisp: { s: 'm_wisp', sc: 1.1, hp: 40, spd: 1.2, dmg: 10, range: 200, wind: 26, cd: 95, score: 150, gold: 3, fly: 1, phase: 1, caster: '#7dff8a' },
+  cult: { s: 'm_cult', sc: 1.2, hp: 75, spd: 1.0, dmg: 12, range: 220, wind: 28, cd: 90, score: 230, gold: 4, caster: '#c070ff', blink: 1 },
+  fire: { s: 'm_fire', sc: 1.0, hp: 45, spd: 1.3, dmg: 11, range: 200, wind: 24, cd: 85, score: 160, gold: 3, fly: 1, caster: '#ff8a3a' },
+  demon: { s: 'm_demon', sc: 1.35, hp: 120, spd: 1.2, dmg: 18, range: 52, wind: 24, cd: 75, score: 280, gold: 5, charge: 1, armor: 1 },
+  imp_p: { s: 'm_imp_p', sc: 1.15, hp: 85, spd: 1.2, dmg: 13, range: 210, wind: 24, cd: 85, score: 260, gold: 5, caster: '#ff60ff', blink: 1 },
+  wyvern: { s: 'm_wyvern', sc: 1.0, hp: 70, spd: 1.6, dmg: 14, range: 120, wind: 22, cd: 70, score: 240, gold: 4, fly: 1, charge: 1 },
+  eye: { s: 'm_eye', sc: 1.0, hp: 55, spd: 1.0, dmg: 11, range: 220, wind: 26, cd: 80, score: 180, gold: 3, fly: 1, caster: '#ff5050' },
+  eye_t: { s: 'm_eye_t', sc: 1.1, hp: 95, spd: 0.8, dmg: 13, range: 230, wind: 28, cd: 85, score: 240, gold: 4, caster: '#ff70a0' },
+  troll: { s: 'm_troll', sc: 1.45, hp: 160, spd: 0.9, dmg: 18, range: 54, wind: 28, cd: 85, score: 300, gold: 5, regen: 1, armor: 1 },
+  wolf: { s: 'm_wolf', sc: 1.15, hp: 60, spd: 2.4, dmg: 12, range: 40, wind: 14, cd: 55, score: 150, gold: 3, charge: 1 },
+  beast: { s: 'm_beast', sc: 1.2, hp: 95, spd: 1.4, dmg: 14, range: 46, wind: 20, cd: 65, score: 200, gold: 4, charge: 1 },
+  golem_w: { s: 'm_golem_w', sc: 1.1, hp: 210, spd: 0.7, dmg: 20, range: 62, wind: 32, cd: 90, score: 360, gold: 6, armor: 3 },
+  golem_d: { s: 'm_golem_d', sc: 1.2, hp: 190, spd: 0.8, dmg: 19, range: 60, wind: 30, cd: 85, score: 340, gold: 6, armor: 3 },
+  // elites (meio-chefes com barra própria)
+  golem_y: { s: 'm_golem_y', sc: 1.0, hp: 420, spd: 0.8, dmg: 22, range: 76, wind: 30, cd: 75, score: 900, gold: 15, armor: 3, elite: 1, moves: { smash: 3, stomp: 2 } },
+  bat_g: { s: 'm_bat_g', sc: 1.05, hp: 400, spd: 1.2, dmg: 20, range: 70, wind: 26, cd: 70, score: 900, gold: 15, armor: 3, elite: 1, ranged: 260, moves: { smash: 2, dash: 2 } },
+  dragon_s: { s: 'm_dragon_s', sc: 1.0, hp: 360, spd: 1.3, dmg: 18, range: 70, wind: 26, cd: 75, score: 900, gold: 15, fly: 1, elite: 1, ranged: 280, caster: '#c070ff', moves: { breath: 2, volley: 2, dash: 1 } },
+  // ---- chefes do pack Universo
+  golem_boss: { s: 'b_golem', sc: 1.15, hp: 1500, spd: 0.8, dmg: 26, range: 90, ranged: 300, wind: 32, cd: 65, score: 6000, gold: 110, boss: 'Colosso de Pedra Ancestral', armor: 5, summon: ['golem_w', 1], moves: { smash: 3, stomp: 3, meteor: 2, summon: 1 }, rock: 1 },
+  lich: { s: 'b_lich', sc: 1.0, hp: 1300, spd: 1.0, dmg: 20, range: 70, ranged: 320, wind: 28, cd: 60, score: 6500, gold: 120, boss: 'Lich do Véu Eterno', armor: 4, fly: 1, caster: '#c070ff', summon: ['skel', 2], moves: { volley: 3, pillars: 2, blink: 2, summon: 1 } },
+  shogun: { s: 'b_shogun', sc: 1.0, hp: 1800, spd: 1.4, dmg: 24, range: 80, ranged: 300, wind: 24, cd: 55, score: 8000, gold: 140, boss: 'Shogun Kurogane', armor: 5, summon: ['knight_b', 2], moves: { triple: 3, dash: 3, wave: 2, summon: 1 } },
+  demon_boss: { s: 'b_demon', sc: 1.1, hp: 1600, spd: 1.3, dmg: 22, range: 80, ranged: 320, wind: 26, cd: 55, score: 8000, gold: 140, boss: 'Asmor, Demônio Alado', armor: 4, fly: 1, caster: '#ff6a3a', summon: ['imp', 3], moves: { dash: 3, meteor: 3, volley: 2, summon: 1 } },
+  dragon_boss: { s: 'b_dragon', sc: 1.15, hp: 2400, spd: 1.1, dmg: 26, range: 90, ranged: 340, wind: 28, cd: 55, score: 12000, gold: 200, boss: 'Dragão Lunar', armor: 6, fly: 1, caster: '#b080ff', summon: ['wyvern', 2], moves: { breath: 3, meteor: 2, pillars: 2, dash: 2, summon: 1 } },
   ogre: { s: 'e_ogre', hp: 1100, spd: 0.9, dmg: 24, range: 80, wind: 34, cd: 70, score: 5000, gold: 100, boss: 'Gorramu, Ogro do Véu', sc: 1.35, armor: 5 },
 };
 class Enemy {
@@ -533,7 +595,7 @@ class Enemy {
     const T = ETYPES[type]; this.T = T; this.type = type;
     const D = DIFF();
     this.maxHp = Math.round(T.hp * D.hp * (1 + game.level * 0.06) * (o.hpMul || 1)); this.hp = this.maxHp;
-    this.x = x; this.y = T.fly ? GROUND - (type === 'imp' ? rnd(50, 70) : rnd(14, 28)) : GROUND; this.baseY = this.y;
+    this.x = x; this.y = T.fly ? GROUND - (T.boss || T.elite ? 26 : type === 'imp' || type === 'wyvern' ? rnd(50, 70) : rnd(14, 28)) : GROUND; this.baseY = this.y;
     this.vx = 0; this.vy = 0; this.face = -1; this.t = 0; this.state = 'enter'; this.st = 0; this.anim = rnd(0, 100);
     this.cd = rnd(30, 80); this.flash = 0; this.stun = 0; this.air = false; this.bounced = false;
     this.sc = T.sc || 1; this.dead = false; this.fade = 1; this.burn = 0; this.poison = 0; this.freeze = 0;
@@ -576,15 +638,17 @@ class Enemy {
     }
     const dx = hr.x - this.x, adx = Math.abs(dx);
     if (this.state === 'enter') { this.state = 'walk'; }
+    if (T.regen && this.t % 30 === 0 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + 3);
     if (this.state === 'walk') {
       this.face = dx < 0 ? -1 : 1;
+      if (T.hop && Math.sin(this.anim / 8) < 0) { if (this.cd > 0) this.cd--; return; }
       if (this.cd > 0) this.cd--;
       const spd = T.spd * (this.phase2 ? 1.35 : 1);
       if (T.fly) this.y = this.baseY + Math.sin(this.anim / 14) * 8;
       if (T.caster && adx < 90) this.x -= this.face * spd * 0.8;             // mantém distância
-      else if (adx > T.range * 0.8) this.x += this.face * spd;
+      else if (adx > T.range * 0.8 && !(T.fly && T.boss && adx < 160)) this.x += this.face * spd;
       else if (game.enemies.length > 2) this.x += Math.sin(this.anim / 30 + this.t) * 0.3;
-      if (this.cd <= 0 && adx < T.range + 10 && !hr.dead) { this.state = 'wind'; this.st = Math.round(T.wind * DIFF().wind * (this.phase2 ? 0.7 : 1)); this.pickAttack(adx); }
+      if (this.cd <= 0 && (adx < T.range + 10 || (T.ranged && adx < T.ranged)) && !hr.dead) { this.state = 'wind'; this.st = Math.round(T.wind * DIFF().wind * (this.phase2 ? 0.7 : 1)); this.pickAttack(adx); }
       this.x = clamp(this.x, game.minX + 6, game.maxX - 6);
     } else if (this.state === 'wind') {
       if (--this.st <= 0) { this.state = 'attack'; this.st = 0; this.atk(); }
@@ -601,6 +665,13 @@ class Enemy {
     if (this.type === 'ronin_boss') this.move = adx > 80 || Math.random() < 0.35 ? 'dash' : 'triple';
     if (this.type === 'shadow') this.move = Math.random() < (this.phase2 ? 0.45 : 0.3) ? 'pillars' : Math.random() < 0.5 ? 'blink' : 'basic';
     if (this.type === 'ogre') this.move = Math.random() < 0.35 ? 'stomp' : (Math.random() < (this.phase2 ? 0.3 : 0.15) && game.enemies.length < 5) ? 'summon' : 'smash';
+    if (T.moves) {
+      const MELEE = { smash: 1, triple: 1, basic: 1 };
+      const opts = Object.entries(T.moves).filter(([k]) => (!MELEE[k] || adx < T.range + 40) && (k !== 'summon' || game.enemies.filter((e) => !e.dead).length < 5));
+      let tot = opts.reduce((a, o) => a + o[1], 0), r = Math.random() * tot;
+      for (const [k, w] of opts) { if ((r -= w) <= 0) { this.move = k; break; } }
+      if (!opts.length) this.move = 'dash';
+    }
     if (T.charge && adx > 60 && Math.random() < 0.5) this.move = 'charge';
     if (this.move === 'dash' || this.move === 'charge') this.st += 10;
   }
@@ -614,7 +685,7 @@ class Enemy {
       if (overlap(b, hr.box())) hr.hurt(d, f, kb, up);
     };
     this.atkDur = 22;
-    if (T.caster) {
+    if (T.caster && !T.moves) {
       if (this.type === 'kitsune' && Math.random() < 0.4) { // teleporte
         this.x = clamp(hr.x - f * 150, game.minX + 20, game.maxX - 20); burst(this.x, this.y - 30, '#ffb070', 10);
         return;
@@ -637,13 +708,14 @@ class Enemy {
     }
     if (mv === 'basic') {
       if (this.type === 'shadow') { melee(90, 80, dmg, 4, -3); addFx('v_dflame', this.x + f * 50, GROUND, { sc: 0.5, life: 22, anchorBottom: 1, flip: f < 0 }); }
-      else melee(T.range + 10, 60);
+      else melee(T.range + 10, Math.max(60, META[T.s][3] * this.sc * 0.8));
       sfx('slash');
     }
     if (mv === 'charge' || mv === 'dash') {
       this.atkDur = mv === 'dash' ? 28 : 34; this.vx = f * (mv === 'dash' ? 8 : 5.2); const hitOnce = new Set();
       this.atkUpdate = () => {
         this.x = clamp(this.x + this.vx, game.minX + 6, game.maxX - 6); this.vx *= 0.97;
+        if (T.fly) this.y += ((this.st < this.atkDur - 8 ? GROUND - 6 : this.baseY) - this.y) * 0.25;
         if (this.st % 3 === 0) addFx(this.T.s, this.x, this.y, { life: 10, flip: this.face > 0, add: false, ghost: 1, sc: this.sc });
         if (!hitOnce.size && overlap(this.box(), hr.box())) { hitOnce.add(1); hr.hurt(dmg * 1.2, f, 5, -4); }
       };
@@ -674,8 +746,46 @@ class Enemy {
       }
     }
     if (mv === 'summon') {
-      this.atkDur = 30; showBanner('Diabretes!', '', '#ff8060', 50);
-      for (let i = 0; i < 2; i++) game.enemies.push(new Enemy('imp', this.x + (i ? 60 : -60)));
+      this.atkDur = 30;
+      const [st, n] = T.summon || ['imp', 2];
+      showBanner('Reforços!', '', '#ff8060', 50);
+      addFx('v_summon', this.x, this.y - 40, { sc: 0.7, life: 40 });
+      for (let i = 0; i < n; i++) game.enemies.push(new Enemy(st, clamp(this.x + (i % 2 ? 70 : -70) * (1 + (i >> 1)), game.minX + 20, game.maxX - 20)));
+    }
+    if (mv === 'volley') {
+      this.atkDur = 34; sfx('magic');
+      const n = this.phase2 ? 5 : 3, top = this.y - META[T.s][3] * this.sc * 0.6;
+      for (let i = 0; i < n; i++) {
+        const a = (i - (n - 1) / 2) * 0.22;
+        projs.push(new Proj(this, null, this.x + f * 30, top, f * 3.4 * Math.cos(a), 3.4 * Math.sin(a) + 0.6, { dmg: dmg * 0.7, r: 7, color: T.caster || '#c070ff', life: 140 }));
+      }
+    }
+    if (mv === 'meteor') {
+      this.atkDur = 50;
+      const xs = [hr.x, hr.x + rnd(70, 130), hr.x - rnd(70, 130)].concat(this.phase2 ? [hr.x + rnd(170, 230)] : []);
+      xs.forEach((px, i) => hazard(px, 44, 46 + i * 8, () => {
+        addFx(T.rock ? 'v_burst_b' : 'v_explo', px, GROUND + 4, { sc: T.rock ? 0.5 : 0.7, life: 26, anchorBottom: 1 });
+        if (T.rock) burst(px, GROUND - 10, '#b89a6a', 14, 4);
+        shake(3, 6); sfx('big');
+        if (Math.abs(hr.x - px) < 36 && hr.y > GROUND - 90) hr.hurt(dmg, hr.x < px ? -1 : 1, 3, -5);
+      }, T.rock ? '#c9a27a' : '#ff6a3a'));
+    }
+    if (mv === 'breath') {
+      this.atkDur = 44;
+      const top = this.y - META[T.s][3] * this.sc * 0.62;
+      this.atkUpdate = () => {
+        if (this.st === 2 || this.st === 14 || this.st === 26) {
+          projs.push(new Proj(this, 'v_beam_f', this.x + f * 50, top, f * 6.5, 1.1, { dmg: dmg * 0.6, sc: 0.6, life: 70, rot: f * 0.17 }));
+          sfx('big'); shake(2, 4);
+        }
+      };
+    }
+    if (mv === 'wave') {
+      this.atkDur = 30; sfx('slash'); shake(3, 6);
+      for (const dir of this.phase2 ? [-1, 1] : [f]) {
+        const p = new Proj(this, 'v_dflame', this.x + dir * 40, GROUND + 2, dir * 4.6, 0, { dmg: dmg * 0.8, sc: 0.5, life: 90, anchorBottom: 1 });
+        projs.push(p);
+      }
     }
   }
   die(fromDot) {
@@ -685,19 +795,22 @@ class Enemy {
     const T = this.T;
     for (let i = 0; i < T.gold; i++) items.push(new Item('coin', this.x + rnd(-10, 10), this.y - 30, rnd(-2, 2), rnd(-5, -3)));
     const r = Math.random();
+    if (T.split) for (let i = 0; i < 2; i++) { const c = new Enemy(T.split, this.x + (i ? 16 : -16)); c.spawnT = 0; c.air = true; c.vy = -4; c.vx = i ? 2 : -2; game.enemies.push(c); }
     if (T.boss) { items.push(new Item('chest', this.x, this.y - 30, 0, -4)); }
+    else if (T.elite) { items.push(new Item(pick(['pot_r', 'star', 'scroll']), this.x, this.y - 30, 0, -5)); }
     else if (r < 0.08) items.push(new Item('heart', this.x, this.y - 30, 0, -4));
     else if (r < 0.13) items.push(new Item('pot_b', this.x, this.y - 30, 0, -4));
     else if (r < 0.16) items.push(new Item('gem_b', this.x, this.y - 30, 0, -4));
     burst(this.x, this.y - 30, '#ffffff', 12, 3);
-    if (T.boss) { hitstop = 16; shake(8, 30); flashScreen = 14; flashColor = '#fff'; sfx('big'); }
+    if (T.boss || T.elite) { hitstop = 16; shake(8, 30); flashScreen = 14; flashColor = '#fff'; sfx('big'); }
   }
   draw() {
     if (this.fade <= 0) return;
     const T = this.T;
     let sx = this.sc, sy = this.sc, rot = 0, ox = 0;
     if (this.spawnT > 0) { sy *= 1 - this.spawnT / 24; }
-    if (this.state === 'walk' && !T.fly) { const b = Math.abs(Math.sin(this.anim / 6)); sy *= 1 - b * 0.04; sx *= 1 + b * 0.02; rot = Math.sin(this.anim / 6) * 0.04; }
+    if (T.hop && this.state === 'walk') { const h = Math.max(0, Math.sin(this.anim / 8)); ox = 0; sy *= 1 + h * 0.15; sx *= 1 - h * 0.08; }
+    else if (this.state === 'walk' && !T.fly) { const b = Math.abs(Math.sin(this.anim / 6)); sy *= 1 - b * 0.04; sx *= 1 + b * 0.02; rot = Math.sin(this.anim / 6) * 0.04; }
     if (this.state === 'wind') { ox = rnd(-1.5, 1.5); rot = -0.12 * this.face; sy *= 0.96; }
     if (this.state === 'attack') { rot = 0.18 * this.face; sx *= 1.06; }
     if (this.stun > 0) { rot = -0.1 * this.face; }
@@ -767,16 +880,16 @@ function damageEnemy(e, hero, m, dir) {
     if (el === 'gelo' && m.freeze) e.freeze = m.freeze;
     else if (el === 'gelo' && !e.T.boss && Math.random() < 0.3) e.freeze = 40;
   }
-  const heavy = e.T.boss ? 0.25 : e.T.armor && e.state === 'attack' ? 0.4 : 1;
+  const heavy = e.T.boss ? 0.25 : e.T.elite ? 0.45 : e.T.armor && e.state === 'attack' ? 0.4 : 1;
   const hs = (m.big ? 5 : 3) + (crit ? 2 : 0);
   hitstop = Math.max(hitstop, Math.min(10, hs));
   if (m.big) shake(2, 6);
   sfx(m.big ? 'big' : 'hit');
-  if (e.state === 'attack' && e.T.boss) { /* superarmor */ }
+  if (e.state === 'attack' && (e.T.boss || e.T.elite)) { /* superarmor */ }
   else {
     if (e.state === 'wind' || e.state === 'attack') { e.state = 'walk'; e.atkUpdate = null; e.cd = 30; }
     e.vx = dir * (m.kb || 1) * heavy;
-    const up = (m.up || 0) * (e.T.boss ? 0.3 : 1);
+    const up = (m.up || 0) * (e.T.boss ? 0.3 : e.T.elite ? 0.55 : 1);
     if (up < -2.5 || e.air) {
       e.air = true; e.bounced = false; e.juggle = 1;
       e.vy = e.air && up > -2.5 ? Math.min(e.vy, -2.2) : up;
@@ -874,6 +987,37 @@ const STAGES = [
       { x: 3100, boss: 'ogre', waves: [['imp', 'imp']] },
     ],
   },
+  {
+    id: 4, nome: 'Templo Dourado', sub: 'Golens despertam ao pôr do sol', tint: 'rgba(255,120,40,.10)', len: 3000, bg: 'band3',
+    props: ['torii', 'house2', 'lantern', 'sakura', 'house1', 'banner', 'torii'],
+    zones: [
+      { x: 650, waves: [['slime_g', 'slime_g', 'goblin'], ['slime_b', 'goblin', 'goblin', 'mush']] },
+      { x: 1350, waves: [['monk', 'goblin', 'slime_p'], ['oni_g', 'mush', 'mush', 'goblin']] },
+      { x: 2150, boss: 'golem_y', waves: [['golem_w', 'goblin'], ['oni_g', 'monk', 'slime_p']] },
+      { x: 3000, boss: 'golem_boss', waves: [['goblin', 'goblin', 'mush']] },
+    ],
+  },
+  {
+    id: 5, nome: 'Cemitério do Shogun', sub: 'Os mortos marcham de armadura', tint: 'rgba(60,40,140,.22)', len: 3200, bg: 'band2',
+    props: ['house1', 'banner', 'lantern', 'torii', 'house2', 'banner', 'sakura'],
+    zones: [
+      { x: 650, waves: [['skel_y', 'skel_y', 'zombie'], ['skel', 'skel_y', 'wisp', 'zombie']] },
+      { x: 1400, waves: [['skull_k', 'skel', 'wisp'], ['knight_w', 'zombie', 'cult']] },
+      { x: 2250, boss: 'lich', waves: [['skel', 'skel', 'wisp']] },
+      { x: 3200, boss: 'shogun', waves: [['knight_w', 'skull_k', 'skel']] },
+    ],
+  },
+  {
+    id: 6, nome: 'Céu do Dragão Lunar', sub: 'A origem do véu', tint: 'rgba(120,60,200,.18)', len: 3400, bg: 'band1',
+    props: ['sakura', 'torii', 'house2', 'lantern', 'sakura', 'house1', 'banner'],
+    zones: [
+      { x: 650, waves: [['demon', 'fire', 'imp', 'imp'], ['wolf', 'wolf', 'beast', 'eye']] },
+      { x: 1450, waves: [['imp_p', 'wyvern', 'demon'], ['eye_t', 'troll', 'fire', 'wyvern']] },
+      { x: 2300, boss: 'bat_g', waves: [['golem_d', 'imp_p', 'eye'], ['dragon_s', 'wyvern']] },
+      { x: 2900, boss: 'demon_boss', waves: [['fire', 'imp', 'imp']] },
+      { x: 3400, boss: 'dragon_boss', waves: [['wyvern', 'eye']] },
+    ],
+  },
 ];
 const ENDLESS = { id: 99, nome: 'Arena do Véu', sub: 'Sobreviva o quanto puder', tint: 'rgba(30,60,140,.2)', len: 900, endless: true, props: ['torii', 'lantern', 'sakura'], zones: [] };
 
@@ -929,7 +1073,7 @@ function spawnWave(list, boss) {
     game.enemies.push(new Enemy(t, x));
   });
   if (boss) {
-    const b = new Enemy(boss, game.maxX - 80);
+    const b = new Enemy(boss, ETYPES[boss].fly ? game.maxX - 120 : game.maxX - 80);
     game.enemies.push(b); game.bossRef = b;
     showBanner(ETYPES[boss].boss, 'CHEFE', '#ff5050', 120); sfx('ult');
   }
@@ -944,11 +1088,13 @@ function stageLogic() {
     if (alive === 0 && game.waveDelay-- <= 0) {
       game.wave++;
       game.level = Math.floor(game.wave / 3);
-      const pool = ['ninja', 'ninja', 'imp', 'ronin', 'oni_red', 'ghost', 'oni_purple', 'kitsune'];
+      const pool = ['slime_g', 'ninja', 'goblin', 'imp', 'slime_b', 'skel_y', 'ronin', 'mush', 'ghost', 'wolf', 'skel', 'oni_red', 'oni_purple', 'wisp', 'zombie', 'kitsune', 'monk',
+        'cult', 'fire', 'demon', 'skull_k', 'eye', 'wyvern', 'troll', 'knight_w', 'imp_p', 'eye_t', 'golem_d', 'knight_b', 'golem_w'];
       const n = Math.min(6, 2 + Math.floor(game.wave / 2));
       const list = [];
-      for (let i = 0; i < n; i++) list.push(pool[Math.min(pool.length - 1, (Math.random() * (3 + game.wave)) | 0)]);
-      const boss = game.wave % 5 === 0 ? ['ronin_boss', 'shadow', 'ogre'][((game.wave / 5) - 1) % 3] : null;
+      for (let i = 0; i < n; i++) list.push(pool[Math.min(pool.length - 1, (Math.random() * (3 + game.wave * 1.5)) | 0)]);
+      const BOSSES = ['ronin_boss', 'golem_boss', 'shadow', 'lich', 'ogre', 'demon_boss', 'shogun', 'dragon_boss'];
+      const boss = game.wave % 5 === 0 ? BOSSES[((game.wave / 5) - 1) % BOSSES.length] : null;
       spawnWave(list, boss);
       showBanner('Onda ' + game.wave, boss ? 'Chefe!' : '', '#7fd4ff', 60);
       game.waveDelay = 70;
@@ -1024,17 +1170,23 @@ const titleScene = {
   },
 };
 
+const MAPC = (i) => [120 + (i % 3) * 200, 122 + ((i / 3) | 0) * 134];
+const MAP_ICON = ['house2', 'torii', 'sakura', 'm_oni_g', 'm_knight_w', 'm_demon'];
+const MAP_BOSS = ['e_ronin', 'e_shadow', 'e_ogre', 'b_golem', 'b_shogun', 'b_dragon'];
 const mapScene = {
   sel: 0, diff: 'normal', t: 0,
   enter() { this.t = 0; this.sel = Math.min(this.sel, save.unlocked - 1); },
   update() {
     this.t++;
-    if (KP.left || KP.up) { this.sel = Math.max(0, this.sel - 1); sfx('ui'); }
-    if (KP.right || KP.down) { this.sel = Math.min(save.unlocked - 1, this.sel + 1); sfx('ui'); }
+    const max = save.unlocked - 1;
+    if (KP.left) { this.sel = Math.max(0, this.sel - 1); sfx('ui'); }
+    if (KP.right) { this.sel = Math.min(max, this.sel + 1); sfx('ui'); }
+    if (KP.up && this.sel >= 3) { this.sel -= 3; sfx('ui'); }
+    if (KP.down && this.sel + 3 <= max) { this.sel += 3; sfx('ui'); }
     if (KP.pause) setScene(titleScene);
     if (KP.tap) {
       const [x, y] = KP.tap;
-      STAGES.forEach((s, i) => { if (Math.abs(x - (130 + i * 190)) < 80 && Math.abs(y - 180) < 80 && i < save.unlocked) { this.sel = i; KP.ok = true; } });
+      STAGES.forEach((s, i) => { const [cx, cy] = MAPC(i); if (Math.abs(x - cx) < 90 && Math.abs(y - cy) < 60 && i <= max) { this.sel = i; KP.ok = true; } });
       if (y < 40 && x < 100) setScene(titleScene);
     }
     if (KP.ok || KP.atk) { sfx('ui'); newGame(STAGES[this.sel], this.diff); setScene(stageScene); }
@@ -1042,25 +1194,28 @@ const mapScene = {
   draw() {
     drawBackdrop(200 + this.t * 0.2, 'rgba(20,10,60,.35)');
     ctx.fillStyle = 'rgba(5,5,18,.6)'; ctx.fillRect(0, 0, W, H);
-    text('ESCOLHA A FASE', W / 2, 40, 20, '#ffd24a');
-    text('‹ voltar', 40, 24, 10, '#8f96c0');
+    text('ESCOLHA A FASE', W / 2, 30, 20, '#ffd24a');
+    text('‹ voltar', 40, 18, 10, '#8f96c0');
+    text('Capítulo 1', 40, 60, 9, '#8f96c0', null, 'left');
+    text('Capítulo 2 — Universo do Véu', 40, 194, 9, '#8f96c0', null, 'left');
     STAGES.forEach((s, i) => {
-      const x = 130 + i * 190, y = 180, lock = i >= save.unlocked, sel = i === this.sel;
+      const [x, y] = MAPC(i), lock = i >= save.unlocked, sel = i === this.sel;
       ctx.fillStyle = sel ? 'rgba(255,210,74,.18)' : 'rgba(255,255,255,.06)';
-      ctx.fillRect(x - 80, y - 90, 160, 180);
-      ctx.strokeStyle = sel ? '#ffd24a' : '#3a3f6a'; ctx.lineWidth = 2; ctx.strokeRect(x - 80, y - 90, 160, 180);
-      const icon = ['house2', 'torii', 'sakura'][i];
-      spr(icon, x, y + 14, { screen: 1, sc: 0.55, alpha: lock ? 0.25 : 1 });
-      const boss = ['e_ronin', 'e_shadow', 'e_ogre'][i];
-      if (!lock) spr(boss, x + 54, y + 86, { screen: 1, sc: 0.5 });
-      text('Fase ' + s.id, x, y - 78, 10, '#aab');
-      text(lock ? '???' : s.nome, x, y + 30, 12, lock ? '#667' : '#fff');
+      ctx.fillRect(x - 90, y - 56, 180, 116);
+      ctx.strokeStyle = sel ? '#ffd24a' : '#3a3f6a'; ctx.lineWidth = 2; ctx.strokeRect(x - 90, y - 56, 180, 116);
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 89, y - 55, 178, 114); ctx.clip();
+      const m = META[MAP_ICON[i]], isc = Math.min(0.5, 70 / m[3]) * (i >= 3 ? 1.6 : 1);
+      spr(MAP_ICON[i], x - 40, y + 18, { screen: 1, sc: Math.min(isc, 80 / m[3]), alpha: lock ? 0.25 : 1 });
+      if (!lock) { const bm = META[MAP_BOSS[i]]; spr(MAP_BOSS[i], x + 50, y + 18, { screen: 1, sc: Math.min(0.55, 64 / bm[3]) }); }
+      ctx.restore();
+      text('Fase ' + s.id, x, y - 46, 9, '#aab');
+      text(lock ? '???' : s.nome, x, y + 32, 11, lock ? '#667' : '#fff');
       const b = save.best[s.id];
-      if (b) text('Rank ' + b.rank + ' · ' + b.score, x, y + 48, 10, '#ffd24a');
-      if (lock) text('🔒', x, y - 10, 22, '#fff');
+      if (b) text('Rank ' + b.rank + ' · ' + b.score, x, y + 48, 9, '#ffd24a');
+      if (lock) text('🔒', x, y - 12, 20, '#fff');
     });
-    text('Dificuldade: ' + DIFFS[this.diff].nome, W / 2, 312, 11, '#cfd8ff');
-    text(touchMode ? 'Toque numa fase' : '←→ escolher · Enter jogar · Esc voltar', W / 2, 334, 10, '#8f96c0');
+    text('Dificuldade: ' + DIFFS[this.diff].nome, W / 2, 330, 11, '#cfd8ff');
+    text(touchMode ? 'Toque numa fase' : 'Setas escolher · Enter jogar · Esc voltar', W / 2, 348, 9, '#8f96c0');
   },
 };
 
@@ -1113,7 +1268,7 @@ const stageScene = {
     const sx = shakeT > 0 ? rnd(-shakeA, shakeA) : 0, sy = shakeT > 0 ? rnd(-shakeA, shakeA) : 0;
     if (shakeT > 0 && --shakeT === 0) shakeA = 0;
     ctx.save(); ctx.translate(sx, sy);
-    drawBackdrop(camX, game.stage.tint);
+    drawBackdrop(camX, game.stage.tint, game.stage.bg);
     for (const p of props) if (p.layer === 0) drawProp(p, 0.85);
     drawGround();
     for (const p of props) if (p.layer === 1 && !p.broken) drawProp(p, 1);
@@ -1241,7 +1396,8 @@ const overScene = {
 function setScene(s) { scene = s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
 
 // ------------------------------------------------------------ desenho do mundo
-function drawBackdrop(cx, tint) {
+function drawBackdrop(cx, tint, band) {
+  if (band) return drawBand(cx, tint, band);
   // céu
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0d0f2e'); g.addColorStop(0.6, '#2a2160'); g.addColorStop(1, '#151230');
@@ -1257,6 +1413,35 @@ function drawBackdrop(cx, tint) {
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(12,10,36,.55)'; ctx.fillRect(0, 0, W, H);
+  if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); }
+}
+// fundos de parallax do pack Universo: céu em degradê + faixa ampliada 3x
+const BAND_SKY = { band1: ['#0a0c34', '#3b2a8a'], band2: ['#0e0a2a', '#5a2a8a'], band3: ['#160a30', '#a0406a'] };
+function drawBand(cx, tint, band) {
+  const im = IMG[band], c = BAND_SKY[band];
+  const top0 = GROUND - im.height * 3 + 14, tc = BAND_TOP[band] || [40, 30, 90];
+  const rgb = (a) => `rgba(${tc[0]},${tc[1]},${tc[2]},${a})`;
+  const g = ctx.createLinearGradient(0, 0, 0, top0 + 8);
+  g.addColorStop(0, c[0]); g.addColorStop(1, rgb(1));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // estrelas fixas
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 40; i++) { const x = (i * 97 + 13) % W, y = (i * 53 + 7) % 130; ctx.fillRect(x, y, 1 + (i % 3 === 0), 1); }
+  const sc = 3, bw = im.width * sc, bh = im.height * sc, top = GROUND - bh + 14;
+  // a borda de cima da faixa se funde no céu
+  const off = -((cx * 0.3) % (bw * 2));
+  for (let i = -1; i < 3; i++) {
+    const x = off + i * bw;
+    if (x > W || x + bw < 0) continue;
+    ctx.save();
+    if (((i % 2) + 2) % 2) { ctx.translate(x + bw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, im.width, im.height, 0, top, bw, bh); }
+    else ctx.drawImage(im, 0, 0, im.width, im.height, x, top, bw, bh);
+    ctx.restore();
+  }
+  const fade = ctx.createLinearGradient(0, top, 0, top + 36);
+  fade.addColorStop(0, rgb(1)); fade.addColorStop(1, rgb(0));
+  ctx.fillStyle = fade; ctx.fillRect(0, top - 1, W, 37);
+  ctx.fillStyle = 'rgba(12,10,36,.35)'; ctx.fillRect(0, 0, W, H);
   if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); }
 }
 function drawProp(p, par) {
@@ -1380,12 +1565,12 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 function step() {
-  if (!loaded || loaded < 2) return;
+  if (!isReady()) return;
   scene.update();
   for (const k in KP) delete KP[k];
 }
 function render() {
-  if (loaded < 2) { ctx.fillStyle = '#0b0c1c'; ctx.fillRect(0, 0, W, H); text('Carregando…', W / 2, H / 2, 14, '#fff'); return; }
+  if (!isReady()) { ctx.fillStyle = '#0b0c1c'; ctx.fillRect(0, 0, W, H); text('Carregando…', W / 2, H / 2, 14, '#fff'); return; }
   ctx.imageSmoothingEnabled = false;
   scene.draw();
 }
@@ -1407,6 +1592,6 @@ window.V2 = {
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
   scenes: { titleScene, mapScene, stageScene, resultScene, overScene }, setScene, Enemy, Item, save,
-  ready: () => loaded >= 2,
+  ready: () => isReady(),
 };
 })();

@@ -21,7 +21,8 @@ Roda no PC e no celular. Não depende da v1 (three.js); abra `v2/index.html` por
 - **3 heróis com troca em tempo real**: Ren (fogo, lâmina), Yuki (gelo, magia à distância), Kuro (sombra, lâminas duplas). Cada um tem combo, lançador, golpe aéreo, especial e golpe máximo próprios (Chuva de Cometas, Zero Absoluto, Dragão Sombrio). Quem está no banco regenera vida; quem entra dá um golpe de entrada.
 - **Elementos**: fogo queima, sombra envenena, gelo congela.
 - **7 inimigos + 3 chefes**: ninja, ronin (armadura), oni vermelho (investida), oni roxo (mago), diabrete (kamikaze voador), fantasma, kitsune (teletransporte). Chefes: Kagero (investidas e corte triplo), Umbra (teleporte e pilares sombrios telegrafados), Gorramu (ondas de choque, esmagar, invoca diabretes). Todos ganham fúria abaixo de 50% de vida.
-- **3 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
+- **Capítulo 2 — Universo do Véu** (pack Universo): fases 4–6 (Templo Dourado, Cemitério do Shogun, Céu do Dragão Lunar) com fundos de parallax próprios, **27 monstros novos** (slimes que pulam e se dividem, goblins, cogumelos-bomba, esqueletos arqueiros, zumbis, cavaleiros, fogos-fátuos, olhos arcanos, wyverns, trolls que regeneram, golens…), 3 meio-chefes e **5 chefes**: Colosso de Pedra Ancestral, Lich do Véu Eterno, Shogun Kurogane, Asmor (Demônio Alado) e o Dragão Lunar. Golpes novos de chefe: rajada de orbes, chuva de meteoros/pedras telegrafada, sopro de fogo, onda no chão, invocação.
+- **6 fases + Arena do Véu** (a arena alterna os 8 chefes) (ondas sem fim, chefe a cada 5 ondas), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
 - Juiciness: hitstop, tremor de tela, flash branco, números de dano, críticos, contador de combo, partículas, malabarismo (juggle) com quique.
 - Caixas quebráveis com itens: coração, poções, estrela (dano x1,6), pergaminho (SP da equipe), gemas e baú do chefe.
 
@@ -32,6 +33,19 @@ Roda no PC e no celular. Não depende da v1 (three.js); abra `v2/index.html` por
 ```
 python3 tools/cut_v2.py caminho/concept_sheet.png assets
 ```
+
+`tools/cut_universe.py` recorta a prancha do pack Universo (`full_universe_atlas_concept.png`) em
+`assets/atlas2.png` + `assets/atlas2.js` (43 sprites, guardando só os componentes de cada desenho para
+não puxar pedaços dos vizinhos) e `assets/bg_band1-3.png` (fundos de parallax).
+
+```
+python3 tools/cut_universe.py caminho/full_universe_atlas_concept.png assets
+```
+
+Do pack Universo, os **12 heróis ainda não entraram como jogáveis**: cada um é um desenho único de ~55 px
+sem quadros de ataque, pulo ou dano — ficariam bem piores que Ren/Yuki/Kuro. Assim que vierem as folhas
+de animação (idle, run, jump, attack_1/2, special, cast, hurt, dodge, death, como o README do pack pede),
+basta acrescentar a linha no recortador e a ficha em `HEROES` no `src/game.js`.
 
 **Limitações honestas do pack**: a folha é uma arte de apresentação, não uma spritesheet técnica.
 Os heróis têm ~11 quadros cada (idle x4, 3 ataques, conjuração, pulo, dano, derrota) e não têm
