@@ -1,0 +1,6 @@
+COMBAT SFX — pacote original sintetizado proceduralmente
+17 efeitos WAV, PCM 16-bit, mono, 48 kHz.
+Sem samples de terceiros.
+
+Use sword_swing quando a espada se move, hit_light somente quando confirma colisão. Alterne as quatro variantes e aplique pitch aleatório 0.94–1.06. Use heavy no final do combo, critical no crítico, armor em bloqueio metálico, magic_charge e magic_impact no especial. enemy_defeat apenas ao derrotar. dash no deslocamento.
+Volumes iniciais no mixer: swing 0.35–0.50; hit 0.65–0.85; heavy/critical 0.8–0.95. Limite picos do mix final e evite duplicação de hit no mesmo inimigo por golpe. Os arquivos já contêm pequenos fades. Ajuste após testar no jogo.

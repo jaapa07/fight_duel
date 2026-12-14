@@ -87,11 +87,51 @@ function spr(name, x, y, o = {}) {
 }
 
 // ------------------------------------------------------------ áudio
-let AC = null;
+let AC = null, master = null;
+// efeitos gravados (Combat SFX Pack): grupos com variantes, tom aleatório 0,94–1,06 e limitador no fim do mix
+const SFXF = {
+  swing: ['sword_swing_01', 'sword_swing_02', 'sword_swing_03'], swingH: ['sword_swing_heavy'],
+  light: ['hit_light_01', 'hit_light_02', 'hit_light_03', 'hit_light_04'], heavy: ['hit_heavy_01', 'hit_heavy_02', 'hit_heavy_03'],
+  crit: ['hit_critical'], armor: ['hit_armor'], defeat: ['enemy_defeat'], dash: ['dash'], charge: ['magic_charge'], impact: ['magic_impact'],
+};
+const SVOL = { swing: 0.42, swingH: 0.5, light: 0.72, heavy: 0.88, crit: 0.9, armor: 0.75, defeat: 0.6, dash: 0.5, charge: 0.55, impact: 0.7 };
+const BUF = {}, lastPlay = {}, playCount = {};
+let sfxLoading = false;
+function audioOut() {
+  if (!master) {
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.15;
+    master = AC.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(AC.destination);
+  }
+  return master;
+}
+function loadSamples() {
+  if (sfxLoading || !AC) return; sfxLoading = true;
+  for (const list of Object.values(SFXF)) for (const n of list) {
+    fetch('assets/sfx/' + n + '.wav').then((r) => r.arrayBuffer())
+      .then((b) => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then((buf) => { BUF[n] = buf; }).catch(() => {});
+  }
+}
+// toca um efeito gravado; devolve false se ainda não carregou (aí o chamador usa o sintetizado)
+function play(group, vol = 1, rate) {
+  try {
+    if (!AC || save.mute) return !!AC;
+    const list = SFXF[group], n = list[(Math.random() * list.length) | 0], buf = BUF[n];
+    if (!buf) return false;
+    const now = AC.currentTime;
+    if (lastPlay[group] && now - lastPlay[group] < 0.035) return true; // sem empilhar o mesmo som no mesmo instante
+    lastPlay[group] = now; playCount[group] = (playCount[group] || 0) + 1;
+    const src = AC.createBufferSource(), g = AC.createGain();
+    src.buffer = buf; src.playbackRate.value = rate || 0.94 + Math.random() * 0.12;
+    g.gain.value = SVOL[group] * vol; src.connect(g); g.connect(audioOut()); src.start();
+    return true;
+  } catch (e) { return false; }
+}
 function sfx(type) {
   try {
-    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    if (save.mute) return;
+    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); loadSamples(); }
+    if (AC.state === 'suspended') AC.resume();
+    if (save.mute || type === 'none') return;
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
     const P = {
       hit: ['square', 220, 90, 0.08, 0.10], slash: ['sawtooth', 600, 200, 0.06, 0.05],
@@ -103,7 +143,7 @@ function sfx(type) {
     o.type = P[0]; o.frequency.setValueAtTime(P[1], t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, P[2]), t + P[3]);
     g.gain.setValueAtTime(P[4], t); g.gain.exponentialRampToValueAtTime(0.001, t + P[3]);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + P[3] + 0.02);
+    o.connect(g); g.connect(audioOut()); o.start(t); o.stop(t + P[3] + 0.02);
   } catch (e) { /* sem áudio */ }
 }
 
@@ -125,6 +165,7 @@ const KEYMAP = {
 addEventListener('keydown', (e) => {
   const a = KEYMAP[e.code]; if (!a) return;
   e.preventDefault(); if (!K[a]) KP[a] = true; K[a] = true; touchMode = false;
+  if (!AC || AC.state === 'suspended') sfx('none'); // áudio precisa nascer dentro do gesto do jogador
 });
 addEventListener('keyup', (e) => { const a = KEYMAP[e.code]; if (a) K[a] = false; });
 
@@ -184,7 +225,7 @@ function refreshTouch() {
 cv.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (e.pointerType !== 'mouse') touchMode = true;
-  if (!AC) sfx('none');
+  if (!AC || AC.state === 'suspended') sfx('none');
   const [x, y] = toLogical(e);
   KP.tap = [x - OX, y - viewY()]; KP.tapC = [x, y];
   if (!touchMode || scene !== stageScene) return;
@@ -470,14 +511,14 @@ class Hero {
       if (this.guardT <= 10) { this.parry(); return true; }
       const chip = Math.max(1, Math.round(dmg * 0.25));
       this.hp = Math.max(1, this.hp - chip); game.dmgTaken += chip; this.vx = dir * 1.8; this.inv = 14;
-      pop(this.x, this.y - 70, chip, '#9fc8ff'); sfx('hit'); shake(1, 4);
+      pop(this.x, this.y - 70, chip, '#9fc8ff'); if (!play('armor')) sfx('hit'); shake(1, 4);
       addFx('v_spark2', this.x + this.face * 16, this.y - 40, { sc: 0.35, life: 12 });
       this.sp = Math.min(100, this.sp + 2);
       return true;
     }
     this.hp -= dmg; game.dmgTaken += dmg; this.flash = 8;
     pop(this.x, this.y - 70, dmg, '#ff5a5a');
-    sfx('hurt'); shake(3, 8); burst(this.x, this.y - 40, '#ff4040', 6);
+    sfx('hurt'); play('heavy', 0.6, 0.8); shake(3, 8); burst(this.x, this.y - 40, '#ff4040', 6);
     game.combo = 0;
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true; this.state = 'dead'; this.t = 0;
@@ -491,7 +532,7 @@ class Hero {
   }
   parry() {
     this.inv = 24; this.sp = Math.min(100, this.sp + 15); this.lastParry = game.frame; stat('parry');
-    pop(this.x, this.y - 92, 'APARADO!', '#ffffff', true); sfx('big'); flashScreen = 6; flashColor = '#cfe8ff';
+    pop(this.x, this.y - 92, 'APARADO!', '#ffffff', true); if (!play('armor', 1, 1.12)) sfx('big'); play('crit', 0.7, 1.2); flashScreen = 6; flashColor = '#cfe8ff';
     addFx('v_circle', this.x + this.face * 14, this.y - 36, { sc: 0.5, life: 18, grow: 0.8 });
     addFx('v_spark2', this.x + this.face * 18, this.y - 40, { sc: 0.6, life: 16 });
     slowmo = Math.max(slowmo, 30); hitstop = Math.max(hitstop, 6);
@@ -504,13 +545,15 @@ class Hero {
   }
   perfectDodge() {
     this.pdCd = 60; stat('pdodge'); this.inv = Math.max(this.inv, 30); this.counter = 90; this.sp = Math.min(100, this.sp + 10);
-    pop(this.x, this.y - 92, 'ESQUIVA PERFEITA!', '#9ff0ff', true); sfx('magic');
+    pop(this.x, this.y - 92, 'ESQUIVA PERFEITA!', '#9ff0ff', true); sfx('magic'); play('impact', 0.5, 1.4);
     slowmo = Math.max(slowmo, 50);
   }
   startMove(m) {
     this.moveN = (this.moveN || 0) + 1;
     this.state = 'atk'; this.move = m; this.t = 0; this.hitSet = new Set(); this.hitN = 0;
-    sfx(m.shot ? 'magic' : 'slash');
+    if (m.shot) sfx('magic');
+    else if (!play(m.big || m.charged || m.dive ? 'swingH' : 'swing', m.charged ? 1.2 : 1, m.charged ? 0.88 : undefined)) sfx('slash');
+    if (m.rush) play('dash');
   }
   update() {
     const d = this.d;
@@ -561,7 +604,7 @@ class Hero {
     if (this.state === 'charge') {
       this.chargeT++; this.vx *= 0.6; if (mv) this.face = mv;
       const lv = this.chargeT >= 70 ? 2 : this.chargeT >= 28 ? 1 : 0;
-      if (this.chargeT === 28 || this.chargeT === 70) { sfx('ui'); this.flash = 6; burst(this.x, this.y - 40, ELEM[d.elem], 10, 2.5); }
+      if (this.chargeT === 28 || this.chargeT === 70) { if (!play('charge', 0.5, this.chargeT > 30 ? 1.25 : 1.05)) sfx('ui'); this.flash = 6; burst(this.x, this.y - 40, ELEM[d.elem], 10, 2.5); }
       if (game.frame % 3 === 0) { const a = rnd(0, 6.28), r = 34;
         parts.push({ x: this.x + Math.cos(a) * r, y: this.y - 36 + Math.sin(a) * r, vx: -Math.cos(a) * 1.6, vy: -Math.sin(a) * 1.6, t: 0, life: 18, c: lv ? ELEM[d.elem] : '#ffffff', g: 0, sz: 2 }); }
       if (KP.dash && this.dashCd === 0) { this.state = 'idle'; this.chargeT = 0; }
@@ -585,7 +628,7 @@ class Hero {
         sfx('jump'); if (this.jumps === 2) burst(this.x, this.y, '#cfe8ff', 6, 2);
       }
       if (KP.dash && this.dashCd === 0) {
-        this.state = 'dash'; this.t = 0; this.inv = 14; this.dashCd = 36; if (mv) this.face = mv;
+        this.state = 'dash'; this.t = 0; this.inv = 14; this.dashCd = 36; if (mv) this.face = mv; play('dash');
         burst(this.x, this.y - 10, '#ffffff', 5, 2);
       } else if (KP.atk) {
         if (this.air && K.down) { this.startMove(DIVE); stat('dives'); }
@@ -605,7 +648,7 @@ class Hero {
       } else if (KP.ult) {
         if (this.sp >= 100) this.ultimate(); else pop(this.x, this.y - 80, 'SP 100', '#ffd24a');
       } else if (!this.air && K.atk && this.holdAtk >= 16) {
-        this.state = 'charge'; this.chargeT = 0; this.vx = 0;
+        this.state = 'charge'; this.chargeT = 0; this.vx = 0; play('charge', 0.5, 0.8);
       } else if (!this.air && K.down && !mv) {
         this.state = 'guard'; this.guardT = 0; this.vx = 0;
       }
@@ -623,7 +666,7 @@ class Hero {
       if (this.move && this.t >= this.move.dur) { this.state = this.air ? 'jump' : 'idle'; this.move = null; }
       if (!this.air) this.vx *= 0.7;
     } else if (this.state === 'cast') {
-      if (this.castFn && this.t === this.castAt) this.castFn();
+      if (this.castFn && this.t === this.castAt) { this.castFn(); if (this.castSfx) play('impact', this.castSfx); }
       if (this.t >= this.castDur) { this.state = 'idle'; this.castFn = null; }
       this.vx *= 0.7;
     }
@@ -675,7 +718,7 @@ class Hero {
     addFx(E.ground, this.x + 34, GROUND + 4, { sc: E.gs, life: 26, anchorBottom: 1, tint: E.tint });
     burst(this.x, GROUND - 4, '#d8c8b0', 12, 3);
     hitEnemies([this.x - 80, GROUND - 60, 160, 60], this, { dmg: 18, kb: 3, up: -6, elem: 1, big: 1 }, new Set());
-    shake(4, 10); sfx('big');
+    shake(4, 10); sfx('big'); play('heavy', 1, 0.85);
   }
   shoot(kind) {
     const f = this.face, e = this.d.elem;
@@ -716,7 +759,7 @@ class Hero {
       hitEnemies([tx - 22, GROUND - 90, 44, 90], this, { dmg: 13, kb: 0.5, up: -8.5, elem: 1 }, new Set());
     }
   }
-  cast(dur, at, fn) { this.state = 'cast'; this.t = 0; this.castDur = dur; this.castAt = at; this.castFn = fn; this.vx = 0; }
+  cast(dur, at, fn) { this.castSfx = this.impactNext; this.impactNext = 0; this.state = 'cast'; this.t = 0; this.castDur = dur; this.castAt = at; this.castFn = fn; this.vx = 0; }
   meditate() {
     this.sp -= 40;
     this.cast(30, 6, () => {
@@ -728,7 +771,7 @@ class Hero {
   }
   special() {
     const d = this.d, f = this.face;
-    this.sp -= d.special.cost;
+    this.sp -= d.special.cost; play('charge'); this.impactNext = 1;
     pop(this.x, this.y - 96, d.special.nome, ELEM[d.elem]);
     if (d.key === 'ren') this.cast(22, 6, () => {
       projs.push(new Proj(this, 'v_slash_f', this.x + f * 30, this.y - 46, f * 6.5, 0, { dmg: 22, sc: 0.55, life: 60, pierce: 1, elem: 'fogo', kb: 4, up: -2 }));
@@ -746,7 +789,7 @@ class Hero {
   }
   ultimate() {
     const d = this.d, f = this.face;
-    this.sp = 0; this.inv = 80;
+    this.sp = 0; this.inv = 80; play('charge', 1.1, 0.85); this.impactNext = 1.3;
     showBanner(d.ult.nome, d.nome + ' — Golpe Máximo', ELEM[d.elem], 90);
     flashScreen = 10; flashColor = ELEM[d.elem]; sfx('ult'); hitstop = 6;
     addFx('v_circle', this.x, this.y + 6, { sc: 1, life: 50, anchorBottom: 1 });
@@ -1271,6 +1314,7 @@ class Enemy {
   die(fromDot) {
     if (this.dead) return;
     this.dead = true; this.vx = this.face * -2; this.vy = -4;
+    play('defeat', this.T.boss ? 1.4 : 1, this.T.boss ? 0.75 : undefined);
     game.kills++; stat('kills'); if (this.T.boss) stat('bosses'); game.score += this.T.score * (1 + Math.min(game.combo, 50) / 50 | 0);
     const T = this.T;
     for (let i = 0; i < T.gold; i++) items.push(new Item('coin', this.x + rnd(-10, 10), this.y - 30, rnd(-2, 2), rnd(-5, -3)));
@@ -1370,7 +1414,8 @@ function damageEnemy(e, hero, m, dir) {
   const hs = (m.big ? 5 : 3) + (crit ? 2 : 0);
   hitstop = Math.max(hitstop, Math.min(10, hs));
   if (m.big) shake(2, 6);
-  sfx(m.big ? 'big' : 'hit');
+  const armored = e.T.armor && !m.ult && e.state === 'attack' && el !== 'espirito';
+  if (!play(crit ? 'crit' : armored ? 'armor' : m.big ? 'heavy' : 'light')) sfx(m.big ? 'big' : 'hit');
   if (e.state === 'attack' && (e.T.boss || e.T.elite)) { /* superarmor */ }
   else {
     if (e.state === 'wind' || e.state === 'attack') { e.state = 'walk'; e.atkUpdate = null; e.cd = 30; }
@@ -1578,7 +1623,7 @@ function callAssist() {
   const a = addFx(fr, sx, GROUND, { life: 34, flip: f < 0, add: false, vx: f * 3.2 });
   a.solid = 1;
   addFx('v_burst_b', sx, GROUND - 36, { sc: 0.45, life: 14 });
-  pop(sx, GROUND - 92, d.nome + ' ajuda!', col); sfx('slash');
+  pop(sx, GROUND - 92, d.nome + ' ajuda!', col); if (!play('swingH')) sfx('slash'); play('dash', 0.7);
   m.x = hr.x;
   later(10, () => {
     const tx = a.x + f * 40;
@@ -2459,6 +2504,6 @@ window.V2 = {
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
   scenes: { titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
-  ready: () => isReady(), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
+  ready: () => isReady(), audio: () => ({ ctx: !!AC, loaded: Object.keys(BUF).length, plays: Object.assign({}, playCount) }), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
 };
 })();
