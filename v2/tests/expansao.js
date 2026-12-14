@@ -9,6 +9,7 @@ const OUT = __dirname + '/out/';
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
   await p.goto('http://localhost:8765/index.html');
   await p.waitForFunction(() => window.V2 && V2.ready());
+  await p.evaluate(() => { V2.save.heroes = V2.HEROES.map((h) => h.key); });
   await p.evaluate(() => { window.__manual = true; V2.step(30); });
   await p.screenshot({ path: OUT + 'title.png' });
   // bot simples: anda e ataca

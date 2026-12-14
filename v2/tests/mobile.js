@@ -1,32 +1,44 @@
+// Toque real no celular deitado e em pé: título → mapa → JOGAR → joystick e botão Z.
 const { chromium, devices } = require('playwright');
 require('fs').mkdirSync(__dirname + '/out', { recursive: true });
 const OUT = __dirname + '/out/';
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices['iPhone 13 landscape'] });
-  const p = await ctx.newPage(); const errs = [];
-  p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('http://localhost:8765/index.html');
-  await p.waitForFunction(() => window.V2 && V2.ready());
-  // toca em "Modo História" e depois na fase 1 via toque real
-  const box = await p.locator('canvas').boundingBox();
-  const tap = async (lx, ly) => p.touchscreen.tap(box.x + lx * box.width / 640, box.y + ly * box.height / 360);
-  await p.waitForTimeout(300);
-  await tap(320, 206); await p.waitForTimeout(300);
-  await tap(130, 180); await p.waitForTimeout(500);
-  console.log('scene stage?', await p.evaluate(() => V2.scene === V2.scenes.stageScene));
-  // segura o joystick para a direita via pointer events sintetizados
-  await p.evaluate(() => {
-    const cv = document.getElementById('cv'), r = cv.getBoundingClientRect();
-    const ev = (t, x, y, id) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', clientX: r.left + x * r.width / 640, clientY: r.top + y * r.height / 360, bubbles: true }));
-    ev('pointerdown', 76, 290, 5); ev('pointermove', 110, 290, 5);
-    window.__ev = ev;
-  });
-  await p.waitForTimeout(2500);
-  await p.evaluate(() => { __ev('pointerdown', 560, 300, 6); });
-  await p.waitForTimeout(150);
-  await p.screenshot({ path: OUT + 'mobile.png' });
-  console.log('hero x', await p.evaluate(() => V2.game.hero.x | 0), 'state', await p.evaluate(() => V2.game.hero.state));
-  console.log(errs.join('\n') || 'sem erros');
-  await b.close();
+  let fail = 0;
+  for (const [nome, dev] of [['deitado', devices['iPhone 13 landscape']], ['em_pe', devices['iPhone 13']]]) {
+    const ctx = await b.newContext({ ...dev });
+    const p = await ctx.newPage(); const errs = [];
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto('http://localhost:8765/index.html');
+    await p.waitForFunction(() => window.V2 && V2.ready());
+    await p.waitForTimeout(300);
+    const L = await p.evaluate(() => V2.layout());
+    const box = await p.locator('canvas').boundingBox();
+    const tap = async (cx, cy) => p.touchscreen.tap(box.x + cx * box.width / L.CW, box.y + cy * box.height / L.CH);
+    const vy = L.PORT ? Math.round((L.CH - 360) / 2) : L.OY;
+    await tap(L.OX + 320, vy + 190); await p.waitForTimeout(300);           // Modo História
+    const map = await p.evaluate(() => V2.scene === V2.scenes.mapScene);
+    const btn = await p.evaluate(() => { const [px, py, pw, ph] = V2.scenes.mapScene.L().panel, k = V2.scenes.mapScene.L().k;
+      return [px + pw - 68 * k, py + ph - 23 * k]; });
+    await tap(btn[0], btn[1]); await p.waitForTimeout(500);                // JOGAR
+    const stage = await p.evaluate(() => V2.scene === V2.scenes.stageScene);
+    const L2 = await p.evaluate(() => V2.layout());
+    const S = L2.STICK, Z = L2.TB.find((t) => t.a === 'atk');
+    await p.evaluate(([S, CW, CH]) => {
+      const cv = document.getElementById('cv'), r = cv.getBoundingClientRect();
+      const ev = (t, x, y, id) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch', clientX: r.left + x * r.width / CW, clientY: r.top + y * r.height / CH, bubbles: true }));
+      ev('pointerdown', S.x, S.y, 5); ev('pointermove', S.x + S.r * 0.7, S.y, 5); window.__ev = ev; window.__x0 = V2.game.hero.x;
+    }, [S, L2.CW, L2.CH]);
+    await p.waitForTimeout(2000);
+    await p.evaluate(([Z]) => { __ev('pointerdown', Z.x, Z.y, 6); }, [Z]);
+    await p.waitForTimeout(120);
+    await p.screenshot({ path: OUT + 'mobile_' + nome + '.png' });
+    const r = await p.evaluate(() => ({ andou: Math.round(V2.game.hero.x - window.__x0), estado: V2.game.hero.state }));
+    const ok = map && stage && r.andou > 60 && ['atk', 'charge'].includes(r.estado) && !errs.length;
+    if (!ok) fail++;
+    console.log(nome, JSON.stringify({ CW: L.CW, CH: L.CH, PIX: L.PIX, mapa: map, fase: stage, ...r }), ok ? 'ok' : 'FALHOU', errs.join('\n'));
+    await ctx.close();
+  }
+  console.log(fail ? 'FALHOU' : 'sem erros');
+  await b.close(); process.exit(fail ? 1 : 0);
 })();

@@ -37,6 +37,22 @@ Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como est
 - **Expansão (pack de assets expandido)**: **14 heróis novos jogáveis** — Akira (fogo), Hotaru (gelo), Nami (sombra), Hayate (vento, arqueiro), Raiden (raio), Hana (luz, cura), Tsubaki (espírito), Shiro (fogo-fátuo), Sakura (pétalas), Daichi (terra), Rin (sangue), Jun (dragão), Touya (alquimia, bombas) e Goro (oni). Cada um tem kit de luta (lâmina, pesado, lutador, mago, arqueiro, bombardeiro), especial e golpe máximo próprios (chuva, onda, fera, nova) e efeito elemental (crítico, roubo de vida, atordoar, queimar, ignorar armadura…).
 - **Movimentos avançados (todos os heróis)**: defesa com escudo elemental; **aparar** no tempo certo atordoa quem está perto, dá SP, deixa o tempo lento e devolve projéteis; **esquiva perfeita** com câmera lenta; após aparar/esquivar, 1,5 s de **contra-ataque** (+50% de dano); **golpe carregado** em dois níveis que quebra armadura; **corrida** com **investida**; **mergulho** que cria onda de choque ao cair; **assistência**: um parceiro do banco entra, lança os inimigos para o alto e volta (recarga de 7 s).
 - **Dojo do Véu**: o ouro das fases fica guardado e compra melhorias permanentes para a equipe — Vigor (+8% vida), Lâmina afiada (+6% dano), Couraça (−5% dano recebido) e Espírito desperto (+10 SP no início), 5 níveis cada.
+- **Mapa do Véu**: trilha com uma bolinha por fase (cor e letra do rank conquistado, número nas liberadas, cadeado nas bloqueadas) e a Arena no fim. O fundo muda conforme a fase escolhida e um painel mostra chefe, tipos de inimigo, melhor rank/pontuação e a recompensa da fase. No celular: toque numa bolinha e toque de novo (ou em JOGAR).
+- **Desafios e heróis secretos**: o jogo começa com Ren, Yuki e Kuro; os outros 14 heróis são liberados por desafios, e mais 8 desafios dão ouro. Veja tudo (com barra de progresso) em **Desafios** no título.
+
+| Desafio | Recompensa |
+|---|---|
+| Concluir as fases 1, 2, 3, 4 e 6 | Akira, Hotaru, Raiden, Daichi, Goro |
+| Combo de 30 / 60 golpes | Nami / Rin |
+| Aparar 10 golpes · 10 esquivas perfeitas | Hayate · Shiro |
+| Fase com menos de 60 de dano | Hana |
+| Derrotar 300 inimigos | Tsubaki |
+| Rank S numa fase | Sakura |
+| 15 golpes carregados no nível máximo | Touya |
+| Onda 10 da Arena | Jun |
+| 20 assistências · 30 mergulhos · 5 melhorias no Dojo · 10 chefes · rank S em 4 fases · fase 7 · onda 20 · 1500 inimigos | 150 a 600 de ouro |
+
+- **Celular deitado e em pé**: a tela é desenhada na resolução real do aparelho (texto e pixel-art nítidos). Deitado, o jogo ocupa a tela toda e os controles vão para as bordas; em pé, o placar fica em cima, o jogo no meio e controles grandes embaixo, sem tampar a luta.
 - **Escolha de equipe**: no título, “Equipe” abre a grade com os 17 heróis; escolha até 3 (fica salvo).
 - **Fase 7 — Lago das Lanternas**: Golem de Musgo, Gárgula, Wyvern Escarlate e o chefe **Mizuchi, Serpente do Lago**, com tartarugas de pedra no caminho. As fases 2, 3, 5, 6 e a arena ganharam os panoramas novos do pack.
 - **7 fases + Arena do Véu** (ondas sem fim, chefe a cada 5 ondas, alternando 10 chefes), 3 dificuldades, rank S/A/B/C, progresso salvo no navegador.
@@ -84,7 +100,7 @@ da v1 virarem 2D, é preciso arte nova no mesmo estilo.
 cd v2 && python3 -m http.server 8765 &
 node tests/smoke.js    # bot joga as fases 1–3 e a arena, procura erros de página
 node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
-node tests/mobile.js   # toque real em viewport de celular
+node tests/mobile.js   # toque real no celular deitado e em pé (título → mapa → jogar → joystick e Z)
 node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo causam dano
 node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
 node tests/movimentos.js # aparar, defesa, devolver projétil, carga, corrida, mergulho, esquiva, assistência, Dojo

@@ -130,7 +130,7 @@ addEventListener('keyup', (e) => { const a = KEYMAP[e.code]; if (a) K[a] = false
 
 // toque: joystick à esquerda, botões à direita (coordenadas lógicas)
 let touchMode = 'ontouchstart' in window;
-const TB = [
+const TB0 = [
   { a: 'atk', x: 560, y: 300, r: 30, label: 'Z' },
   { a: 'jump', x: 612, y: 250, r: 24, label: '▲' },
   { a: 'sp', x: 500, y: 318, r: 22, label: 'X' },
@@ -139,12 +139,29 @@ const TB = [
   { a: 'tag', x: 610, y: 190, r: 16, label: '⇄' },
   { a: 'pause', x: 620, y: 20, r: 14, label: 'II' },
 ];
-const STICK = { x: 76, y: 290, r: 44 };
+const STICK0 = { x: 76, y: 290, r: 44 };
+// layout da tela: CW×CH é o canvas lógico; o jogo (W×H) fica em OX,OY. Em pé: HUD em cima, jogo, controles embaixo.
+let CW = W, CH = H, OX = 0, OY = 0, PIX = 1, PORT = false, ZT = H;
+const viewY = () => (PORT && scene !== stageScene && scene !== overScene ? Math.round((CH - H) / 2) : OY);
+let TB = TB0.map((b) => Object.assign({}, b)), STICK = Object.assign({}, STICK0);
+function layoutTouch() {
+  if (PORT) {
+    ZT = OY + H + 8; const zh = CH - ZT - 16;
+    const sc = clamp(Math.min(zh / 185, (CW - 60) / 330), 1.1, 2.1), cy = ZT + zh / 2 + 10;
+    TB = TB0.map((b) => b.a === 'pause' ? Object.assign({}, b, { x: CW / 2, y: ZT + 26, r: 20 })
+      : Object.assign({}, b, { x: CW - 12 - 36 * sc + (b.x - 600) * sc, y: cy + (b.y - 262) * sc, r: b.r * sc }));
+    STICK = { x: 24 + 44 * sc, y: cy, r: 44 * sc };
+  } else {
+    const sh = Math.min(OX * 0.8, 70);
+    TB = TB0.map((b) => Object.assign({}, b, { x: b.x + OX + (b.x > W / 2 ? sh : -sh), y: b.y + OY }));
+    STICK = { x: STICK0.x + OX - sh, y: STICK0.y + OY, r: 44 };
+  }
+}
 const touches = new Map();
 let stickVec = null;
 function toLogical(e) {
   const r = cv.getBoundingClientRect();
-  return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+  return [(e.clientX - r.left) * CW / r.width, (e.clientY - r.top) * CH / r.height];
 }
 function refreshTouch() {
   const want = {};
@@ -153,8 +170,9 @@ function refreshTouch() {
     if (t.stick) {
       const dx = t.x - STICK.x, dy = t.y - STICK.y;
       stickVec = [dx, dy];
-      if (dx < -12) want.left = 1; if (dx > 12) want.right = 1;
-      if (dy < -18) want.up = 1; if (dy > 18) want.down = 1;
+      const q = STICK.r;
+      if (dx < -q * 0.27) want.left = 1; if (dx > q * 0.27) want.right = 1;
+      if (dy < -q * 0.4) want.up = 1; if (dy > q * 0.4) want.down = 1;
     } else if (t.btn) want[t.btn] = 1;
   }
   for (const a of ['left', 'right', 'up', 'down', 'atk', 'jump', 'sp', 'ult', 'dash', 'tag', 'pause']) {
@@ -168,10 +186,10 @@ cv.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'mouse') touchMode = true;
   if (!AC) sfx('none');
   const [x, y] = toLogical(e);
-  KP.tap = [x, y];
+  KP.tap = [x - OX, y - viewY()]; KP.tapC = [x, y];
   if (!touchMode || scene !== stageScene) return;
   const t = { x, y };
-  if (x < W * 0.4 && y > 150) t.stick = true;
+  if (PORT ? x < CW * 0.42 && y > ZT : x < OX + W * 0.4 && y > OY + 150) t.stick = true;
   else {
     let best = null, bd = 1e9;
     for (const b of TB) { const d = Math.hypot(x - b.x, y - b.y); if (d < b.r + 14 && d < bd) { bd = d; best = b; } }
@@ -348,6 +366,68 @@ const CHARGED = [
 const DIVE = { f: 'atk2', dur: 90, act: [2, 90], box: [-14, -44, 28, 48], dmg: 12, kb: 2, up: -2, dive: 1 };
 let slowmo = 0;
 const heroIdle = (d) => d.fr ? d.fr.idle[0] : d.s + '_idle0';
+// ---- progresso: estatísticas, desafios e heróis desbloqueáveis
+const BASE_HEROES = ['ren', 'yuki', 'kuro'];
+const ST = () => save.stats || (save.stats = {});
+const stat = (k, v = 1) => { const S = ST(); S[k] = (S[k] || 0) + v; };
+const statMax = (k, v) => { const S = ST(); if (v > (S[k] || 0)) S[k] = v; };
+const cleared = (id) => (save.best[id] ? 1 : 0);
+const ranksS = () => Object.entries(save.best).filter(([k, b]) => k !== '99' && b.rank === 'S').length;
+const CHALLENGES = [
+  { hero: 'akira', txt: 'Conclua a Fase 1 (Vila das Lanternas)', p: () => [cleared(1), 1], stage: 1 },
+  { hero: 'hotaru', txt: 'Conclua a Fase 2 (Portal Torii)', p: () => [cleared(2), 1], stage: 2 },
+  { hero: 'nami', txt: 'Faça um combo de 30 golpes', p: () => [ST().combo || 0, 30] },
+  { hero: 'hayate', txt: 'Apare 10 golpes (segure ↓ no instante do golpe)', p: () => [ST().parry || 0, 10] },
+  { hero: 'raiden', txt: 'Conclua a Fase 3 (Bosque de Sakura)', p: () => [cleared(3), 1], stage: 3 },
+  { hero: 'hana', txt: 'Conclua uma fase sofrendo menos de 60 de dano', p: () => [ST().clean || 0, 1] },
+  { hero: 'shiro', txt: 'Faça 10 esquivas perfeitas', p: () => [ST().pdodge || 0, 10] },
+  { hero: 'tsubaki', txt: 'Derrote 300 inimigos', p: () => [ST().kills || 0, 300] },
+  { hero: 'daichi', txt: 'Conclua a Fase 4 (Templo Dourado)', p: () => [cleared(4), 1], stage: 4 },
+  { hero: 'sakura', txt: 'Tire rank S em uma fase', p: () => [ranksS(), 1] },
+  { hero: 'touya', txt: 'Solte 15 golpes carregados no nível máximo', p: () => [ST().charged || 0, 15] },
+  { hero: 'rin', txt: 'Faça um combo de 60 golpes', p: () => [ST().combo || 0, 60] },
+  { hero: 'jun', txt: 'Chegue à onda 10 da Arena do Véu', p: () => [ST().wave || 0, 10] },
+  { hero: 'goro', txt: 'Conclua a Fase 6 (Céu do Dragão Lunar)', p: () => [cleared(6), 1], stage: 6 },
+  { gold: 150, txt: 'Chame 20 assistências', p: () => [ST().assists || 0, 20] },
+  { gold: 150, txt: 'Use o mergulho 30 vezes', p: () => [ST().dives || 0, 30] },
+  { gold: 200, txt: 'Compre 5 melhorias no Dojo', p: () => [Object.values(UPG()).reduce((a, b) => a + b, 0), 5] },
+  { gold: 250, txt: 'Derrote 10 chefes', p: () => [ST().bosses || 0, 10] },
+  { gold: 300, txt: 'Tire rank S em 4 fases', p: () => [ranksS(), 4] },
+  { gold: 400, txt: 'Conclua a Fase 7 (Lago das Lanternas)', p: () => [cleared(7), 1], stage: 7 },
+  { gold: 500, txt: 'Chegue à onda 20 da Arena do Véu', p: () => [ST().wave || 0, 20] },
+  { gold: 600, txt: 'Derrote 1500 inimigos', p: () => [ST().kills || 0, 1500] },
+];
+const heroOpen = (k) => (save.heroes || BASE_HEROES).includes(k);
+const chDone = (c, i) => (c.hero ? heroOpen(c.hero) : (save.claimed || []).includes(i));
+let toasts = [];
+function toast(txt, sub, color = '#ffd24a') { toasts.push({ txt, sub, c: color, t: 0 }); }
+function checkUnlocks() {
+  let changed = false;
+  CHALLENGES.forEach((c, i) => {
+    if (chDone(c, i)) return;
+    const [cur, goal] = c.p(); if (cur < goal) return;
+    changed = true;
+    if (c.hero) {
+      save.heroes.push(c.hero); const d = HEROES.find((h) => h.key === c.hero);
+      toast('NOVO HERÓI: ' + d.nome.toUpperCase(), d.titulo + ' — escolha em Equipe', ELEM[d.elem]);
+    } else {
+      (save.claimed = save.claimed || []).push(i); save.gold += c.gold;
+      toast('DESAFIO CUMPRIDO  +' + c.gold + ' ouro', c.txt, '#ffd24a');
+    }
+    sfx('ult');
+  });
+  if (changed) persist();
+}
+function drawToasts() {
+  if (!toasts.length) return;
+  const T = toasts[0], k = T.t / 200, a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1;
+  const sc = PORT ? 1.4 : 1, w = 330 * sc, h = 44 * sc, x = CW / 2 - w / 2, y = (PORT ? 8 : OY + 64) + (1 - Math.min(1, k * 8)) * -20;
+  ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,8,24,.92)'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = T.c; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  text(T.txt, CW / 2, y + 15 * sc, 13 * sc, T.c, '#000'); text(T.sub, CW / 2, y + 32 * sc, 9 * sc, '#dde', null);
+  ctx.globalAlpha = 1;
+  if (++T.t >= 200) toasts.shift();
+}
 const heroCast = (d) => d.fr ? (d.fr.cast || d.fr.atk || d.fr.idle)[0] : d.s + '_cast';
 
 class Hero {
@@ -410,7 +490,7 @@ class Hero {
     return true;
   }
   parry() {
-    this.inv = 24; this.sp = Math.min(100, this.sp + 15); this.lastParry = game.frame;
+    this.inv = 24; this.sp = Math.min(100, this.sp + 15); this.lastParry = game.frame; stat('parry');
     pop(this.x, this.y - 92, 'APARADO!', '#ffffff', true); sfx('big'); flashScreen = 6; flashColor = '#cfe8ff';
     addFx('v_circle', this.x + this.face * 14, this.y - 36, { sc: 0.5, life: 18, grow: 0.8 });
     addFx('v_spark2', this.x + this.face * 18, this.y - 40, { sc: 0.6, life: 16 });
@@ -423,7 +503,7 @@ class Hero {
     this.counter = 90;
   }
   perfectDodge() {
-    this.pdCd = 60; this.inv = Math.max(this.inv, 30); this.counter = 90; this.sp = Math.min(100, this.sp + 10);
+    this.pdCd = 60; stat('pdodge'); this.inv = Math.max(this.inv, 30); this.counter = 90; this.sp = Math.min(100, this.sp + 10);
     pop(this.x, this.y - 92, 'ESQUIVA PERFEITA!', '#9ff0ff', true); sfx('magic');
     slowmo = Math.max(slowmo, 50);
   }
@@ -448,7 +528,7 @@ class Hero {
       if (this.tapDir === dd && game.frame - this.tapT < 15) this.sprint = true;
       this.tapDir = dd; this.tapT = game.frame;
     }
-    if (touchMode && stickVec && Math.abs(stickVec[0]) > 36) this.sprint = true;
+    if (touchMode && stickVec && Math.abs(stickVec[0]) > STICK.r * 0.82) this.sprint = true;
     if (!(K.left || K.right) || (K.left && K.right)) this.sprint = false;
     if (!this.dead && this.sp < 100 && game.frame % 20 === 0) this.sp += 1;
     let can = this.state === 'idle' || this.state === 'run' || this.state === 'jump';
@@ -486,7 +566,7 @@ class Hero {
         parts.push({ x: this.x + Math.cos(a) * r, y: this.y - 36 + Math.sin(a) * r, vx: -Math.cos(a) * 1.6, vy: -Math.sin(a) * 1.6, t: 0, life: 18, c: lv ? ELEM[d.elem] : '#ffffff', g: 0, sz: 2 }); }
       if (KP.dash && this.dashCd === 0) { this.state = 'idle'; this.chargeT = 0; }
       else if (!K.atk) {
-        if (lv) { this.startMove(CHARGED[lv - 1]); pop(this.x, this.y - 92, lv > 1 ? 'GOLPE CARREGADO MÁX!' : 'Golpe carregado', ELEM[d.elem]); }
+        if (lv) { this.startMove(CHARGED[lv - 1]); if (lv > 1) stat('charged'); pop(this.x, this.y - 92, lv > 1 ? 'GOLPE CARREGADO MÁX!' : 'Golpe carregado', ELEM[d.elem]); }
         else this.state = 'idle';
         this.chargeT = 0;
       }
@@ -508,7 +588,7 @@ class Hero {
         this.state = 'dash'; this.t = 0; this.inv = 14; this.dashCd = 36; if (mv) this.face = mv;
         burst(this.x, this.y - 10, '#ffffff', 5, 2);
       } else if (KP.atk) {
-        if (this.air && K.down) this.startMove(DIVE);
+        if (this.air && K.down) { this.startMove(DIVE); stat('dives'); }
         else if (this.air) this.startMove(d.air);
         else if (this.sprint && mv) { this.startMove(RUSH); this.sprint = false; }
         else if (K.up) this.startMove(d.launcher);
@@ -1191,7 +1271,7 @@ class Enemy {
   die(fromDot) {
     if (this.dead) return;
     this.dead = true; this.vx = this.face * -2; this.vy = -4;
-    game.kills++; game.score += this.T.score * (1 + Math.min(game.combo, 50) / 50 | 0);
+    game.kills++; stat('kills'); if (this.T.boss) stat('bosses'); game.score += this.T.score * (1 + Math.min(game.combo, 50) / 50 | 0);
     const T = this.T;
     for (let i = 0; i < T.gold; i++) items.push(new Item('coin', this.x + rnd(-10, 10), this.y - 30, rnd(-2, 2), rnd(-5, -3)));
     const r = Math.random();
@@ -1273,7 +1353,7 @@ function damageEnemy(e, hero, m, dir) {
   if (el === 'luz' && !hero.dead && Math.random() < 0.3) hero.hp = Math.min(hero.maxHp, hero.hp + 1);
   e.hp -= dmg; e.flash = 6;
   pop(e.x + rnd(-6, 6), e.y - META[e.T.s][3] * e.sc - 4, dmg + (crit ? '!' : ''), crit ? '#ffd24a' : '#ffffff', crit || dmg > 25);
-  game.combo++; game.comboT = 120; game.maxCombo = Math.max(game.maxCombo, game.combo);
+  game.combo++; game.comboT = 120; game.maxCombo = Math.max(game.maxCombo, game.combo); statMax('combo', game.combo);
   hero.sp = Math.min(100, hero.sp + (m.ult ? 0 : 3));
   const sparkName = (EFX[el] || EFX.fogo).spark;
   addFx(sparkName, e.x - dir * 4, e.y - 34 * e.sc, { sc: m.big ? 0.42 : 0.28, life: 12, rot: rnd(-1, 1) });
@@ -1440,7 +1520,7 @@ const ENDLESS = { id: 99, nome: 'Arena do Véu', sub: 'Sobreviva o quanto puder'
 
 let game = null;
 function teamDefs() {
-  const ks = (save.team || []).filter((k) => HEROES.some((h) => h.key === k)).slice(0, 3);
+  const ks = (save.team || []).filter((k) => HEROES.some((h) => h.key === k) && heroOpen(k)).slice(0, 3);
   if (!ks.length) ks.push('ren', 'yuki', 'kuro');
   return ks.map((k) => HEROES.find((h) => h.key === k));
 }
@@ -1493,7 +1573,7 @@ function callAssist() {
   if (!mates.length) return;
   const m = mates[(game.assistN = (game.assistN || 0) + 1) % mates.length], d = m.d, f = hr.face;
   const E = EFX[d.elem] || EFX.fogo, col = ELEM[d.elem];
-  game.assistCd = 420;
+  game.assistCd = 420; stat('assists');
   const sx = hr.x - f * 30, fr = d.fr ? (d.fr.atk || d.fr.idle)[0] : d.s + '_atk2';
   const a = addFx(fr, sx, GROUND, { life: 34, flip: f < 0, add: false, vx: f * 3.2 });
   a.solid = 1;
@@ -1531,7 +1611,7 @@ function stageLogic() {
   if (st.endless) {
     game.minX = 0; game.maxX = st.len;
     if (alive === 0 && game.waveDelay-- <= 0) {
-      game.wave++;
+      game.wave++; statMax('wave', game.wave);
       game.level = Math.floor(game.wave / 3);
       const pool = ['slime_g', 'ninja', 'goblin', 'imp', 'slime_b', 'skel_y', 'ronin', 'mush', 'ghost', 'wolf', 'skel', 'oni_red', 'oni_purple', 'wisp', 'zombie', 'kitsune', 'monk',
         'cult', 'fire', 'demon', 'skull_k', 'eye', 'wyvern', 'troll', 'knight_w', 'imp_p', 'eye_t', 'golem_d', 'knight_b', 'golem_w', 'turtle'];
@@ -1584,7 +1664,7 @@ const titleScene = {
     if (KP.mute) { save.mute = !save.mute; persist(); }
     if (KP.tap) {
       const [x, y] = KP.tap;
-      opts.forEach((o, i) => { if (Math.abs(y - (196 + i * 22)) < 10 && Math.abs(x - W / 2) < 120) { this.sel = i; KP.ok = true; } });
+      opts.forEach((o, i) => { if (Math.abs(y - (190 + i * 20)) < 9 && Math.abs(x - W / 2) < 120) { this.sel = i; KP.ok = true; } });
     }
     if (KP.ok || KP.atk || KP.jump) { sfx('ui'); opts[this.sel].go(); }
   },
@@ -1592,6 +1672,7 @@ const titleScene = {
     return [
       { t: 'Modo História', go: () => setScene(mapScene) },
       { t: 'Equipe: ' + teamDefs().map((d) => d.nome).join(', '), go: () => setScene(teamScene) },
+      { t: 'Desafios · heróis ' + HEROES.filter((h) => heroOpen(h.key)).length + '/' + HEROES.length, go: () => setScene(chalScene) },
       { t: 'Dojo (melhorias) · ouro ' + save.gold, go: () => setScene(dojoScene) },
       { t: 'Arena do Véu (sem fim)', go: () => { newGame(ENDLESS, mapScene.diff); setScene(stageScene); } },
       { t: 'Dificuldade: ' + DIFFS[mapScene.diff].nome, go: () => { const k = Object.keys(DIFFS); mapScene.diff = k[(k.indexOf(mapScene.diff) + 1) % k.length]; } },
@@ -1611,10 +1692,10 @@ const titleScene = {
     const opts = this.opts();
     opts.forEach((o, i) => {
       const s = i === this.sel;
-      if (s) { ctx.fillStyle = 'rgba(255,210,74,.15)'; ctx.fillRect(W / 2 - 150, 187 + i * 22, 300, 18); }
-      text((s ? '» ' : '') + o.t + (s ? ' «' : ''), W / 2, 196 + i * 22, 12, s ? '#ffd24a' : '#d0d4f0');
+      if (s) { ctx.fillStyle = 'rgba(255,210,74,.15)'; ctx.fillRect(W / 2 - 150, 181 + i * 20, 300, 18); }
+      text((s ? '» ' : '') + o.t + (s ? ' «' : ''), W / 2, 190 + i * 20, 12, s ? '#ffd24a' : '#d0d4f0');
     });
-    text(touchMode ? 'Toque numa opção' : '↑↓ escolher · Enter/Z confirmar', W / 2, 330, 10, '#8f96c0');
+    text(touchMode ? 'Toque numa opção' : '↑↓ escolher · Enter/Z confirmar', W / 2, 333, 10, '#8f96c0');
     text('Ouro guardado: ' + save.gold + ' (gaste no Dojo)', W / 2, 346, 9, '#6f76a0');
   },
 };
@@ -1675,12 +1756,72 @@ const dojoScene = {
   },
 };
 
+function drawLock(x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = '#c8c8e0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -6, 6, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#c8c8e0'; ctx.fillRect(-9, -6, 18, 14); ctx.fillStyle = '#2a2740'; ctx.fillRect(-1.5, -2, 3, 6);
+  ctx.restore();
+}
+const chalScene = {
+  t: 0, scroll: 0, sel: 0,
+  enter() { this.t = 0; checkUnlocks(); },
+  rows() { return CHALLENGES.map((c, i) => ({ c, i, done: chDone(c, i), pr: c.p() })); },
+  update() {
+    this.t++;
+    const n = CHALLENGES.length;
+    if (KP.up) this.sel = Math.max(0, this.sel - 1);
+    if (KP.down) this.sel = Math.min(n - 1, this.sel + 1);
+    if (KP.left) this.sel = Math.max(0, this.sel - 6);
+    if (KP.right) this.sel = Math.min(n - 1, this.sel + 6);
+    if (KP.pause || KP.ok || KP.sp || KP.atk) { setScene(titleScene); return; }
+    this.scroll = clamp(this.sel - 3, 0, n - 7);
+    if (KP.tap) {
+      const [x, y] = KP.tap;
+      if (y < 40) { setScene(titleScene); return; }
+      if (y > 320) this.sel = Math.min(n - 1, this.sel + 7); else if (y > 60 && y < 80) this.sel = Math.max(0, this.sel - 7);
+      this.scroll = clamp(this.sel - 3, 0, n - 7);
+    }
+  },
+  draw() {
+    drawBackdrop(this.t * 0.3, 'rgba(20,10,60,.4)');
+    ctx.fillStyle = 'rgba(5,5,18,.8)'; ctx.fillRect(0, 0, W, H);
+    const rows = this.rows(), done = rows.filter((r) => r.done).length;
+    text('DESAFIOS', W / 2, 22, 18, '#ffd24a', '#5a1010');
+    text('‹ voltar', 40, 18, 10, '#8f96c0');
+    text(done + '/' + rows.length + ' cumpridos', W - 16, 22, 10, '#cfd8ff', null, 'right');
+    rows.slice(this.scroll, this.scroll + 7).forEach((r, k) => {
+      const y = 62 + k * 38, i = this.scroll + k, sel = i === this.sel, { c } = r, [cu, go] = r.pr;
+      ctx.fillStyle = r.done ? 'rgba(125,255,138,.10)' : sel ? 'rgba(255,210,74,.14)' : 'rgba(255,255,255,.05)';
+      ctx.fillRect(20, y - 16, W - 40, 34);
+      if (sel) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(20.5, y - 15.5, W - 41, 33); }
+      if (c.hero) {
+        const d = HEROES.find((h) => h.key === c.hero);
+        ctx.save(); ctx.beginPath(); ctx.rect(26, y - 13, 28, 28); ctx.clip();
+        if (r.done) drawPortrait(d, 26, y - 13, 28); else { ctx.fillStyle = '#1a1830'; ctx.fillRect(26, y - 13, 28, 28); }
+        ctx.restore(); if (!r.done) drawLock(40, y + 2, 0.7);
+        ctx.strokeStyle = ELEM[d.elem]; ctx.strokeRect(26.5, y - 12.5, 27, 27);
+        text(r.done ? 'Herói: ' + d.nome : 'Herói secreto', 62, y - 6, 9, r.done ? ELEM[d.elem] : '#aab', null, 'left');
+      } else {
+        spr('i_coin', 40, y + 12, { screen: 1, sc: 0.36 });
+        text('+' + c.gold + ' ouro', 62, y - 6, 9, '#ffd24a', null, 'left');
+      }
+      text(c.txt, 62, y + 8, 10, r.done ? '#9fe0a8' : '#fff', null, 'left');
+      const v = Math.min(cu, go) / go;
+      if (r.done) text('✔ FEITO', W - 32, y + 1, 11, '#7dff8a', null, 'right');
+      else { bar(W - 150, y - 1, 90, 6, v, '#5aa0ff'); text(Math.min(cu, go) + '/' + go, W - 32, y + 2, 9, '#cfd8ff', null, 'right'); }
+    });
+    if (this.scroll > 0) text('▲', W / 2, 44, 10, '#8f96c0');
+    if (this.scroll < rows.length - 7) text('▼', W / 2, 334, 10, '#8f96c0');
+    text(touchMode ? 'Toque em ▲▼ para rolar · topo volta' : '↑↓ rolar · Esc voltar', W / 2, 349, 9, '#8f96c0');
+  },
+};
 const teamScene = {
   cur: 0, pick: [], t: 0,
   enter() { this.t = 0; this.pick = teamDefs().map((d) => d.key); },
   cell(i) { return [62 + (i % 6) * 103, 70 + ((i / 6) | 0) * 92]; },
   toggle(i) {
     const k = HEROES[i].key, j = this.pick.indexOf(k);
+    if (!heroOpen(k)) { sfx('hurt'); return; }
     if (j >= 0) this.pick.splice(j, 1);
     else if (this.pick.length < 3) this.pick.push(k);
     else { this.pick.shift(); this.pick.push(k); }
@@ -1713,69 +1854,168 @@ const teamScene = {
       ctx.strokeStyle = cur ? '#fff' : j >= 0 ? '#ffd24a' : ELEM[d.elem] + '66'; ctx.lineWidth = cur ? 2 : 1;
       ctx.strokeRect(x - 50, y - 42, 100, 86);
       const fr = d.fr ? d.fr.idle[(this.t / 24 | 0) % d.fr.idle.length] : d.s + '_idle' + ((this.t / 9 | 0) % 4);
-      const m = META[fr], sc = Math.min(1, 62 / m[3], 90 / m[2]);
+      const m = META[fr], sc = Math.min(1, 62 / m[3], 90 / m[2]), open = heroOpen(d.key);
       ctx.save(); ctx.beginPath(); ctx.rect(x - 49, y - 41, 98, 84); ctx.clip();
-      spr(fr, x, y + 22, { screen: 1, sc, flash: cur ? 0.08 : 0 });
+      spr(fr, x, y + 22, { screen: 1, sc, flash: open ? (cur ? 0.08 : 0) : 0, tint: open ? null : 'rgba(10,10,26,.92)' });
       ctx.restore();
-      text(d.nome, x, y + 32, 10, '#fff');
+      if (!open) drawLock(x, y - 6, 1);
+      text(open ? d.nome : '???', x, y + 32, 10, open ? '#fff' : '#778');
       ctx.fillStyle = ELEM[d.elem]; ctx.fillRect(x - 46, y - 38, 6, 6);
       if (j >= 0) text(String(j + 1), x + 40, y - 32, 12, '#ffd24a');
     });
     const d = HEROES[this.cur];
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 300, W, 60);
     text(d.nome + ' — ' + d.titulo + ' · ' + (ELEM_NOME[d.elem] || d.elem), 12, 312, 11, ELEM[d.elem], null, 'left');
-    text('Especial: ' + d.special.nome + ' · Máximo: ' + d.ult.nome + ' · Vida ' + d.hp, 12, 328, 9, '#cfd8ff', null, 'left');
+    if (heroOpen(d.key)) text('Especial: ' + d.special.nome + ' · Máximo: ' + d.ult.nome + ' · Vida ' + d.hp, 12, 328, 9, '#cfd8ff', null, 'left');
+    else { const c = CHALLENGES.find((c) => c.hero === d.key), [cu, go] = c.p();
+      text('BLOQUEADO — ' + c.txt + ' (' + Math.min(cu, go) + '/' + go + ')', 12, 328, 9, '#ff9a7a', null, 'left'); }
     text(touchMode ? 'Toque para escolher' : 'Setas · Z escolher · Enter confirmar', 12, 344, 9, '#8f96c0', null, 'left');
     ctx.fillStyle = this.pick.length ? '#ffd24a' : '#555'; ctx.fillRect(W - 130, 318, 116, 28);
     text('PRONTO', W - 72, 332, 12, '#201000', null);
   },
 };
-const MAPC = (i) => [86 + (i % 4) * 156, 122 + ((i / 4) | 0) * 134];
 const MAP_ICON = ['house2', 'torii', 'sakura', 'm_oni_g', 'm_knight_w', 'm_demon', 'm_turtle'];
 const MAP_BOSS = ['e_ronin', 'e_shadow', 'e_ogre', 'b_golem', 'b_shogun', 'b_dragon', 'b_serpent'];
+const RANK_COR = { S: '#ffd24a', A: '#7dff8a', B: '#7fd4ff', C: '#c8c8d0' };
+// mapa: uma bolinha por fase ligadas por uma trilha; a última é a Arena
 const mapScene = {
-  sel: 0, diff: 'normal', t: 0,
-  enter() { this.t = 0; this.sel = Math.min(this.sel, save.unlocked - 1); },
+  sel: 0, diff: 'normal', t: 0, full: true,
+  enter() { this.t = 0; this.sel = Math.min(this.sel, STAGES.length); if (this.sel < STAGES.length && this.sel >= save.unlocked) this.sel = save.unlocked - 1; },
+  n() { return STAGES.length + 1; },
+  open(i) { return i >= STAGES.length || i < save.unlocked; },
+  // posições em coordenadas do canvas, conforme a orientação
+  L() {
+    if (!PORT) {
+      const P = [[58, 206], [134, 150], [214, 200], [292, 128], [374, 182], [454, 118], [534, 170], [604, 96]];
+      return { k: 1, r: 14, nodes: P.map(([x, y]) => [x + OX, y]), panel: [OX + 8, 234, W - 16, 108], top: 22 };
+    }
+    const k = 1.6, top = 30, py = CH - 250, span = py - 150 - 70, xs = [150, 360, 520, 400, 180, 300, 500, 330];
+    return { k, r: 24, nodes: xs.map((x, i) => [x, py - 40 - i * span / 7]), panel: [16, py + 6, CW - 32, 230], top };
+  },
+  play() {
+    const i = this.sel;
+    if (!this.open(i)) { sfx('hurt'); return; }
+    sfx('ui');
+    newGame(i >= STAGES.length ? ENDLESS : STAGES[i], this.diff); setScene(stageScene);
+  },
+  cycleDiff() { const k = Object.keys(DIFFS); this.diff = k[(k.indexOf(this.diff) + 1) % k.length]; sfx('ui'); },
   update() {
     this.t++;
-    const max = save.unlocked - 1;
+    const n = this.n(), L = this.L();
     if (KP.left) { this.sel = Math.max(0, this.sel - 1); sfx('ui'); }
-    if (KP.right) { this.sel = Math.min(max, this.sel + 1); sfx('ui'); }
-    if (KP.up && this.sel >= 4) { this.sel -= 4; sfx('ui'); }
-    if (KP.down && this.sel + 4 <= max) { this.sel += 4; sfx('ui'); }
-    if (KP.pause) setScene(titleScene);
-    if (KP.tap) {
-      const [x, y] = KP.tap;
-      STAGES.forEach((s, i) => { const [cx, cy] = MAPC(i); if (Math.abs(x - cx) < 72 && Math.abs(y - cy) < 60 && i <= max) { this.sel = i; KP.ok = true; } });
-      if (y < 40 && x < 100) setScene(titleScene);
+    if (KP.right) { this.sel = Math.min(n - 1, this.sel + 1); sfx('ui'); }
+    if (KP.up || KP.down) this.cycleDiff();
+    if (KP.pause) { setScene(titleScene); return; }
+    if (KP.tapC) {
+      const [x, y] = KP.tapC, [px, py, pw, ph] = L.panel;
+      let hit = -1;
+      L.nodes.forEach(([nx, ny], i) => { if (Math.hypot(x - nx, y - ny) < L.r + 14 * L.k) hit = i; });
+      if (hit >= 0) { if (hit === this.sel && this.open(hit)) KP.ok = true; else { this.sel = hit; sfx('ui'); } }
+      else if (x > px + pw - 130 * L.k && y > py + ph - 40 * L.k && y < py + ph) KP.ok = true;
+      else if (y < L.top + 18 * L.k && x < CW * 0.3) { setScene(titleScene); return; }
+      else if (y < L.top + 18 * L.k && x > CW * 0.6) this.cycleDiff();
     }
-    if (KP.ok || KP.atk) { sfx('ui'); newGame(STAGES[this.sel], this.diff); setScene(stageScene); }
+    if (KP.ok || KP.atk) this.play();
   },
   draw() {
-    drawBackdrop(200 + this.t * 0.2, 'rgba(20,10,60,.35)');
-    ctx.fillStyle = 'rgba(5,5,18,.6)'; ctx.fillRect(0, 0, W, H);
-    text('ESCOLHA A FASE', W / 2, 30, 20, '#ffd24a');
-    text('‹ voltar', 40, 18, 10, '#8f96c0');
-    text('Capítulo 1', 16, 60, 9, '#8f96c0', null, 'left');
-    text('Capítulo 2 — Universo do Véu', 16, 194, 9, '#8f96c0', null, 'left');
-    STAGES.forEach((s, i) => {
-      const [x, y] = MAPC(i), lock = i >= save.unlocked, sel = i === this.sel;
-      ctx.fillStyle = sel ? 'rgba(255,210,74,.18)' : 'rgba(255,255,255,.06)';
-      ctx.fillRect(x - 72, y - 56, 144, 116);
-      ctx.strokeStyle = sel ? '#ffd24a' : '#3a3f6a'; ctx.lineWidth = 2; ctx.strokeRect(x - 72, y - 56, 144, 116);
-      ctx.save(); ctx.beginPath(); ctx.rect(x - 71, y - 55, 142, 114); ctx.clip();
-      const m = META[MAP_ICON[i]], isc = Math.min(0.5, 70 / m[3]) * (i >= 3 ? 1.6 : 1);
-      spr(MAP_ICON[i], x - 32, y + 18, { screen: 1, sc: Math.min(isc, 80 / m[3]), alpha: lock ? 0.25 : 1 });
-      if (!lock) { const bm = META[MAP_BOSS[i]]; spr(MAP_BOSS[i], x + 38, y + 18, { screen: 1, sc: Math.min(0.55, 64 / bm[3]) }); }
-      ctx.restore();
-      text('Fase ' + s.id, x, y - 46, 9, '#aab');
-      text(lock ? '???' : s.nome, x, y + 32, 10, lock ? '#667' : '#fff');
-      const b = save.best[s.id];
-      if (b) text('Rank ' + b.rank + ' · ' + b.score, x, y + 48, 9, '#ffd24a');
-      if (lock) text('🔒', x, y - 12, 20, '#fff');
+    const L = this.L(), k = L.k, n = this.n(), t = this.t;
+    // fundo: o cenário da fase escolhida cobrindo a tela
+    const st = STAGES[Math.min(this.sel, STAGES.length - 1)], bgSt = this.sel >= STAGES.length ? ENDLESS : st;
+    const cs = Math.max(CW / W, CH / H);
+    ctx.save(); ctx.translate((CW - W * cs) / 2, (CH - H * cs) / 2); ctx.scale(cs, cs);
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    drawBackdrop(200 + t * 0.25, bgSt.tint, bgSt.bg); ctx.restore();
+    const g = ctx.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, 'rgba(5,5,18,.55)'); g.addColorStop(1, 'rgba(5,5,18,.85)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+    // cabeçalho
+    const cl = STAGES.filter((s) => save.best[s.id]).length;
+    text('MAPA DO VÉU', CW / 2, L.top, 18 * k, '#ffd24a', '#5a1010');
+    text('‹ voltar', 14 * k + OX * 0, L.top, 10 * k, '#8f96c0', null, 'left');
+    text('Dificuldade: ' + DIFFS[this.diff].nome + ' ⟳', CW - 14, L.top, 10 * k, '#cfd8ff', null, 'right');
+    text('Fases ' + cl + '/' + STAGES.length + ' · Rank S ' + ranksS() + ' · Heróis ' + HEROES.filter((h) => heroOpen(h.key)).length + '/' + HEROES.length,
+      CW / 2, L.top + 20 * k, 9 * k, '#aab');
+    // capítulos
+    if (!PORT) { text('Capítulo 1', OX + 134, 100, 9, '#8f96c0'); text('Capítulo 2 — Universo do Véu', OX + 420, 66, 9, '#8f96c0'); }
+    else { text('Capítulo 1', 20, L.nodes[0][1] - 44, 9 * k, '#8f96c0', null, 'left'); text('Capítulo 2 — Universo do Véu', 20, L.nodes[3][1] + 46, 9 * k, '#8f96c0', null, 'left'); }
+    // trilha pontilhada
+    for (let i = 0; i < n - 1; i++) {
+      const [x0, y0] = L.nodes[i], [x1, y1] = L.nodes[i + 1], done = i < STAGES.length && save.best[STAGES[i].id];
+      const mx = (x0 + x1) / 2 + (y1 - y0) * 0.25, my = (y0 + y1) / 2 - (x1 - x0) * 0.25;
+      const len = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(4, Math.round(len / (7 * k)));
+      ctx.fillStyle = done ? '#ffd24a' : 'rgba(200,200,230,.35)';
+      for (let j = 1; j < steps; j++) {
+        const u = j / steps, x = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * mx + u * u * x1, y = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * my + u * u * y1;
+        const pulse = done && ((j + (t >> 2)) % 6 === 0);
+        ctx.beginPath(); ctx.arc(x, y, (pulse ? 2.4 : 1.6) * k, 0, 7); ctx.fill();
+      }
+    }
+    // bolinhas
+    L.nodes.forEach(([x, y], i) => {
+      const arena = i >= STAGES.length, s2 = STAGES[i], best = arena ? save.best[99] : save.best[s2.id];
+      const open = this.open(i), sel = i === this.sel, r = L.r * (sel ? 1.18 : 1);
+      if (sel) { // halo giratório
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t / 40); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * k; ctx.setLineDash([5 * k, 4 * k]);
+        ctx.beginPath(); ctx.arc(0, 0, r + 7 * k, 0, 7); ctx.stroke(); ctx.restore();
+      }
+      if (open && !best && !arena) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t / 8); ctx.fillStyle = '#9fd0ff'; ctx.beginPath(); ctx.arc(x, y, r + 4 * k, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y + 2 * k, r, 0, 7); ctx.fill();
+      ctx.fillStyle = arena ? '#5a2a9a' : best ? RANK_COR[best.rank] || '#c8c8d0' : open ? '#24346e' : '#1a1830';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = sel ? '#fff' : open ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 2 * k; ctx.stroke();
+      if (arena) text('∞', x, y + 1, 15 * k, '#fff', null);
+      else if (best) text(best.rank, x, y + 1, 13 * k, '#201000', null);
+      else if (open) text(String(s2.id), x, y + 1, 12 * k, '#fff', null);
+      else drawLock(x, y + 3 * k, 0.75 * k);
+      // herói ligado a concluir esta fase
+      const ch = !arena && CHALLENGES.find((c) => c.hero && c.stage === s2.id);
+      if (ch) {
+        const d = HEROES.find((h) => h.key === ch.hero), got = heroOpen(d.key), hs = 18 * k, hx = x - hs / 2, hy = y - r - hs - 5 * k;
+        ctx.fillStyle = '#000'; ctx.fillRect(hx - 1, hy - 1, hs + 2, hs + 2);
+        ctx.save(); ctx.beginPath(); ctx.rect(hx, hy, hs, hs); ctx.clip();
+        if (got) drawPortrait(d, hx, hy, hs); else { ctx.fillStyle = '#1a1830'; ctx.fillRect(hx, hy, hs, hs); text('?', x, hy + hs / 2 + 1, 11 * k, ELEM[d.elem], null); }
+        ctx.restore(); ctx.strokeStyle = ELEM[d.elem]; ctx.lineWidth = 1; ctx.strokeRect(hx - 0.5, hy - 0.5, hs + 1, hs + 1);
+      }
+      if (!PORT || sel) text(arena ? 'Arena' : open ? s2.nome : '???', x, y + r + 9 * k, 8 * k, sel ? '#fff' : '#aab');
     });
-    text('Dificuldade: ' + DIFFS[this.diff].nome, W / 2, 330, 11, '#cfd8ff');
-    text(touchMode ? 'Toque numa fase' : 'Setas escolher · Enter jogar · Esc voltar', W / 2, 348, 9, '#8f96c0');
+    this.drawPanel(L);
+  },
+  drawPanel(L) {
+    const [px, py, pw, ph] = L.panel, k = L.k, i = this.sel, arena = i >= STAGES.length, st = STAGES[i], open = this.open(i);
+    ctx.fillStyle = 'rgba(8,8,22,.88)'; ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = arena ? '#a070ff' : '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+    // ilustração: à esquerda deitado, à direita (acima do botão) em pé
+    const ix = PORT ? px + pw - 110 : px + 50, iy = PORT ? py + ph - 64 : py + ph - 12, tx = PORT ? px + 16 : px + 108;
+    const lines = [];
+    if (arena) {
+      spr('torii', ix, iy, { screen: 1, sc: Math.min(0.5, 80 * k / META.torii[3]) });
+      const b = save.best[99];
+      lines.push(['Arena do Véu', 14, '#c9a0ff'], ['Ondas sem fim · chefe a cada 5 ondas', 9, '#cfd8ff'], ['10 chefes se revezam', 9, '#ffb0b0'],
+        [b ? 'Recorde: ' + b.rank + ' · ' + b.score + ' pts' : 'Ainda sem recorde', 10, '#ffd24a'], ['★ Onda 10 libera um herói · onda 20: +500 ouro', 9, '#9fd0ff']);
+    } else {
+      const m = META[MAP_ICON[i]];
+      if (open) {
+        spr(MAP_ICON[i], ix - 16 * k, iy, { screen: 1, sc: Math.min(0.9, 60 * k / m[3], 60 * k / m[2]) });
+        const bm = META[MAP_BOSS[i]]; spr(MAP_BOSS[i], ix + 22 * k, iy, { screen: 1, sc: Math.min(0.6, 56 * k / bm[3], 64 * k / bm[2]) });
+      } else drawLock(ix, iy - 30 * k, 1.6 * k);
+      const bz = st.zones.filter((z) => z.boss), boss = bz.length ? ETYPES[bz[bz.length - 1].boss].boss : '?';
+      const kinds = new Set(); st.zones.forEach((z) => z.waves.forEach((w) => w.forEach((e) => kinds.add(e))));
+      const b = save.best[st.id];
+      lines.push(['Fase ' + st.id + ' — ' + (open ? st.nome : '???'), 14, open ? '#fff' : '#889'], [open ? st.sub : 'Conclua a fase anterior para liberar', 9, '#cfd8ff']);
+      if (open) lines.push(['Chefe: ' + boss, 9, '#ffb0b0'], [kinds.size + ' tipos de inimigo · ' + bz.length + ' chefes e elites', 9, '#d8b0c0'],
+        [b ? 'Melhor: Rank ' + b.rank + ' · ' + b.score + ' pts' : 'Ainda não concluída', 10, b ? RANK_COR[b.rank] : '#aab']);
+      CHALLENGES.map((c, j) => [c, j]).filter(([c]) => c.stage === st.id).forEach(([c, j]) => {
+        const ok = chDone(c, j), d = c.hero && HEROES.find((h) => h.key === c.hero);
+        lines.push([(ok ? '✔ ' : '★ ') + 'Recompensa: ' + (d ? (ok ? 'herói ' + d.nome : 'herói secreto') : c.gold + ' ouro'), 9, ok ? '#7dff8a' : '#ffd24a']);
+      });
+    }
+    let y = py + 15 * k;
+    lines.forEach(([t, sz, c], q) => { text(t, tx, y, sz * k, c, null, 'left'); y += (q === 0 ? 17 : 14) * k; });
+    // botão jogar
+    const bw = 120 * k, bh = 30 * k, bx = px + pw - bw - 8 * k, by = py + ph - bh - 8 * k;
+    ctx.fillStyle = open ? '#ffd24a' : '#444'; ctx.fillRect(bx, by, bw, bh);
+    text(open ? 'JOGAR ►' : 'BLOQUEADA', bx + bw / 2, by + bh / 2 + 1, 12 * k, open ? '#201000' : '#999', null);
+    if (!PORT) text(touchMode ? 'Toque numa bolinha · toque de novo para jogar' : '←→ fase · ↑↓ dificuldade · Enter jogar · Esc voltar', CW / 2, 352, 8, '#8f96c0');
   },
 };
 
@@ -1798,6 +2038,7 @@ const stageScene = {
     timers = timers.filter((t) => { if (--t.n <= 0) { t.fn(); return false; } return true; });
     if (hitstop > 0) { hitstop--; updateFx(); return; }
     game.time++;
+    if (game.time % 90 === 0) checkUnlocks();
     if (game.tagCd > 0) game.tagCd--;
     if (game.comboT > 0 && --game.comboT === 0) game.combo = 0;
     if (KP.tag && !game.hero.dead && game.hero.state === 'atk') callAssist();
@@ -1869,7 +2110,6 @@ const stageScene = {
     if (slowmo > 0) { ctx.fillStyle = 'rgba(120,180,255,' + Math.min(0.14, slowmo / 200) + ')'; ctx.fillRect(0, 0, W, H); }
     if (flashScreen > 0) { ctx.globalAlpha = flashScreen / 20; ctx.fillStyle = flashColor; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; flashScreen--; }
     drawHUD();
-    if (touchMode) drawTouch();
     if (this.paused) {
       ctx.fillStyle = 'rgba(0,0,10,.7)'; ctx.fillRect(0, 0, W, H);
       text('PAUSA', W / 2, 150, 24, '#ffd24a');
@@ -1914,7 +2154,8 @@ function finishStage() {
   const prev = save.best[st.id];
   if (!prev || total > prev.score) save.best[st.id] = { rank, score: total };
   save.unlocked = Math.max(save.unlocked, Math.min(STAGES.length, st.id + 1));
-  save.gold += g.gold; persist();
+  save.gold += g.gold; if (g.dmgTaken < 60) stat('clean');
+  persist(); checkUnlocks();
   resultScene.data = { rank, secs, total, st, cleared: true };
   setScene(resultScene);
 }
@@ -1960,7 +2201,7 @@ const overScene = {
     text((this.sel === 1 ? '» ' : '') + 'Título', W / 2, 240, 13, this.sel === 1 ? '#ffd24a' : '#ccc');
   },
 };
-function setScene(s) { scene = s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
+function setScene(s) { if (scene) persist(); scene = s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
 
 // ------------------------------------------------------------ desenho do mundo
 function drawBackdrop(cx, tint, band) {
@@ -2062,6 +2303,15 @@ function drawPortrait(d, x, y, size) {
   ctx.drawImage(ATL[m[6]], m[0] + sx, m[1], hw, hw, x, y, size, size);
 }
 function drawHUD() {
+  if (!PORT) { hudLeft(); hudRight(touchMode && OX < 24 ? W - 40 : W - 14); }
+  hudGame();
+}
+function drawPortraitHUD() {
+  const sc = Math.min(1.55, (OY - 8) / 80);
+  ctx.save(); ctx.translate(4, 4); ctx.scale(sc, sc); hudLeft(); ctx.restore();
+  ctx.save(); ctx.translate(CW - 8, 6); ctx.scale(sc, sc); hudRight(0); ctx.restore();
+}
+function hudLeft() {
   const hr = game.hero;
   // retrato
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(6, 6, 54, 54);
@@ -2089,12 +2339,14 @@ function drawHUD() {
     const ok = !game.assistCd;
     text(ok ? 'ASSIST pronta (ataque+' + (touchMode ? '⇄' : 'Q') + ')' : 'assist ' + Math.ceil(game.assistCd / 60) + 's', 120, 76, 8, ok ? '#7dff8a' : '#889', null, 'left');
   }
-  // placar
-  const rx = touchMode ? W - 40 : W - 14;
+}
+function hudRight(rx) {
   text(String(game.score).padStart(7, '0'), rx, 14, 13, '#fff', null, 'right');
   spr('i_coin', rx - 52, 33, { screen: 1, sc: 0.3 });
   text(String(game.gold), rx, 32, 11, '#ffd24a', null, 'right');
   if (game.stage.endless) text('Onda ' + game.wave, rx, 48, 11, '#7fd4ff', null, 'right');
+}
+function hudGame() {
   // combo
   if (game.combo >= 2) {
     const s = 14 + Math.min(10, game.combo / 5);
@@ -2120,14 +2372,19 @@ function drawHUD() {
   }
 }
 function drawTouch() {
-  ctx.globalAlpha = 0.35;
+  if (PORT) {
+    const g = ctx.createLinearGradient(0, ZT - 4, 0, CH);
+    g.addColorStop(0, '#14122a'); g.addColorStop(1, '#07070f'); ctx.fillStyle = g; ctx.fillRect(0, ZT - 4, CW, CH - ZT + 4);
+    ctx.fillStyle = ELEM[game.hero.d.elem]; ctx.globalAlpha = 0.5; ctx.fillRect(0, ZT - 4, CW, 2); ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = PORT ? 0.55 : 0.35;
   ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(STICK.x, STICK.y, STICK.r, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
   const v = stickVec ? [clamp(stickVec[0], -STICK.r, STICK.r), clamp(stickVec[1], -STICK.r, STICK.r)] : [0, 0];
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(STICK.x + v[0] * 0.6, STICK.y + v[1] * 0.6, 16, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(STICK.x + v[0] * 0.6, STICK.y + v[1] * 0.6, STICK.r * 0.36, 0, 7); ctx.fill();
   for (const b of TB) {
     const on = K[b.a];
-    ctx.globalAlpha = on ? 0.7 : 0.35;
+    ctx.globalAlpha = on ? 0.75 : PORT ? 0.55 : 0.35;
     ctx.fillStyle = b.a === 'ult' && game.hero.sp >= 100 ? '#ffd24a' : '#000';
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -2138,10 +2395,16 @@ function drawTouch() {
 
 // ------------------------------------------------------------ laço
 function resize() {
-  const vw = innerWidth, vh = innerHeight;
-  let s = Math.min(vw / W, vh / H);
-  if (s >= 1) s = Math.floor(s * 4) / 4 || s;
-  cv.style.width = Math.round(W * s) + 'px'; cv.style.height = Math.round(H * s) + 'px';
+  const vw = innerWidth, vh = innerHeight, dpr = window.devicePixelRatio || 1;
+  PORT = vh > vw * 1.05;
+  if (PORT) { CW = W; CH = Math.round(clamp(W * vh / vw, H + 200, 1400)); OX = 0; OY = Math.round(clamp((CH - H) * 0.2, 70, 132)); }
+  else { CH = H; CW = Math.round(clamp(H * vw / vh, W, 860)); OX = Math.round((CW - W) / 2); OY = 0; }
+  const s = Math.min(vw / CW, vh / CH);
+  // resolução real do aparelho (nítido em telas retina), sempre múltiplo inteiro do pixel lógico
+  PIX = Math.max(1, Math.min(4, Math.round(s * dpr)));
+  cv.width = CW * PIX; cv.height = CH * PIX;
+  cv.style.width = Math.round(CW * s) + 'px'; cv.style.height = Math.round(CH * s) + 'px';
+  layoutTouch();
 }
 addEventListener('resize', resize); resize();
 
@@ -2151,9 +2414,28 @@ function step() {
   for (const k in KP) delete KP[k];
 }
 function render() {
-  if (!isReady()) { ctx.fillStyle = '#0b0c1c'; ctx.fillRect(0, 0, W, H); text('Carregando…', W / 2, H / 2, 14, '#fff'); return; }
-  ctx.imageSmoothingEnabled = false;
-  scene.draw();
+  ctx.setTransform(PIX, 0, 0, PIX, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#07070f'; ctx.fillRect(0, 0, CW, CH);
+  if (!isReady()) { text('Carregando…', CW / 2, CH / 2, 14, '#fff'); return; }
+  if (scene.full) scene.draw();
+  else {
+    const vy = viewY();
+    if (vy > 0 && vy !== OY || (PORT && scene !== stageScene)) { // menus em pé: cenário cobre a tela inteira
+      const cs = CH / H; ctx.save(); ctx.translate((CW - W * cs) / 2, 0); ctx.scale(cs, cs);
+      drawBackdrop(game ? camX : 0, 'rgba(10,8,30,.5)', game && game.stage.bg); ctx.restore();
+      ctx.fillStyle = 'rgba(5,5,18,.72)'; ctx.fillRect(0, 0, CW, CH);
+    }
+    ctx.save(); ctx.translate(OX, vy); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    scene.draw(); ctx.restore();
+    if (OX > 0) { // bordas laterais: continua o cenário escurecido
+      ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(OX - 1, 0, 1, CH); ctx.fillRect(OX + W, 0, 1, CH);
+    }
+    if (scene === stageScene || scene === overScene) {
+      if (PORT) drawPortraitHUD();
+      if (touchMode && scene === stageScene && !stageScene.paused) drawTouch();
+    }
+  }
+  drawToasts();
 }
 let last = performance.now(), acc = 0;
 function loop(now) {
@@ -2164,6 +2446,10 @@ function loop(now) {
   while (acc >= 1000 / 60 && n < 4) { step(); acc -= 1000 / 60; n++; }
   render();
 }
+if (!save.heroes) { // saves antigos: mantém quem já estava na equipe
+  save.heroes = BASE_HEROES.concat((save.team || []).filter((k) => !BASE_HEROES.includes(k)));
+}
+checkUnlocks();
 setScene(titleScene);
 requestAnimationFrame(loop);
 
@@ -2172,7 +2458,7 @@ window.V2 = {
   get game() { return game; }, get scene() { return scene; }, get projs() { return projs; }, K, KP, STAGES, ENDLESS, HEROES, ETYPES,
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
-  scenes: { titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene }, setScene, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
-  ready: () => isReady(),
+  scenes: { titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
+  ready: () => isReady(), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
 };
 })();

@@ -10,6 +10,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   p.on('pageerror', (e) => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1]));
   await p.goto('http://localhost:8765/index.html');
   await p.waitForFunction(() => window.V2 && V2.ready());
+  await p.evaluate(() => { V2.save.heroes = V2.HEROES.map((h) => h.key); });
   await p.evaluate(() => { window.__manual = true; localStorage.clear(); V2.save.up = {}; V2.save.gold = 0; });
   const setup = (team, etype = 'ninja') => p.evaluate(([team, etype]) => {
     V2.save.team = team; V2.start(99);
