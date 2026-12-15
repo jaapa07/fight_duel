@@ -1,11 +1,11 @@
-// Toque real no celular deitado e em pé: título → mapa → JOGAR → joystick e botão Z.
+// Toque simulado no celular deitado e em pé: título → mapa → JOGAR → joystick e botão Z.
 const { chromium, devices } = require('playwright');
 require('fs').mkdirSync(__dirname + '/out', { recursive: true });
 const OUT = __dirname + '/out/';
 (async () => {
   const b = await chromium.launch({executablePath: process.env.CHROME});
   let fail = 0;
-  for (const [nome, dev] of [['deitado', devices['iPhone 13 landscape']], ['em_pe', devices['iPhone 13']]]) {
+  for (const [nome, dev] of [['deitado', devices['iPhone 13 landscape']], ['em_pe', devices['iPhone 13']], ['android', devices['Pixel 7']], ['android_deitado', {...devices['Pixel 7'], viewport:{width:915,height:412}}]]) {
     const ctx = await b.newContext({ ...dev });
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
@@ -13,10 +13,10 @@ const OUT = __dirname + '/out/';
     await p.waitForFunction(() => window.V2 && V2.ready());
     await p.waitForTimeout(300);
     const L = await p.evaluate(() => V2.layout());
-    const box = await p.locator('canvas').boundingBox();
+    const box = await p.locator('#cv').boundingBox();
     const tap = async (cx, cy) => p.touchscreen.tap(box.x + cx * box.width / L.CW, box.y + cy * box.height / L.CH);
     const vy = L.PORT ? Math.round((L.CH - 360) / 2) : L.OY;
-    await tap(L.PORT ? 320 : L.OX + 150, L.PORT ? L.CH - 48 - 8.5 * Math.min(60,(L.CH-280)/9) : 101); await p.waitForTimeout(300);           // Modo História
+    await p.locator('[data-id=map]').tap(); await p.waitForTimeout(300);
     const map = await p.evaluate(() => V2.scene === V2.scenes.mapScene);
     const btn = await p.evaluate(() => { const [px, py, pw, ph] = V2.scenes.mapScene.L().panel, k = V2.scenes.mapScene.L().k;
       return [px + pw - 68 * k, py + ph - 23 * k]; });

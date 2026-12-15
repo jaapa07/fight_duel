@@ -13,11 +13,11 @@ with sync_playwright() as pw:
   ev=p.evaluate
   ev("window.__manual=true;V2.step();window.S=V2.scenes;window.j=V2.save.journey")
   def tap(x,y,steps=1,full=False):
-   pos=ev("""([x,y,f])=>{const {CW,CH,OX,PORT}=V2.layout(),r=document.querySelector('canvas').getBoundingClientRect();return [r.x+(x+OX)*r.width/CW,r.y+(y+(PORT&&!f?Math.round((CH-360)/2):0))*r.height/CH]}""",[x,y,full])
+   pos=ev("""([x,y,f])=>{const {CW,CH,OX}=V2.layout(),r=document.querySelector('canvas').getBoundingClientRect(),[cx,cy]=f?[x+OX,y]:V2.toCanvas(x,y);return [r.x+cx*r.width/CW,r.y+cy*r.height/CH]}""",[x,y,full])
    p.touchscreen.tap(*pos)
    ev('V2.step('+str(steps)+')')
   layout=ev('V2.layout()')
-  tap(152,layout['CH']-48-5.5*min(60,(layout['CH']-280)/9) if layout['PORT'] else 179,1,True)
+  p.locator('[data-id=town]').tap();ev('V2.step()')
   assert ev('V2.scene===S.village')
   tap(300,215,36)
   assert ev('V2.scene===S.lodge&&S.lodge.tab===0')
@@ -42,7 +42,8 @@ with sync_playwright() as pw:
    if(v.region!==4)throw Error('cave');v.interact('treasure1');v.interact('return1');V2.step();
   }""")
   assert ev('V2.save.gold===350&&j.bag.includes(11)&&j.bag.includes(7)&&j.visits.length===2')
-  tap(569,22);tap(550,90);tap(550,90)
+  row=(350,101) if layout['PORT'] else (550,90)  # botão de resgate da 1ª linha (em pé a lista é estreita)
+  tap(569,22);tap(*row);tap(*row)
   assert ev('V2.save.gold===390')
   ev("V2.start(0);V2.step();")
   assert ev('V2.game.hero.maxHp===176&&V2.game.hero.power()>1.48')
@@ -56,7 +57,7 @@ with sync_playwright() as pw:
     if(j.bosses.length!==10)throw Error('boss count');
   }""")
   ev('S.lodge.open(2);V2.step();Object.assign(j.daily.counts,{kills:9,casts:9,phase:2,coins:30,combo:20,tag:4,boss:1,dodge:7,hits:30})')
-  tap(556,90);tap(556,90)
+  tap(*row);tap(*row)
   assert ev('j.daily.paid.length===1')
   ev('j.daily.day--;V2.step()')
   assert ev('j.daily.paid.length===0')

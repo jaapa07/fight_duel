@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         return p
     p=page()
     ev=p.evaluate
-    ev('V2.KP.down=true;V2.step();V2.KP.down=true;V2.step();V2.KP.ok=true;V2.step()')
+    p.locator('[data-id=evolve]').click();ev('V2.step()')
     assert ev('V2.scene===V2.scenes.evolutionScene')
     ev('V2.KP.ok=true;V2.step(12)')
     assert ev('V2.scene.preview&&!V2.save.xp.ren')

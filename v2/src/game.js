@@ -30,6 +30,7 @@ for (const [k, src] of Object.entries(SRCS)) {
 }
 const isReady = () => loaded >= NIMG;
 function onLoaded() {
+  menuArt();home.hidden=scene!==titleScene;
   ATL = [IMG.atlas, IMG.atlas2, IMG.atlas3];
   poses=RoninPoses(HEROES,ATL,META);
   whites = ATL.map((a) => {
@@ -231,6 +232,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (!AC || AC.state === 'suspended') sfx('none');
   const [x, y] = toLogical(e);
   KP.tap = [x - OX, y - viewY()]; KP.tapC = [x, y];
+  if (portMap) { const q = portTap(x, y); if (q) KP.tap = q; else delete KP.tap; }
   if (!touchMode || scene !== stageScene || stageScene.paused) return;
   const t = { x, y };
   if (PORT ? x < CW * 0.42 && y > ZT : x < OX + W * 0.4 && y > OY + 150) t.stick = true;
@@ -2036,19 +2038,107 @@ function bossPrize(e){
  }
 }
 // Janelas da vila. Coordenadas de toque e de desenho usam o mesmo espaço.
-function chip(x,y,w,h,label,selected=false,size=11){
- shade(x,y,w,h,selected?'#b43251':'#302643',selected?'#702039':'#17132c');
- ctx.fillStyle=selected?'#ffcf7c':'#564665';ctx.fillRect(x,y,3,h);
- text(label,x+w/2,y+h/2+1,size,selected?'#fff4cf':'#e5dff8',null);
+// ---- kit visual dos menus: a mesma linguagem do menu inicial (cartões arredondados, borda dourada, vermelho de destaque)
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));else ctx.rect(x,y,w,h);}
+function card(x,y,w,h,o={}){
+ const r=o.r??Math.min(7,h/4);
+ ctx.fillStyle='#05041299';rr(x,y+2,w,h,r);ctx.fill();
+ const g=ctx.createLinearGradient(x,y,x+w*.35,y+h);
+ const c=o.primary?['#cf3d38','#7c1834']:o.gold?['#ffd884','#e09b3c']:o.done?['#1d3b39','#112325']:o.dim?['#1a1729e8','#100e1ee8']:o.sel?['#3e3052','#221a3a']:['#29243cf2','#151329f2'];
+ g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;rr(x,y,w,h,r);ctx.fill();
+ if(!o.flat){ctx.fillStyle='#ffffff10';ctx.fillRect(x+r,y+1,w-2*r,1);}
+ ctx.lineWidth=1;ctx.strokeStyle=o.sel?'#ffd27c':o.primary?'#f6b069':o.border||'#bfb0c64d';rr(x+.5,y+.5,w-1,h-1,r);ctx.stroke();
+ if(o.sel){ctx.strokeStyle='#ffdb8538';ctx.lineWidth=3;rr(x-2,y-2,w+4,h+4,r+2);ctx.stroke();ctx.lineWidth=1;}
+ if(o.accent){ctx.fillStyle=o.accent;rr(x+3,y+h*.22,3,h*.56,2);ctx.fill();}
 }
+function chip(x,y,w,h,label,selected=false,size=11){
+ card(x,y,w,h,{primary:selected,sel:selected});
+ if(label)text(label,x+w/2,y+h/2+1,size,selected?'#fff4dc':'#e9e3f8',null);
+}
+// título em serifa, como no menu inicial
+function title(t,x,y,size=17,color='#fff1cf'){
+ ctx.font='bold '+size+'px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#4f172d';ctx.fillText(t,x,y+2);ctx.fillStyle=color;ctx.fillText(t,x,y);
+}
+// cabeçalho padrão: botão de voltar (8,8,76,29) e título no centro. As cenas tratam o toque em x<100, y<45.
+function menuHead(t,back='‹ Menu'){
+ shade(0,0,W,50,'#06071acc','#06071a00',true);
+ card(8,8,76,29,{r:14});text(back,46,23,11,'#fff1da',null);
+ title(t,W/2,23,18);
+}
+function pill(x,y,label,color='#ffdb85',size=10){
+ ctx.font='bold '+size+'px "Trebuchet MS", Verdana, sans-serif';
+ const w=ctx.measureText(label).width+14;
+ ctx.fillStyle='#0c0a1fdc';rr(x-w/2,y-size*.85,w,size*1.7,size);ctx.fill();
+ ctx.strokeStyle=color+'66';ctx.stroke();text(label,x,y+1,size,color,null);return w;
+}
+function coins(x,y,n,align='right',size=11){
+ const s=String(n.toLocaleString?n.toLocaleString('pt-BR'):n);
+ ctx.font='bold '+size+'px "Trebuchet MS", Verdana, sans-serif';
+ const w=ctx.measureText(s).width,ix=align==='right'?x-w-10:x+6;
+ spr('i_coin',ix,y+size*.42,{screen:1,sc:size*.03});
+ text(s,align==='right'?x:x+14,y+1,size,'#ffdb85',null,align==='right'?'right':'left');
+}
+function wrapText(t,x,y,maxW,size,color,lh=size*1.3){
+ ctx.font='bold '+size+'px "Trebuchet MS", Verdana, sans-serif';
+ const words=String(t).split(' '),lines=[''];
+ for(const w of words){const tryL=lines[lines.length-1]?lines[lines.length-1]+' '+w:w;if(ctx.measureText(tryL).width>maxW&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=tryL;}
+ const y0=y-(lines.length-1)*lh/2;
+ lines.forEach((l,i)=>text(l,x,y0+i*lh,size,color,null,'left'));
+}
+// dica de controles no rodapé
+function hint(t,x=W/2,y=347){text(t,x,y,9,'#a9a2c4',null);}
+// Fundo dos menus: desenhado uma vez cobrindo o canvas inteiro (sem faixas laterais nem emendas).
+let MENUBG=false;
+function veil(c){if(!MENUBG){ctx.fillStyle=c;ctx.fillRect(0,0,W,H);}}
+function coverBackdrop(args,dark='rgba(7,6,20,.74)'){
+ const cs=Math.max(CW/W,CH/H);
+ ctx.save();ctx.translate((CW-W*cs)/2,(CH-H*cs)/2);ctx.scale(cs,cs);ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+ drawBackdrop(...args);ctx.restore();
+ const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,dark);g.addColorStop(1,'rgba(5,4,15,.9)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+}
+// Celular em pé: cada menu recorta blocos (sx,sy,sw,sh[,escala máx.]) da tela 640×360 e empilha em linhas ampliadas.
+let portMap=null;
+function portLayout(rows){
+ const gap=12,pad=14,avail=CW-2*pad;
+ const R=rows.filter(r=>r&&r.length).map(row=>{
+   const sum=row.reduce((a,r)=>a+r[2],0),s=Math.min(avail/(sum+gap*(row.length-1)/2),...row.map(r=>r[4]||2.2));
+   return {row,s,h:Math.max(...row.map(r=>r[3]))*s};
+ });
+ const total=R.reduce((a,r)=>a+r.h,0),f=Math.min(1,(CH-2*pad-gap*(R.length-1))/total);
+ let y=Math.max(pad,(CH-total*f-gap*(R.length-1))/2);
+ const out=[];
+ for(const r of R){
+   const s=r.s*f,w=r.row.reduce((a,q)=>a+q[2]*s,0)+gap*(r.row.length-1);
+   let x=(CW-w)/2;
+   for(const [sx,sy,sw,sh] of r.row){out.push({sx,sy,sw,sh,s,dx:x,dy:y+(r.h*f-sh*s)/2});x+=sw*s+gap;}
+   y+=r.h*f+gap;
+ }
+ return out;
+}
+function portTap(x,y){
+ for(const m of portMap||[])
+   if(x>=m.dx&&x<m.dx+m.sw*m.s&&y>=m.dy&&y<m.dy+m.sh*m.s)return [m.sx+(x-m.dx)/m.s,m.sy+(y-m.dy)/m.s];
+ return null;
+}
+function drawPort(s,rows){
+ portMap=portLayout(rows);
+ for(const m of portMap){
+   ctx.save();ctx.translate(m.dx,m.dy);ctx.scale(m.s,m.s);
+   rr(0,0,m.sw,m.sh,10/m.s);ctx.fillStyle='#0b0a1dd0';ctx.fill();ctx.strokeStyle='#bfb0c62e';ctx.lineWidth=1/m.s;ctx.stroke();
+   ctx.clip();ctx.translate(-m.sx,-m.sy);s.draw();ctx.restore();
+ }
+}
+const HEAD=[[0,3,92,40],[190,3,260,40]];
 const panels=['Talentos','Equipamento','Missões','Conquistas'];
 const lodge={
- open(tab){this.tab=tab;this.i=0;this.d=teamDefs()[0];this.t=0;this.msg='';setScene(this);},
+ open(tab){this.origin=scene===titleScene?titleScene:village;this.tab=tab;this.i=0;this.d=teamDefs()[0];this.t=0;this.msg='';setScene(this);},
  select(tab){this.tab=(tab+4)%4;this.i=0;this.msg='';},
  update(){
    this.t++;
    const [x,y]=KP.tap||[-1,-1],a=this.tab;
-   if(KP.pause||(x>=0&&x<90&&y>=0&&y<43))return setScene(village);
+   if(KP.pause||(x>=0&&x<90&&y>=0&&y<43))return setScene(this.origin);
    if(y>=5&&y<41&&x>=91&&x<627)return this.select(Math.floor((x-91)/134));
    if(KP.sp||KP.ult)return this.select(a+(KP.sp?-1:1));
    if(a<2&&(KP.tag||(y>=64&&y<217&&x>=0&&x<185))){
@@ -2061,22 +2151,35 @@ const lodge={
    if(a<2&&x>=190&&x<622&&y>=79&&y<244){
      this.i=Math.floor((x-190)/(432/cols))+cols*Math.floor((y-79)/55);this.msg='';
    }
-   if(a>=2&&x>25&&x<615&&y>=80&&y<80+36*n){
+   if(a>=2&&PORT&&x>20&&x<404&&y>=76&&y<76+50*n){
+     this.i=Math.floor((y-76)/50);this.msg='';if(x>290)KP.ok=true;
+   }else if(a>=2&&!PORT&&x>25&&x<615&&y>=80&&y<80+36*n){
      this.i=Math.floor((y-80)/36);this.msg='';if(x>496)KP.ok=true;
    }
-   if(KP.ok||KP.atk||(x>=462&&y>=286&&y<328)){
+   if(KP.ok||KP.atk||(a<2&&x>=462&&y>=286&&y<328)){
      this.msg=a===0?learn(this.d,this.i):a===1?buyWear(this.d,this.i):claim(a===3,this.i);
    }
  },
+ menu:true,
+ bg(){return [this.t*.2,null,'pano_lake'];},
+ port(){
+   const tabs=[[[0,3,356,40,1.7]],[[356,3,274,40,1.7]]];
+   if(this.tab>=2)return [...tabs,[[0,44,420,50*tasks(this.tab===3).length+60]]];
+   return [...tabs,[[0,44,186,200,1.9]],[[186,44,446,206]],[[0,250,450,48]],[[0,298,460,26]],[[456,284,168,42,2]]];
+ },
  draw(){
    const a=this.tab,i=this.i,d=this.d;
-   drawBackdrop(this.t*.2,null,'pano_lake');ctx.fillStyle='#09091beb';ctx.fillRect(0,0,W,H);
-   chip(8,8,76,29,'‹ Vila');panels.forEach((l,j)=>chip(91+134*j,8,129,29,l,j===a));
-   text(save.gold+' ouro',612,57,12,'#ffdb8e',null,'right');
+   drawBackdrop(this.t*.2,null,'pano_lake');veil('#09091beb');
+   shade(0,0,W,50,'#06071acc','#06071a00',true);
+   card(8,8,76,29,{r:14});text(this.origin===titleScene?'‹ Menu':'‹ Vila',46,23,11,'#fff1da',null);
+   panels.forEach((l,j)=>chip(91+134*j,8,129,29,l,j===a));
+   coins(PORT&&a>=2?400:612,57,save.gold);
    if(a<2){
+     card(6,48,176,194,{dim:true,border:ELEM[d.elem]+'66'});
+     halo(95,150,62,ELEM[d.elem],.3);
      text(d.nome+' · Nv. '+progress(d).lv,94,64,13,'#ffdb8e',null);
      paintHero(d,'idle',Math.floor(this.t/8)%8,95,198,1.52);
-     text('‹',16,138,25,'#fff');text('›',171,138,25,'#fff');
+     for(const [ax,l] of [[20,'‹'],[170,'›']]){ctx.fillStyle='#0c0a1fcc';ctx.beginPath();ctx.arc(ax,138,11,0,7);ctx.fill();ctx.strokeStyle='#bfb0c666';ctx.stroke();text(l,ax,137,16,'#fff1da',null);}
      const b=build(d);
      text('Vida '+maxLife(d,progress(d).lv)+'  ·  Dano +'+(bonus(d,0)+(has(d,0)?5:0))+'%',94,218,10,'#eee',null);
      text('Bônus de talento e traje',94,232,9,'#b7a9ce',null);
@@ -2088,7 +2191,7 @@ const lodge={
          chip(x,y,138,43,name,j===i,12);
          ctx.fillStyle=has(d,j)?'#78e6bd':j>=3&&!has(d,j-3)?'#50485d':'#ffcd72';ctx.fillRect(x+8,y+7,6,6);
        });
-       text(tree[i][1],22,266,12,'#fff0c4',null,'left');
+       wrapText(tree[i][1],22,266,PORT?420:600,12,'#fff0c4');
        chip(463,289,154,33,has(d,i)?'Retirar talento':'Aprender',true);
      }else{
        text('Uma peça por tipo  ·  Coleção compartilhada',190,57,11,'#d3caef',null,'left');
@@ -2099,23 +2202,40 @@ const lodge={
          text(b.wear[g.s]===j?'Equipado':journey.bag.includes(j)?'Na bolsa':j===11?'Secreto':g.price+' ouro',x+52,y+33,9,'#ebdeed',null);
        });
        const g=gear[i];
-       text(slots[g.s]+' · '+rarity[g.r]+' · '+gearDesc(g),22,266,12,jewels[g.r],null,'left');
+       wrapText(slots[g.s]+' · '+rarity[g.r]+' · '+gearDesc(g),22,266,PORT?420:600,12,jewels[g.r]);
        chip(463,289,154,33,b.wear[g.s]===i?'Remover':journey.bag.includes(i)?'Equipar':i===11?'Ver pista':'Comprar e equipar',true);
      }
    }else{
      const perm=a===3,paid=perm?journey.badges:today().paid;
-     text(perm?'Marcos permanentes':'Missões diárias  ·  Renovação à meia-noite local',25,58,12,'#ffe5ae',null,'left');
+     text(perm?'Marcos permanentes':PORT?'Missões diárias · renovam à meia-noite':'Missões diárias  ·  Renovação à meia-noite local',25,58,12,'#ffe5ae',null,'left');
      tasks(perm).forEach(([name,v,n,g],j)=>{
+       const got=paid.includes(j),ready=v>=n&&!got,sel=j===i;
+       const status=got?'Recebido':ready?'RESGATAR':'Em curso';
+       if(PORT){ // duas linhas por missão: nome em cima, barra e recompensa embaixo
+         const y=76+j*50;
+         card(20,y,384,44,{sel,done:got,accent:ready?'#7dffc4':got?'#4f8d78':null});
+         text(name,32,y+14,11,got?'#a9d8c6':'#f3eefc',null,'left');
+         bar(32,y+30,150,5,Math.min(v,n)/n,ready||got?'#6fe3b0':'#f6bf62');
+         text(Math.min(v,n)+' / '+n,190,y+31,10,'#cbc3ed',null,'left');
+         coins(296,y+31,'+'+g,'right',10);
+         if(ready)card(304,y+9,92,26,{gold:true,r:13});
+         text(status,350,y+22,10,ready?'#3b1420':got?'#7fd4b0':'#b9afcf',null);
+         return;
+       }
        const y=80+j*36;
-       chip(24,y,590,32,'',j===i);
-       text(name,36,y+16,11,'#eee',null,'left');
-       text(Math.min(v,n)+' / '+n,355,y+16,11,'#cbc3ed',null);
-       text('+'+g+' ouro',445,y+16,10,'#ffd483',null);
-       text(paid.includes(j)?'Recebido':v>=n?'RESGATAR':'Em curso',555,y+16,10,v>=n?'#9cffda':'#cdc1dd',null);
+       card(24,y,590,32,{sel,done:got,accent:ready?'#7dffc4':got?'#4f8d78':null});
+       text(name,36,y+16,11,got?'#a9d8c6':'#eee',null,'left');
+       bar(300,y+14,70,5,Math.min(v,n)/n,ready||got?'#6fe3b0':'#f6bf62');
+       text(Math.min(v,n)+' / '+n,400,y+16,10,'#cbc3ed',null);
+       coins(478,y+16,'+'+g,'right',10);
+       if(ready)card(503,y+5,104,22,{gold:true,r:11});
+       text(status,555,y+16,10,ready?'#3b1420':got?'#7fd4b0':'#b9afcf',null);
      });
    }
-   text(this.msg||(['Verde indica talento ativo. Retirar devolve o ponto.','A braçadeira Brasa já está na bolsa.','Selecione uma missão concluída para receber o ouro.','Cada recompensa pode ser coletada uma vez.'][a]),20,310,10,'#fae0a5',null,'left');
-   text(touchMode?'Toque nas abas e escolha uma opção.':'Setas  Selecionar     Enter  Confirmar     Q  Herói     X / C  Abas     Esc  Vila',320,343,10,'#c4badf',null);
+   const note=this.msg||(['Verde indica talento ativo. Retirar devolve o ponto.','A braçadeira Brasa já está na bolsa.','Toque em RESGATAR para receber o ouro.','Cada recompensa pode ser coletada uma vez.'][a]);
+   if(PORT&&a>=2)text(note,24,76+50*tasks(a===3).length+14,10,'#fae0a5',null,'left');
+   else text(note,20,310,10,'#fae0a5',null,'left');
+   if(!PORT)hint(touchMode?'Toque nas abas e escolha uma opção':'Setas  Selecionar     Enter  Confirmar     Q  Herói     X / C  Abas     Esc  Voltar',320,345);
  }
 };
 // Posições das estações ao longo das margens do vale.
@@ -2438,6 +2558,9 @@ function bossArt(e){
 }
 
 const evolutionScene={
+  menu:true,
+  bg(){return [this.t*.24,null,'pano_moon'];},
+  port(){return [HEAD,[[0,44,258,288,1.7]],[[258,44,382,284]],[[244,332,396,22]]];},
   enter(){this.i=HEROES.indexOf(teamDefs()[0]);this.t=0;this.preview=false;},
   update(){
     this.t++;
@@ -2448,7 +2571,7 @@ const evolutionScene={
       const [x,y]=KP.tap;
       if(y<47&&x<100)return setScene(titleScene);
       if(y>=280&&x<=258)this.preview=!this.preview;
-      else if(x<256)delta=x<128?-1:1;
+      else if(x<256&&y>44)delta=x<128?-1:1;
     }
     if(delta){this.i=(this.i+delta+HEROES.length)%HEROES.length;this.preview=false;sfx('ui');}
   },
@@ -2456,20 +2579,20 @@ const evolutionScene={
     const d=HEROES[this.i],p=progress(d),color=ELEM[d.elem],open=heroOpen(d.key);
     const lv=this.preview?20:p.lv;
     drawBackdrop(this.t*.24,null,'pano_moon');
-    ctx.fillStyle='#09091bbd';ctx.fillRect(0,0,W,H);
-    shade(220,0,420,H,'#0d0b21ee','#130e24',false);
-    text('‹ Voltar',41,23,12,'#ddd9ef',null);
-    text('EVOLUÇÃO',316,24,16,'#ffe3ac',null);
-    text((this.i+1)+' / 17',604,23,11,'#dad3ee',null);
-    text(d.nome,127,64,24,'#fff4db','#1c1224');
-    text(d.titulo,127,87,11,color);
+    veil('#09091bbd');
+    menuHead('EVOLUÇÃO');
+    pill(604,23,(this.i+1)+' / '+HEROES.length,'#dad3ee');
+    card(8,46,240,282,{dim:true,border:color+'55'});
+    title(d.nome,127,68,24,'#fff4db');
+    text(d.titulo,127,90,11,color);
+    halo(128,190,92,color,.34);
     ctx.fillStyle='#060718b3';ctx.beginPath();ctx.ellipse(126,257,78,9,0,0,7);ctx.fill();
     paintHero(d,'idle',Math.floor(this.t/8)%8,129,257,1.94,1,1,0,lv);
-    text('‹',18,177,33,'#fff');text('›',232,177,33,'#fff');
-    text(this.preview?'PRÉVIA  ·  NV. 20':open?'NV. '+p.lv+'   /   '+ELEM_NOME[d.elem]:'BLOQUEADO',127,274,11,color);
-    ctx.fillStyle='#a32748';ctx.fillRect(32,290,190,31);
+    for(const [ax,l] of [[24,'‹'],[230,'›']]){ctx.fillStyle='#0c0a1fcc';ctx.beginPath();ctx.arc(ax,177,14,0,7);ctx.fill();ctx.strokeStyle='#bfb0c666';ctx.stroke();text(l,ax,176,20,'#fff1da',null);}
+    pill(127,274,this.preview?'PRÉVIA  ·  NV. 20':open?'NV. '+p.lv+'  ·  '+ELEM_NOME[d.elem]:'BLOQUEADO',color,10);
+    card(32,290,190,31,{primary:true});
     text(this.preview?'Voltar à forma atual':'Ver forma final',127,306,12,'#fff',null);
-    text(touchMode?'Toque nas setas para trocar':'← →  Herói     Enter  Prévia     Esc  Voltar',128,340,9,'#cec7e4',null);
+    hint(touchMode?'Toque nas setas para trocar':'← →  Herói     Enter  Prévia     Esc  Voltar',128,345);
     text(open?'Nível '+p.lv+' de 20':'Herói bloqueado',265,57,14,'#fff',null,'left');
     text(p.need?p.now+' / '+p.need+' XP':'NÍVEL MÁXIMO',616,57,11,'#ffcf76',null,'right');
     bar(265,71,350,6,p.frac,'#f6bf62');
@@ -2477,108 +2600,163 @@ const evolutionScene={
     text('Vida '+maxLife(d,p.lv)+'   ·   Dano +'+((p.lv-1)*2+bonus(d,0)+(has(d,0)?5:0))+'%   ·   '+(next?'Faltam '+(XP[next[0]]-p.total)+' XP para o bônus do Nv. '+next[0]:'Todos os bônus ativos'),265,92,10,'#d3cde8',null,'left');
     milestones(d).forEach(([n,title,desc],j)=>{
       const y=110+36*j,ok=open&&n<=p.lv;
-      ctx.fillStyle=ok?'#233339':'#211c35';ctx.fillRect(264,y,352,33);
-      ctx.fillStyle=ok?'#6ee1ac':'#605171';ctx.fillRect(264,y,3,33);
+      card(264,y,352,33,{done:ok,accent:ok?'#6ee1ac':'#605171',r:6});
       text('Nv. '+n,292,y+17,10,ok?'#81eab5':'#c5badb',null);
       text(title+(n===3?'  ·  E':' '),321,y+10,11,ok?'#fff0be':'#e2dbea',null,'left');
       text(desc,321,y+24,9.2,'#c6c1da',null,'left');
     });
-    text('Inimigo +20 XP   ·   Elite +50   ·   Chefe +100   ·   Aliados vivos ganham 50%',440,341,9,'#e4d3b9',null);
+    text('Inimigo +20 XP   ·   Elite +50   ·   Chefe +100   ·   Aliados vivos ganham 50%',440,342,9,'#e4d3b9',null);
   }
 };
 
-function titleLayout(){
-  const unit=PORT?Math.min(60,(CH-280)/9):26;
-  return PORT ? [48, CH-48-8.5*unit,544,unit] : [OX+29,101,248,unit];
+const home=document.getElementById('home'),sheet=home.querySelector('.sheet');
+const shortcuts=[
+ ['team','Equipe','h1_idle0',()=>setScene(teamScene)],
+ ['evolve','Evolução','i_gem_b',()=>setScene(evolutionScene)],
+ ['talent','Talentos','i_star',()=>lodge.open(0)],
+ ['gear','Equipamentos','i_chest',()=>lodge.open(1)],
+ ['dojo','Dojo','torii',()=>setScene(dojoScene)],
+ ['town','Vilas','house1',()=>setScene(village)],
+ ['arena','Arena','e_oni_red',()=>{newGame(ENDLESS,mapScene.diff);setScene(stageScene)}],
+ ['challenge','Desafios','i_shuriken',()=>setScene(chalScene)],
+ ['medals','Conquistas','i_gem_p',()=>lodge.open(3)]
+];
+for(const [id,label,art] of shortcuts){
+ const b=document.createElement('button');b.dataset.id=id;b.dataset.art=art;b.textContent=label;
+ home.querySelector('.tiles').appendChild(b);
 }
-function menuIndex(x,y){
-  const [l,top,w,h]=titleLayout(), i=Math.round((y-top)/h);
-  return x>=l && x<=l+w && i>=0 && i<9 ? i : -1;
+const navButton=id=>home.querySelector('[data-id="'+id+'"]');
+function menuArt(){
+ for(const el of home.querySelectorAll('[data-art]')){
+   const [x,y,w,h]=META[el.dataset.art],c=document.createElement('canvas');
+   c.className='art';c.width=w;c.height=h;c.setAttribute('aria-hidden','true');
+   c.getContext('2d').drawImage(IMG.atlas,x,y,w,h,0,0,w,h);el.prepend(c);
+ }
 }
-cv.addEventListener('pointermove',e=>{
-  if(scene!==titleScene || e.pointerType!=='mouse') return;
-  const i=menuIndex(...toLogical(e));
-  cv.style.cursor=i<0?'default':'pointer';
-  if(i>=0) titleScene.sel=i;
-});
-const titleScene = {
-  full:true, sel:0, t:0,
-  enter(){this.t=0;},
-  update(){
-    this.t++;
-    const opts=this.opts();
-    if(KP.up||KP.down){this.sel=(this.sel+(KP.up?8:1))%9;sfx('ui');}
-    if(KP.mute){save.mute=!save.mute;persist();}
-    if(KP.tapC){
-      const i=menuIndex(...KP.tapC);
-      if(i>=0){this.sel=i; KP.ok=true;}
-    }
-    if(KP.ok||KP.atk||KP.jump){cv.style.cursor='default';sfx('ui');opts[this.sel].go();}
-  },
-  opts() {
-    return [
-      { t: 'Modo História', go: () => setScene(mapScene) },
-      { t: 'Equipe: ' + teamDefs().map((d) => d.nome).join(', '), go: () => setScene(teamScene) },
-      { t:'Evolução',go:()=>setScene(evolutionScene) },
-      { t:'Explorar',go:()=>setScene(village) },
-      { t: 'Desafios · heróis ' + HEROES.filter((h) => heroOpen(h.key)).length + '/' + HEROES.length, go: () => setScene(chalScene) },
-      { t: 'Dojo (melhorias) · ouro ' + save.gold, go: () => setScene(dojoScene) },
-      { t: 'Arena do Véu (sem fim)', go: () => { newGame(ENDLESS, mapScene.diff); setScene(stageScene); } },
-      { t: 'Dificuldade: ' + DIFFS[mapScene.diff].nome, go: () => { const k = Object.keys(DIFFS); mapScene.diff = k[(k.indexOf(mapScene.diff) + 1) % k.length]; } },
-      { t: 'Som: ' + (save.mute ? 'desligado' : 'ligado'), go: () => { save.mute = !save.mute; persist(); } },
-    ];
-  },
-  draw(){
-    const [l,top,w,h]=titleLayout(), t=this.t, team=teamDefs();
-    const floor=PORT?top-h*.5-16:294, cx=PORT?320:OX+457;
-    ctx.fillStyle='#09091a';ctx.fillRect(0,0,CW,CH);
-    const scale=Math.max((PORT?CW*1.24:CW*.87)/IMG.pano_moon.width,(floor+48)/IMG.pano_moon.height);
-    const bw=IMG.pano_moon.width*scale, bh=IMG.pano_moon.height*scale;
-    const left=Math.round(cx-bw*.58+6*Math.sin(t*.006));
-    ctx.drawImage(IMG.pano_moon,left,0,bw,bh);
-    if(!PORT){
-      ctx.fillStyle='#09091a';ctx.fillRect(0,0,left+1,H);
-      shade(left,0,OX+375-left,H,'#09091a','#09091a00');
-    }
-    shade(0,floor-90,CW,100,'#09091a00','#09091ae6',true);
-    ctx.fillStyle='#09091a';ctx.fillRect(0,floor+9,CW,CH);
-    drift(t,0,0);
-    const m=META.t_wall;
-    for(let x=PORT?0:OX+275;x<CW;x+=m[2]*2) ctx.drawImage(IMG.atlas,...m.slice(0,4),x,floor-5,m[2]*2,m[3]*2);
-    shade(0,floor,CW,50,'#09091a33','#09091a',true);
-    ctx.fillStyle='#09091a';ctx.fillRect(0,floor+50,CW,CH);
-    if(!PORT)shade(OX+255,floor-5,103,H-floor+5,'#09091a','#09091a00');
-    const height=Math.min(PORT?250:135,floor-(PORT?120:50));
-    for(const i of [1,2,0]){
-      const d=team[i]; if(!d)continue;
-      const n=d.fr?d.fr.idle[((t/24|0)+i)%d.fr.idle.length]:d.s+'_idle'+((t/9|0)+i)%4;
-      const x=cx+(team.length===2?(i?1:-1)*.41:i===0?0:i===1?-.77:.77)*height;
-      const y=floor-(i?9:0);
-      const g=ctx.createRadialGradient(x,y-40,0,x,y-40,height*.68);
-      g.addColorStop(0,ELEM[d.elem]+'88');g.addColorStop(1,'transparent');
-      ctx.fillStyle=g;ctx.fillRect(x-height,y-height*1.5,height*2,height*2);
-      ctx.fillStyle='#060516ac';ctx.beginPath();ctx.ellipse(x,y,38,5,0,0,7);ctx.fill();
-      paintHero(d,'idle',(Math.floor(t/9)+i)%8,x,y,height*(i?.83:1)/72,i===2?-1:1);
-    }
-    if(PORT)shade(0,0,CW,180,'#09091aff','#09091a00',true);
-    const mid=l+w/2;
-    text('C R Ô N I C A S    D O    V É U',mid,PORT?32:22,PORT?16:9,'#ffc17e','#130c21');
-    ctx.font='bold '+(PORT?60:32)+'px Georgia,serif';ctx.textAlign='center';
-    ctx.fillStyle='#982d42';ctx.fillText('RONIN DO VÉU',mid,PORT?86:56,w);
-    ctx.fillStyle='#fff1cf';ctx.fillText('RONIN DO VÉU',mid,PORT?82:53,w);
-    if(!PORT)text((team.length===3?[team[1],team[0],team[2]]:team).map(d=>d.nome).join('    /    '),cx,331,11,'#ffdda4',null);
-    const labels=['História','Equipe','Evolução','Explorar vilas','Desafios','Dojo','Arena do Véu','Dificuldade','Som'];
-    const vals=['JOGAR',team.length+' / 3','Nv. '+progress(team[0]).lv,'MUNDO',HEROES.filter(d=>heroOpen(d.key)).length+' / '+HEROES.length,save.gold+' ouro','Sem fim',DIFFS[mapScene.diff].nome,save.mute?'Desligado':'Ligado'];
-    labels.forEach((label,i)=>{
-      const y=top+i*h, active=i===this.sel;
-      shade(l,y-h/2+2,w,h-4,active?'#b32848':'#211c36',active?'#621733':'#111128');
-      ctx.fillStyle=active?'#ffcf78':'#493254';ctx.fillRect(l,y-h/2+2,3,h-4);
-      text(label,l+16,y+1,Math.min(26,h*.45),active?'#fff4d6':'#e4dff4',null,'left');
-      text(vals[i],l+w-13,y+1,Math.min(20,h*.36),active?'#ffe3a2':'#bbb1d0',null,'right');
-    });
-    text(touchMode?'Toque para escolher':'↑ ↓   Escolher      Enter   Confirmar',mid,CH-(PORT?27:20),PORT?17:10,'#b9b0ce',null);
-  },
+function homeSize(){
+ home.style.width=cv.style.width;home.style.height=cv.style.height;
+}
+const titleScene={
+ full:true,sel:'play',t:0,
+ enter(){
+   this.t=0;this.sel='play';sheet.hidden=true;
+   if(!this.initialized&&Object.hasOwn(DIFFS,save.difficulty))mapScene.diff=save.difficulty;
+   this.initialized=true;homeSize();this.refresh();this.highlight(false);
+ },
+ refresh(){
+   const idx=clamp(save.unlocked-1,0,STAGES.length-1);
+   home.querySelector('.play strong').textContent=save.best[7]?'REJOGAR':idx?'JOGAR FASE':'JOGAR';
+   home.querySelector('.play small').textContent='Fase '+(idx+1)+' · '+STAGES[idx].nome;
+   home.querySelector('.bank span').textContent=save.gold.toLocaleString('pt-BR',save.gold>=10000?{notation:'compact',maximumFractionDigits:0}:{});
+   const goals=tasks(false),cnt=goals.filter(([,v,n])=>v>=n).length,ready=cnt-today().paid.length;
+   home.querySelector('.quests span').textContent=ready>0?'Resgatar · '+ready:cnt+' / 3';
+   home.querySelector('.quests b').style.width=(100*cnt/3)+'%';
+   const indicators={talent:points(teamDefs()[0]),medals:tasks(true).filter(([,v,n],i)=>v>=n&&!journey.badges.includes(i)).length};
+   for(const [id,n] of Object.entries(indicators)){
+     const btn=navButton(id);btn.querySelector('.dotbadge')?.remove();
+     if(n>0){const span=document.createElement('span');span.className='dotbadge';span.textContent=n;btn.appendChild(span)}
+   }
+   home.querySelector('#waves').setAttribute('d',save.mute?'M16 9l6 6m-6 0l6-6':'M16 8q4 4 0 8M19 5q7 7 0 14');
+   navButton('mute').setAttribute('aria-label',save.mute?'Ativar som':'Desativar som');
+   navButton('difficulty').querySelector('b').textContent=DIFFS[mapScene.diff].nome;
+   navButton('sound').querySelector('b').textContent=save.mute?'Desligado':'Ligado';
+   navButton('fx').querySelector('b').textContent=save.calm?'Reduzidos':'Completos';
+   home.querySelector('.keyhint').textContent=touchMode?'Toque em Jogar para começar ou escolha um atalho':'Setas  Navegar      •      Enter  Confirmar      •      Esc  Voltar      •      M  Som';
+ },
+ highlight(on){
+   home.querySelectorAll('.active').forEach(b=>b.classList.remove('active'));
+   if(on)navButton(this.sel)?.classList.add('active');
+ },
+ modal(visible){
+   sheet.hidden=!visible;this.sel=visible?'difficulty':'prefs';
+   for(const el of home.querySelectorAll(':scope > :not(.sheet)'))el.inert=visible;
+   this.highlight(false);navButton(this.sel).focus({preventScroll:true});
+ },
+ activate(id){
+   if(!isReady()||scene!==this)return;
+   this.sel=id;
+   const slot=shortcuts.find(a=>a[0]===id);
+   if(slot){sfx('ui');return slot[3]();}
+   if(id==='map'||id==='play'){
+     mapScene.sel=clamp(save.unlocked-1,0,STAGES.length-1);
+     if(id==='map'){sfx('ui');setScene(mapScene);}else mapScene.play();
+     return;
+   }
+   if(id==='daily')return lodge.open(2);
+   if(id==='prefs')return this.modal(true);
+   if(id==='back')return this.modal(false);
+   if(id==='fx')save.calm=!save.calm;
+   if(id==='mute'||id==='sound')save.mute=!save.mute;
+   if(id==='difficulty')mapScene.cycleDiff();
+   persist();this.refresh();sfx('ui');
+ },
+ update(){
+   this.t++;
+   if(!this.t||this.t%90===0)this.refresh();
+   if(KP.pause){this.modal(sheet.hidden);return;}
+   if(KP.mute){save.mute=!save.mute;persist();this.refresh();}
+   const rows=sheet.hidden?[['mute','prefs'],['play','map'],['team','evolve','talent'],['gear','dojo','town'],['arena','challenge','medals'],['daily']]:[['difficulty'],['sound'],['fx'],['back']];
+   let y=rows.findIndex(a=>a.includes(this.sel));if(y<0)y=0;
+   let x=rows[y].indexOf(this.sel);
+   if(KP.left||KP.right||KP.up||KP.down){
+     if(KP.up||KP.down)y=(y+(KP.up?-1:1)+rows.length)%rows.length;
+     else if(rows[y].length>1)x=(x+(KP.left?-1:1)+rows[y].length)%rows[y].length;
+     else y=(y+(KP.left?-1:1)+rows.length)%rows.length;
+     this.sel=rows[y][clamp(x,0,rows[y].length-1)];
+     navButton(this.sel).focus({preventScroll:true});this.highlight(true);sfx('ui');
+   }
+   if(KP.ok||KP.atk||KP.jump)this.activate(this.sel);
+ },
+ draw(){
+   const t=save.calm?0:this.t,team=teamDefs(),cx=Math.round(CW*(PORT?.5:.733));
+   const compact=PORT&&CW/CH>.68;
+   const floor=PORT?Math.floor(CH*(compact?.313:.355)):249;
+   const size=PORT?Math.min(206,(floor-103)*.74):Math.min(131,CW*.177);
+   ctx.fillStyle='#09091a';ctx.fillRect(0,0,CW,CH);
+   const scale=Math.max((PORT?CW*1.27:CW*.88)/IMG.pano_moon.width,(floor+48)/IMG.pano_moon.height);
+   const bw=IMG.pano_moon.width*scale,bh=IMG.pano_moon.height*scale;
+   const left=Math.round(cx-bw*.58+4*Math.sin(t*.006));
+   ctx.drawImage(IMG.pano_moon,left,0,bw,bh);
+   if(!PORT){
+     shade(left-1,0,CW*.6-left,H,'#09091a','#09091a00');
+     shade(0,0,CW*.54,H,'#09091ae6','#09091a00');
+   }
+   shade(0,0,CW,PORT?138:76,'#07091bef','#0b0d2100',true);
+   shade(0,floor-80,CW,86,'#09091a00','#070816ed',true);
+   const m=META.t_wall;
+   for(let x=0;x<CW;x+=m[2]*2)ctx.drawImage(IMG.atlas,...m.slice(0,4),x,floor-5,m[2]*2,m[3]*2);
+   shade(0,floor,CW,PORT?78:51,'#100a2144','#0b091c',true);
+   ctx.fillStyle='#0b091c';ctx.fillRect(0,floor+(PORT?78:51),CW,CH);
+   if(!PORT)shade(0,floor-6,CW*.57,58,'#09091aff','#09091a00');
+   if(!PORT){
+     for(let j=0;j<2;j++){
+       const x=CW*(j?.973:.528),y=63+17*j+2*Math.sin(t*.04+j);
+       ctx.fillStyle='#1c1135';ctx.fillRect(x,0,1,y);
+       paperLamp(x,y,t,1.1+j*.29);
+     }
+   }
+   drift(t,0,0);
+   for(const i of [1,2,0]){
+     const d=team[i];if(!d)continue;
+     const x=cx+(team.length===2?(i?1:-1)*.41:i===0?0:i===1?-.77:.77)*size;
+     const y=floor-(i?9:0);
+     halo(x,y-size*.41,size*.66,ELEM[d.elem],.44);
+     ctx.fillStyle='#050414b8';ctx.beginPath();ctx.ellipse(x,y,size*.32,5,0,0,7);ctx.fill();
+     paintHero(d,'idle',(Math.floor(t/9)+i)%8,x,y,size*(i?.83:1)/72,i===2?-1:1);
+   }
+   if(!compact)text((team.length===3?[team[1],team[0],team[2]]:team).map(d=>d.nome+' '+progress(d).lv).join('   /   '),cx,floor+(PORT?19:12),PORT?15:10,'#ffe1a6','#130e26');
+ }
 };
+home.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse')touchMode=true;
+ if(!AC||AC.state==='suspended')sfx('none');
+ titleScene.highlight(false);
+});
+home.addEventListener('focusin',e=>{if(e.target.dataset.id)titleScene.sel=e.target.dataset.id});
+home.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(b)titleScene.activate(b.dataset.id);else if(e.target===sheet)titleScene.modal(false);
+});
 // Dojo: melhorias permanentes para toda a equipe, pagas com o ouro guardado
 const DOJO = [
   { k: 'hp', nome: 'Vigor', desc: '+8% de vida máxima por nível', icon: 'i_heart' },
@@ -2588,7 +2766,11 @@ const DOJO = [
 ];
 const DOJO_MAX = 5, dojoCost = (lv) => [60, 120, 200, 320, 480][lv] || 0;
 const dojoScene = {
-  sel: 0, t: 0, msg: null,
+  sel: 0, t: 0, msg: null, menu: true,
+  bg() { return [this.t * 0.3, null]; },
+  // em pé: linhas mais altas e estreitas (x 20..404), como nas missões
+  rowY(i) { return PORT ? 84 + i * 62 : 112 + i * 50; },
+  port() { return [HEAD, [[0, 44, 420, 300]]]; },
   enter() { this.t = 0; this.msg = null; },
   buy(i) {
     const o = DOJO[i], U = UPG(), lv = U[o.k];
@@ -2606,32 +2788,37 @@ const dojoScene = {
     if (KP.pause || KP.sp) { setScene(titleScene); return; }
     if (KP.tap) {
       const [x, y] = KP.tap;
-      DOJO.forEach((o, i) => { if (Math.abs(y - (112 + i * 50)) < 22 && Math.abs(x - W / 2) < 230) { this.sel = i; KP.ok = true; } });
-      if (Math.abs(y - 322) < 12 && Math.abs(x - W / 2) < 80) { this.sel = DOJO.length; KP.ok = true; }
+      if (x < 100 && y < 45) { setScene(titleScene); return; }
+      DOJO.forEach((o, i) => { if (Math.abs(y - this.rowY(i)) < (PORT ? 28 : 22) && (PORT ? x > 20 && x < 404 : Math.abs(x - W / 2) < 230)) { this.sel = i; KP.ok = true; } });
+      if (!PORT && Math.abs(y - 322) < 14 && Math.abs(x - W / 2) < 80) { this.sel = DOJO.length; KP.ok = true; }
     }
     if (KP.ok || KP.atk || KP.jump) { if (this.sel === DOJO.length) setScene(titleScene); else this.buy(this.sel); }
   },
   draw() {
     drawBackdrop(this.t * 0.3, null);
-    ctx.fillStyle = 'rgba(5,5,18,.75)'; ctx.fillRect(0, 0, W, H);
-    text('DOJO DO VÉU', W / 2, 40, 22, '#ffd24a', '#5a1010');
-    spr('i_coin', W / 2 - 40, 70, { screen: 1, sc: 0.3 });
-    text(String(save.gold), W / 2 - 26, 66, 13, '#ffd24a', null, 'left');
+    veil('rgba(5,5,18,.75)');
+    menuHead('DOJO DO VÉU');
+    coins(PORT ? 400 : 612, PORT ? 58 : 23, save.gold, 'right', 12);
+    if (!PORT) text('Melhorias permanentes para toda a equipe', W / 2, 62, 10, '#cfc6e6');
     const U = UPG();
     DOJO.forEach((o, i) => {
-      const y = 112 + i * 50, s = i === this.sel, lv = U[o.k];
-      ctx.fillStyle = s ? 'rgba(255,210,74,.14)' : 'rgba(255,255,255,.05)'; ctx.fillRect(W / 2 - 230, y - 22, 460, 44);
-      if (s) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(W / 2 - 230 + 0.5, y - 22 + 0.5, 459, 43); }
-      if (META[o.icon]) spr(o.icon, W / 2 - 206, y + 6, { screen: 1, sc: 0.36 });
-      text(o.nome, W / 2 - 180, y - 8, 12, '#fff', null, 'left');
-      text(o.desc, W / 2 - 180, y + 9, 9, '#aab', null, 'left');
-      for (let k = 0; k < DOJO_MAX; k++) { ctx.fillStyle = k < lv ? '#ffd24a' : '#2a2740'; ctx.fillRect(W / 2 + 40 + k * 16, y - 6, 12, 12); }
-      text(lv >= DOJO_MAX ? 'MÁX' : dojoCost(lv) + ' ouro', W / 2 + 222, y, 11, lv >= DOJO_MAX ? '#7dff8a' : save.gold >= dojoCost(lv) ? '#ffd24a' : '#806a60', null, 'right');
+      const y = this.rowY(i), s = i === this.sel, lv = U[o.k], max = lv >= DOJO_MAX, cost = dojoCost(lv), can = !max && save.gold >= cost;
+      const x0 = PORT ? 20 : W / 2 - 230, w = PORT ? 384 : 460, h = PORT ? 54 : 44;
+      card(x0, y - h / 2, w, h, { sel: s, done: max });
+      ctx.fillStyle = '#0c0a1fcc'; ctx.beginPath(); ctx.arc(x0 + 24, y, 15, 0, 7); ctx.fill();
+      if (META[o.icon]) spr(o.icon, x0 + 24, y + 9, { screen: 1, sc: 0.36 });
+      text(o.nome, x0 + 50, y - (PORT ? 14 : 8), 12, '#fff', null, 'left');
+      text(o.desc, x0 + 50, y + (PORT ? 1 : 9), 9, '#bdb6d4', null, 'left');
+      const bx = PORT ? x0 + 50 : W / 2 + 34, by = PORT ? y + 13 : y - 6;
+      for (let k = 0; k < DOJO_MAX; k++) { ctx.fillStyle = k < lv ? '#ffd24a' : '#2a2740'; rr(bx + k * 16, by, 12, PORT ? 8 : 12, 3); ctx.fill(); }
+      const px = x0 + w - (PORT ? 52 : 56);
+      if (max) text('MÁX', px, y, 12, '#7dff8a', null);
+      else { card(px - 44, y - 13, 88, 26, { gold: can, dim: !can, r: 13 }); text(cost + ' ouro', px, y + 1, 11, can ? '#3b1420' : '#8e8399', null); }
     });
     const sb = this.sel === DOJO.length;
-    text((sb ? '» ' : '') + 'Voltar' + (sb ? ' «' : ''), W / 2, 322, 12, sb ? '#ffd24a' : '#d0d4f0');
-    if (this.msg) text(this.msg[0], W / 2, 300, 11, this.msg[1]);
-    text(touchMode ? 'Toque para comprar' : '↑↓ escolher · Z/Enter comprar · Esc voltar', W / 2, 346, 9, '#8f96c0');
+    if (!PORT) { card(W / 2 - 70, 310, 140, 26, { sel: sb, r: 13 }); text('Voltar', W / 2, 323, 12, sb ? '#ffe3a6' : '#e9e3f8', null); }
+    if (this.msg) text(this.msg[0], PORT ? 24 : W / 2, PORT ? this.rowY(DOJO.length) - 12 : 292, 11, this.msg[1], null, PORT ? 'left' : 'center');
+    if (!PORT) hint(touchMode ? 'Toque numa melhoria para comprar' : '↑↓ escolher · Z/Enter comprar · Esc voltar');
   },
 };
 
@@ -2642,7 +2829,12 @@ function drawLock(x, y, s = 1) {
   ctx.restore();
 }
 const chalScene = {
-  t: 0, scroll: 0, sel: 0,
+  t: 0, scroll: 0, sel: 0, menu: true,
+  bg() { return [this.t * 0.3, 'rgba(20,10,60,.4)']; },
+  // em pé: linhas de duas camadas numa coluna estreita; cabem mais linhas por tela
+  vis() { return PORT ? clamp(Math.floor((CH / 1.46 - 150) / 46), 7, 16) : 7; },
+  rowY(k) { return PORT ? 80 + k * 46 : 66 + k * 38; },
+  port() { return [HEAD, [[0, 44, 420, this.rowY(this.vis()) - 44 + 6]]]; },
   enter() { this.t = 0; checkUnlocks(); },
   rows() { return CHALLENGES.map((c, i) => ({ c, i, done: chDone(c, i), pr: c.p() })); },
   update() {
@@ -2653,26 +2845,27 @@ const chalScene = {
     if (KP.left) this.sel = Math.max(0, this.sel - 6);
     if (KP.right) this.sel = Math.min(n - 1, this.sel + 6);
     if (KP.pause || KP.ok || KP.sp || KP.atk) { setScene(titleScene); return; }
-    this.scroll = clamp(this.sel - 3, 0, n - 7);
+    const v = this.vis(), half = v >> 1;
+    this.scroll = clamp(this.sel - half, 0, n - v);
     if (KP.tap) {
       const [x, y] = KP.tap;
-      if (y < 40) { setScene(titleScene); return; }
-      if (y > 320) this.sel = Math.min(n - 1, this.sel + 7); else if (y > 60 && y < 80) this.sel = Math.max(0, this.sel - 7);
-      this.scroll = clamp(this.sel - 3, 0, n - 7);
+      if (y < 44) { if (x < 100) { setScene(titleScene); return; } }
+      else if (y > this.rowY(v) - 22) this.sel = Math.min(n - 1, this.scroll + v - 1 + half);
+      else if (y < this.rowY(0) - 16) this.sel = Math.max(0, this.scroll - half);
+      else this.sel = clamp(this.scroll + Math.round((y - this.rowY(0)) / (PORT ? 46 : 38)), 0, n - 1);
+      this.scroll = clamp(this.sel - half, 0, n - v);
     }
   },
   draw() {
     drawBackdrop(this.t * 0.3, 'rgba(20,10,60,.4)');
-    ctx.fillStyle = 'rgba(5,5,18,.8)'; ctx.fillRect(0, 0, W, H);
-    const rows = this.rows(), done = rows.filter((r) => r.done).length;
-    text('DESAFIOS', W / 2, 22, 18, '#ffd24a', '#5a1010');
-    text('‹ voltar', 40, 18, 10, '#8f96c0');
-    text(done + '/' + rows.length + ' cumpridos', W - 16, 22, 10, '#cfd8ff', null, 'right');
-    rows.slice(this.scroll, this.scroll + 7).forEach((r, k) => {
-      const y = 62 + k * 38, i = this.scroll + k, sel = i === this.sel, { c } = r, [cu, go] = r.pr;
-      ctx.fillStyle = r.done ? 'rgba(125,255,138,.10)' : sel ? 'rgba(255,210,74,.14)' : 'rgba(255,255,255,.05)';
-      ctx.fillRect(20, y - 16, W - 40, 34);
-      if (sel) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(20.5, y - 15.5, W - 41, 33); }
+    veil('rgba(5,5,18,.8)');
+    const rows = this.rows(), done = rows.filter((r) => r.done).length, v = this.vis(), R = PORT ? 404 : W - 20;
+    menuHead('DESAFIOS');
+    if (PORT) { text(done + ' de ' + rows.length + ' cumpridos', 24, 58, 11, '#ffe5ae', null, 'left'); bar(250, 57, 150, 5, done / rows.length, '#7dff8a'); }
+    else pill(W - 66, 23, done + '/' + rows.length + ' cumpridos', '#cfd8ff');
+    rows.slice(this.scroll, this.scroll + v).forEach((r, k) => {
+      const y = this.rowY(k), i = this.scroll + k, sel = i === this.sel, { c } = r, [cu, go] = r.pr;
+      card(20, y - 16, R - 20, PORT ? 42 : 34, { sel, done: r.done, r: 6 });
       if (c.hero) {
         const d = HEROES.find((h) => h.key === c.hero);
         ctx.save(); ctx.beginPath(); ctx.rect(26, y - 13, 28, 28); ctx.clip();
@@ -2685,19 +2878,26 @@ const chalScene = {
         text('+' + c.gold + ' ouro', 62, y - 6, 9, '#ffd24a', null, 'left');
       }
       text(c.txt, 62, y + 8, 10, r.done ? '#9fe0a8' : '#fff', null, 'left');
-      const v = Math.min(cu, go) / go;
-      if (r.done) text('✔ FEITO', W - 32, y + 1, 11, '#7dff8a', null, 'right');
-      else { bar(W - 150, y - 1, 90, 6, v, '#5aa0ff'); text(Math.min(cu, go) + '/' + go, W - 32, y + 2, 9, '#cfd8ff', null, 'right'); }
+      const f = Math.min(cu, go) / go;
+      if (PORT) {
+        if (r.done) pill(R - 40, y - 5, '✔ FEITO', '#7dff8a', 9);
+        else { bar(R - 128, y + 19, 108, 4, f, '#5aa0ff'); text(Math.min(cu, go) + '/' + go, R - 12, y - 5, 9, '#cfd8ff', null, 'right'); }
+      } else if (r.done) pill(W - 66, y + 1, '✔ FEITO', '#7dff8a');
+      else { bar(W - 150, y - 1, 90, 6, f, '#5aa0ff'); text(Math.min(cu, go) + '/' + go, W - 32, y + 2, 9, '#cfd8ff', null, 'right'); }
     });
-    if (this.scroll > 0) text('▲', W / 2, 44, 10, '#8f96c0');
-    if (this.scroll < rows.length - 7) text('▼', W / 2, 334, 10, '#8f96c0');
-    text(touchMode ? 'Toque em ▲▼ para rolar · topo volta' : '↑↓ rolar · Esc voltar', W / 2, 349, 9, '#8f96c0');
+    const mid = PORT ? 212 : W / 2;
+    if (this.scroll > 0) pill(mid, this.rowY(0) - 23, '▲  anteriores', '#c9c1e6', 9);
+    if (this.scroll < rows.length - v) pill(mid, this.rowY(v) - 10, '▼  mais desafios', '#c9c1e6', 9);
+    if (!PORT) hint(touchMode ? 'Toque num desafio · ▲▼ rolam a lista' : '↑↓ rolar · Esc voltar', W / 2, 350);
   },
 };
 const teamScene = {
-  cur: 0, pick: [], t: 0,
+  cur: 0, pick: [], t: 0, menu: true,
+  bg() { return [this.t * 0.3, 'rgba(20,10,60,.4)']; },
+  // em pé: a grade 6×3 vira duas metades (colunas 1–3 e 4–6) empilhadas e ampliadas
+  port() { return [HEAD, [[10, 44, 312, 256]], [[318, 44, 312, 256]], [[0, 300, 500, 36, 1.6]], [[506, 312, 128, 40, 2]]]; },
   enter() { this.t = 0; this.pick = teamDefs().map((d) => d.key); },
-  cell(i) { return [62 + (i % 6) * 103, 70 + ((i / 6) | 0) * 92]; },
+  cell(i) { return [62 + (i % 6) * 103, 88 + ((i / 6) | 0) * 85]; },
   toggle(i) {
     const k = HEROES[i].key, j = this.pick.indexOf(k);
     if (!heroOpen(k)) { sfx('hurt'); return; }
@@ -2718,39 +2918,38 @@ const teamScene = {
     if (KP.ok || KP.pause || KP.sp) this.done();
     if (KP.tap) {
       const [x, y] = KP.tap;
-      if (y > 312 && x > W - 136) return this.done();
-      HEROES.forEach((h, i) => { const [cx, cy] = this.cell(i); if (Math.abs(x - cx) < 50 && Math.abs(y - cy) < 44) { this.cur = i; this.toggle(i); } });
+      if ((y > 312 && x > W - 136) || (x < 100 && y < 45)) return this.done();
+      HEROES.forEach((h, i) => { const [cx, cy] = this.cell(i); if (Math.abs(x - cx) < 50 && Math.abs(y - cy) < 40) { this.cur = i; this.toggle(i); } });
     }
   },
   draw() {
     drawBackdrop(this.t * 0.3, 'rgba(20,10,60,.4)');
-    ctx.fillStyle = 'rgba(5,5,18,.72)'; ctx.fillRect(0, 0, W, H);
-    text('MONTE SUA EQUIPE (até 3)', W / 2, 18, 15, '#ffd24a');
+    veil('rgba(5,5,18,.72)');
+    menuHead('EQUIPE');
+    pill(588, 23, this.pick.length + ' / 3 escolhidos', '#ffdb85');
     HEROES.forEach((d, i) => {
-      const [x, y] = this.cell(i), j = this.pick.indexOf(d.key), cur = i === this.cur;
-      ctx.fillStyle = j >= 0 ? 'rgba(255,210,74,.2)' : 'rgba(255,255,255,.05)';
-      ctx.fillRect(x - 50, y - 42, 100, 86);
-      ctx.strokeStyle = cur ? '#fff' : j >= 0 ? '#ffd24a' : ELEM[d.elem] + '66'; ctx.lineWidth = cur ? 2 : 1;
-      ctx.strokeRect(x - 50, y - 42, 100, 86);
-      const fr = d.fr ? d.fr.idle[(this.t / 24 | 0) % d.fr.idle.length] : d.s + '_idle' + ((this.t / 9 | 0) % 4);
-      const m = META[fr], sc = Math.min(1, 62 / m[3], 90 / m[2]), open = heroOpen(d.key);
-      ctx.save(); ctx.beginPath(); ctx.rect(x - 49, y - 41, 98, 84); ctx.clip();
-      paintHero(d,'idle',Math.floor(this.t/9)%8,x,y+22,.84,1,open?1:.13);
+      const [x, y] = this.cell(i), j = this.pick.indexOf(d.key), cur = i === this.cur, open = heroOpen(d.key);
+      card(x - 49, y - 38, 98, 78, { sel: cur, dim: !open, border: j >= 0 ? '#ffd27c' : ELEM[d.elem] + '55', r: 8 });
+      if (j >= 0) { ctx.fillStyle = '#ffd24a22'; rr(x - 48, y - 37, 96, 76, 8); ctx.fill(); }
+      ctx.save(); rr(x - 48, y - 37, 96, 76, 8); ctx.clip();
+      if (open) halo(x, y + 2, 40, ELEM[d.elem], .25);
+      paintHero(d,'idle',Math.floor(this.t/9)%8,x,y+18,.8,1,open?1:.13);
       ctx.restore();
-      if (!open) drawLock(x, y - 6, 1);
-      text(open ? d.nome+' · '+progress(d).lv : '???', x, y + 32, 10, open ? '#fff' : '#778');
-      ctx.fillStyle = ELEM[d.elem]; ctx.fillRect(x - 46, y - 38, 6, 6);
-      if (j >= 0) text(String(j + 1), x + 40, y - 32, 12, '#ffd24a');
+      if (!open) drawLock(x, y - 8, 1);
+      ctx.fillStyle = '#0c0a1fd0'; rr(x - 44, y + 22, 88, 14, 7); ctx.fill();
+      text(open ? d.nome + ' · ' + progress(d).lv : '???', x, y + 29, 9, open ? '#fff' : '#778', null);
+      ctx.fillStyle = ELEM[d.elem]; ctx.beginPath(); ctx.arc(x - 39, y - 28, 3.5, 0, 7); ctx.fill();
+      if (j >= 0) { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(x + 37, y - 26, 8, 0, 7); ctx.fill(); text(String(j + 1), x + 37, y - 25, 10, '#3b1420', null); }
     });
     const d = HEROES[this.cur];
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 300, W, 60);
+    shade(0, 300, W, 60, '#06051400', '#060514f0', true);
     text(d.nome + ' — ' + d.titulo + ' · ' + (ELEM_NOME[d.elem] || d.elem), 12, 312, 11, ELEM[d.elem], null, 'left');
     if (heroOpen(d.key)) text('Especial: ' + d.special.nome + ' · Máximo: ' + d.ult.nome + ' · Vida ' + d.hp, 12, 328, 9, '#cfd8ff', null, 'left');
     else { const c = CHALLENGES.find((c) => c.hero === d.key), [cu, go] = c.p();
       text('BLOQUEADO — ' + c.txt + ' (' + Math.min(cu, go) + '/' + go + ')', 12, 328, 9, '#ff9a7a', null, 'left'); }
-    text(touchMode ? 'Toque para escolher' : 'Setas · Z escolher · Enter confirmar', 12, 344, 9, '#8f96c0', null, 'left');
-    ctx.fillStyle = this.pick.length ? '#ffd24a' : '#555'; ctx.fillRect(W - 130, 318, 116, 28);
-    text('PRONTO', W - 72, 332, 12, '#201000', null);
+    if (!PORT) text(touchMode ? 'Toque para escolher' : 'Setas · Z escolher · Enter confirmar', 12, 344, 9, '#a9a2c4', null, 'left');
+    card(W - 130, 316, 116, 30, { primary: this.pick.length > 0, dim: !this.pick.length, r: 15 });
+    text('PRONTO', W - 72, 332, 12, this.pick.length ? '#fff4dc' : '#777', null);
   },
 };
 const MAP_ICON = ['house2', 'torii', 'sakura', 'm_oni_g', 'm_knight_w', 'm_demon', 'm_turtle'];
@@ -2777,7 +2976,7 @@ const mapScene = {
     sfx('ui');
     newGame(i >= STAGES.length ? ENDLESS : STAGES[i], this.diff); setScene(stageScene);
   },
-  cycleDiff() { const k = Object.keys(DIFFS); this.diff = k[(k.indexOf(this.diff) + 1) % k.length]; sfx('ui'); },
+  cycleDiff() { const k = Object.keys(DIFFS); this.diff = k[(k.indexOf(this.diff) + 1) % k.length]; save.difficulty=this.diff;persist();sfx('ui'); },
   update() {
     this.t++;
     const n = this.n(), L = this.L();
@@ -2792,7 +2991,8 @@ const mapScene = {
       if (hit >= 0) { if (hit === this.sel && this.open(hit)) KP.ok = true; else { this.sel = hit; sfx('ui'); } }
       else if (x > px + pw - 130 * L.k && y > py + ph - 40 * L.k && y < py + ph) KP.ok = true;
       else if (y < L.top + 18 * L.k && x < CW * 0.3) { setScene(titleScene); return; }
-      else if (y < L.top + 18 * L.k && x > CW * 0.6) this.cycleDiff();
+      else if (y < L.top + 18 * L.k && x > CW * 0.6 && !PORT) this.cycleDiff();
+      else if (PORT && y > L.top + 18 * L.k && y < L.top + 50 * L.k && x > CW * 0.5) this.cycleDiff();
     }
     if (KP.ok || KP.atk) this.play();
   },
@@ -2809,11 +3009,15 @@ const mapScene = {
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
     // cabeçalho
     const cl = STAGES.filter((s) => save.best[s.id]).length;
-    text('MAPA DO VÉU', CW / 2, L.top, 18 * k, '#ffd24a', '#5a1010');
-    text('‹ voltar', 14 * k + OX * 0, L.top, 10 * k, '#8f96c0', null, 'left');
-    text('Dificuldade: ' + DIFFS[this.diff].nome + ' ⟳', CW - 14, L.top, 10 * k, '#cfd8ff', null, 'right');
+    shade(0, 0, CW, L.top + 40 * k, '#06071acc', '#06071a00', true);
+    title('MAPA DO VÉU', CW / 2, L.top, 18 * k);
+    card(8, L.top - 14 * k, 76 * k, 28 * k, { r: 14 * k }); text('‹ Menu', 8 + 38 * k, L.top + 1, 11 * k, '#fff1da', null);
+    ctx.font = 'bold ' + 10 * k + 'px "Trebuchet MS", Verdana, sans-serif';
+    const dl = 'Dificuldade: ' + DIFFS[this.diff].nome + '  ⟳', dw = ctx.measureText(dl).width + 22 * k;
+    const dy = PORT ? L.top + 34 * k : L.top;
+    card(CW - 8 - dw, dy - 14 * k, dw, 28 * k, { r: 14 * k }); text(dl, CW - 8 - dw / 2, dy + 1, 10 * k, '#ffdb85', null);
     text('Fases ' + cl + '/' + STAGES.length + ' · Rank S ' + ranksS() + ' · Heróis ' + HEROES.filter((h) => heroOpen(h.key)).length + '/' + HEROES.length,
-      CW / 2, L.top + 20 * k, 9 * k, '#aab');
+      PORT ? 12 : CW / 2, L.top + (PORT ? 35 : 24) * k, 9 * k, '#c9c1e6', null, PORT ? 'left' : 'center');
     // capítulos
     if (!PORT) { text('Capítulo 1', OX + 134, 100, 9, '#8f96c0'); text('Capítulo 2 — Universo do Véu', OX + 420, 66, 9, '#8f96c0'); }
     else { text('Capítulo 1', 20, L.nodes[0][1] - 44, 9 * k, '#8f96c0', null, 'left'); text('Capítulo 2 — Universo do Véu', 20, L.nodes[3][1] + 46, 9 * k, '#8f96c0', null, 'left'); }
@@ -2861,8 +3065,7 @@ const mapScene = {
   },
   drawPanel(L) {
     const [px, py, pw, ph] = L.panel, k = L.k, i = this.sel, arena = i >= STAGES.length, st = STAGES[i], open = this.open(i);
-    ctx.fillStyle = 'rgba(8,8,22,.88)'; ctx.fillRect(px, py, pw, ph);
-    ctx.strokeStyle = arena ? '#a070ff' : '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+    card(px, py, pw, ph, { border: arena ? '#a070ffaa' : '#ffd27c88', r: 10 * k });
     // ilustração: à esquerda deitado, à direita (acima do botão) em pé
     const ix = PORT ? px + pw - 110 : px + 50, iy = PORT ? py + ph - 64 : py + ph - 12, tx = PORT ? px + 16 : px + 108;
     const lines = [];
@@ -2892,9 +3095,9 @@ const mapScene = {
     lines.forEach(([t, sz, c], q) => { text(t, tx, y, sz * k, c, null, 'left'); y += (q === 0 ? 17 : 14) * k; });
     // botão jogar
     const bw = 120 * k, bh = 30 * k, bx = px + pw - bw - 8 * k, by = py + ph - bh - 8 * k;
-    ctx.fillStyle = open ? '#ffd24a' : '#444'; ctx.fillRect(bx, by, bw, bh);
-    text(open ? 'JOGAR ►' : 'BLOQUEADA', bx + bw / 2, by + bh / 2 + 1, 12 * k, open ? '#201000' : '#999', null);
-    if (!PORT) text(touchMode ? 'Toque numa bolinha · toque de novo para jogar' : '←→ fase · ↑↓ dificuldade · Enter jogar · Esc voltar', CW / 2, 352, 8, '#8f96c0');
+    card(bx, by, bw, bh, { primary: open, dim: !open, r: bh / 2 });
+    text(open ? 'JOGAR  ►' : 'BLOQUEADA', bx + bw / 2, by + bh / 2 + 1, 12 * k, open ? '#fff4dc' : '#888', null);
+    if (!PORT) text(touchMode ? 'Toque numa bolinha · toque de novo para jogar' : '←→ fase · ↑↓ dificuldade · Enter jogar · Esc voltar', CW / 2, 352, 8, '#a9a2c4');
   },
 };
 
@@ -3018,19 +3221,20 @@ const stageScene = {
     if (flashScreen > 0) { ctx.globalAlpha = flashScreen / (save.calm ? 100 : 24); ctx.fillStyle = flashColor; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     drawHUD();
     if (this.paused) {
-      ctx.fillStyle = 'rgba(0,0,10,.7)'; ctx.fillRect(0, 0, W, H);
-      text('PAUSA',320,42,23,'#ffe2ab');
-      text(game.stage.nome+'   /   '+DIFFS[game.diff].nome,320,70,12,'#d1cbff');
+      ctx.fillStyle = 'rgba(4,3,14,.74)'; ctx.fillRect(0, 0, W, H);
+      card(186,18,268,228,{dim:true,border:'#ffd27c55',r:12});
+      title('PAUSA',320,42,23,'#ffe2ab');
+      text(game.stage.nome+'   /   '+DIFFS[game.diff].nome,320,68,11,'#d1cbff');
       ['Continuar','Efeitos  ·  '+(save.calm?'Reduzidos':'Completos'),'Som  ·  '+(save.mute?'Desligado':'Ligado'),'Sair para o título'].forEach((label,i)=>{
-        const y=103+i*32;
-        ctx.fillStyle=i===this.choice?'#ad2846':'#211d37';ctx.fillRect(198,y-14,244,28);
-        text(label,320,y,13,i===this.choice?'#ffe3a6':'#eee',null);
+        const y=103+i*32,sel=i===this.choice;
+        card(198,y-14,244,28,{primary:i===0,sel,r:14});
+        text(label,320,y+1,13,sel||i===0?'#fff4dc':'#eee',null);
       });
       const ML = [
         'Z golpe · ↑Z lançar · ↓Z rasteira · ar+Z aéreo · ar+↓Z mergulho', 'X especial · ↓X meditar · C golpe máximo (SP 100)',
         'Segure Z: golpe carregado · ← ← / → →: correr · correndo+Z: investida', 'Segure ↓: defesa (no tempo certo = APARAR, devolve projéteis)',
         'Shift esquiva (no último instante = câmera lenta) · Q troca · Q no meio do golpe: assistência'];
-      ML.forEach((l, i) => text(l, W / 2, 258 + i * 15, 9, '#8f96c0'));
+      if (!PORT) ML.forEach((l, i) => text(l, W / 2, 262 + i * 15, 9, '#a9a2c4'));
     }
   },
 };
@@ -3073,15 +3277,18 @@ function finishStage() {
   setScene(resultScene);
 }
 const resultScene = {
-  t: 0, data: null,
+  t: 0, data: null, menu: true,
+  bg() { return [this.t * 0.3, null]; },
+  port() { return [[[150, 34, 340, 64]], [[204, 108, 232, 154], [446, 140, 110, 120]], [[62, 134, 142, 136, 1.6]], [[40, 284, 560, 22]], [[236, 310, 168, 36, 2]]]; },
   enter() { this.t = 0; },
-  update() { this.t++; if (this.t > 40 && (KP.ok || KP.atk || KP.tap)) setScene(mapScene); },
+  update() { this.t++; if (this.t > 40 && (KP.ok || KP.atk || KP.tap || KP.tapC)) setScene(mapScene); },
   draw() {
     const d = this.data;
     drawBackdrop(this.t * 0.3, null);
-    ctx.fillStyle = 'rgba(5,5,18,.72)'; ctx.fillRect(0, 0, W, H);
-    text('FASE CONCLUÍDA', W / 2, 60, 22, '#ffd24a');
+    veil('rgba(5,5,18,.72)');
+    title('FASE CONCLUÍDA', W / 2, 58, 24, '#ffe2ab');
     text(d.st.nome, W / 2, 84, 12, '#cfd8ff');
+    card(206, 112, 228, 146, { dim: true, border: '#ffd27c55', r: 10 });
     const rows = [['Tempo', (d.secs / 60 | 0) + ':' + String(Math.round(d.secs % 60)).padStart(2, '0')], ['Combo máximo', game.maxCombo], ['Dano sofrido', game.dmgTaken], ['Inimigos', game.kills], ['Ouro', game.gold], ['Pontuação', d.total]];
     rows.forEach((r, i) => { if (this.t > 10 + i * 8) { text(r[0], 230, 130 + i * 22, 12, '#aab', null, 'left'); text(String(r[1]), 410, 130 + i * 22, 12, '#fff', null, 'right'); } });
     if (this.t > 70) {
@@ -3090,7 +3297,7 @@ const resultScene = {
     }
     paintHero(game.hero.d,'power',Math.floor(this.t/8)%8,140,260,1.6);
     game.team.forEach((h,i)=>text(h.d.nome+'    Nv. '+h.lv+'    +'+h.gained+' XP',320+(i-(game.team.length-1)/2)*184,295,11,'#ffe1a2'));
-    if (this.t > 40) text('Enter / toque para continuar', W / 2, 330, 10, '#8f96c0');
+    if (this.t > 40) { card(W / 2 - 80, 314, 160, 28, { primary: true, r: 14 }); text(touchMode ? 'Toque para continuar' : 'Enter  ·  Continuar', W / 2, 329, 11, '#fff4dc', null); }
   },
 };
 const overScene = {
@@ -3109,16 +3316,25 @@ const overScene = {
   draw() {
     stageScene.draw();
     ctx.fillStyle = 'rgba(30,0,0,' + Math.min(0.75, this.t / 60) + ')'; ctx.fillRect(0, 0, W, H);
-    text(game.stage.endless ? 'FIM DA ARENA' : 'DERROTA', W / 2, 140, 28, '#ff5050', '#000');
-    if (game.stage.endless) text('Ondas sobrevividas: ' + Math.max(0, game.wave - 1) + ' · Pontos ' + game.score, W / 2, 168, 12, '#fff');
-    text((this.sel === 0 ? '» ' : '') + 'Tentar de novo', W / 2, 210, 13, this.sel === 0 ? '#ffd24a' : '#ccc');
-    text((this.sel === 1 ? '» ' : '') + 'Título', W / 2, 240, 13, this.sel === 1 ? '#ffd24a' : '#ccc');
+    title(game.stage.endless ? 'FIM DA ARENA' : 'DERROTA', W / 2, 140, 30, '#ff6a5a');
+    if (game.stage.endless) text('Ondas sobrevividas: ' + Math.max(0, game.wave - 1) + ' · Pontos ' + game.score, W / 2, 170, 12, '#fff');
+    if (this.t < 40) return;
+    ['Tentar de novo', 'Voltar ao menu'].forEach((l, i) => {
+      const y = i ? 246 : 212, sel = this.sel === i;
+      card(W / 2 - 100, y - 14, 200, 28, { primary: i === 0, sel, r: 14 });
+      text(l, W / 2, y + 1, 13, sel || i === 0 ? '#fff4dc' : '#ddd', null);
+    });
   },
 };
-function setScene(s) { if (scene) persist(); scene = s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
+function setScene(s) {
+  if(scene)persist();
+  if(scene===titleScene&&home.contains(document.activeElement))document.activeElement.blur();
+  home.hidden=s!==titleScene||!isReady();
+  scene=s; s.enter && s.enter(); for (const k in KP) delete KP[k]; touches.clear(); refreshTouch(); }
 
 // ------------------------------------------------------------ desenho do mundo
 function drawBackdrop(cx, tint, band) {
+  if (MENUBG) return;
   if (band && IMG[band]) return drawBand(cx, tint, band);
   // céu
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -3341,7 +3557,7 @@ function resize() {
   PIX = Math.max(1, Math.min(4, Math.round(s * dpr)));
   cv.width = CW * PIX; cv.height = CH * PIX;
   cv.style.width = Math.round(CW * s) + 'px'; cv.style.height = Math.round(CH * s) + 'px';
-  layoutTouch();
+  layoutTouch();homeSize();
 }
 addEventListener('resize', resize); resize();
 
@@ -3365,7 +3581,15 @@ function render() {
   ctx.setTransform(PIX, 0, 0, PIX, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#07070f'; ctx.fillRect(0, 0, CW, CH);
   if (!isReady()) { text('Carregando…', CW / 2, CH / 2, 14, '#fff'); return; }
+  portMap = null;
   if (scene.full) scene.draw();
+  else if (scene.menu) {
+    coverBackdrop(scene.bg());
+    MENUBG = true;
+    if (PORT && scene.port) drawPort(scene, scene.port());
+    else { ctx.save(); ctx.translate(OX, viewY()); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); scene.draw(); ctx.restore(); }
+    MENUBG = false;
+  }
   else {
     const vy = viewY();
     if (vy > 0 && vy !== OY || (PORT && scene !== stageScene)) { // menus em pé: cenário cobre a tela inteira
@@ -3378,7 +3602,12 @@ function render() {
     if (OX > 0) { // bordas laterais: continua o cenário escurecido
       ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(OX - 1, 0, 1, CH); ctx.fillRect(OX + W, 0, 1, CH);
     }
-    if (scene === stageScene || scene === overScene) {
+    // em pé, a pausa e a derrota ganham um painel ampliado sobre a tela toda
+    if (PORT && ((scene === stageScene && stageScene.paused) || (scene === overScene && overScene.t >= 40))) {
+      ctx.fillStyle = 'rgba(4,3,14,.82)'; ctx.fillRect(0, 0, CW, CH);
+      drawPort(scene, scene === stageScene ? [[[184, 16, 272, 234]]] : [[[160, 108, 320, 170]]]);
+    }
+    else if (scene === stageScene || scene === overScene) {
       if (PORT) drawPortraitHUD();
       if (touchMode && scene === stageScene && !stageScene.paused) drawTouch();
     }
@@ -3407,6 +3636,8 @@ window.V2 = {
   step(n = 1) { for (let i = 0; i < n; i++) step(); render(); },
   start(i, diff = 'normal') { newGame(i === 99 ? ENDLESS : STAGES[i], diff); setScene(stageScene); },
   scenes: { village,lodge,evolutionScene,titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
+  // coordenadas do jogo (640×360) → canvas, já considerando os blocos ampliados dos menus em pé
+  toCanvas(x, y) { const m = (portMap || []).find((m) => x >= m.sx && x < m.sx + m.sw && y >= m.sy && y < m.sy + m.sh); return m ? [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s] : [x + OX, y + viewY()]; },
   ready: () => isReady(), audio: () => ({ ctx: !!AC, loaded: Object.keys(BUF).length, plays: Object.assign({}, playCount) }), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
 };
 })();

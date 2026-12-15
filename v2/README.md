@@ -1,7 +1,19 @@
-# Ronin do Véu — Crônicas 2D (v6)
+# Ronin do Véu — Crônicas 2D (v7)
 
 Versão **totalmente 2D** (canvas 2D, pixel-art) feita com o *Game Pixel-Art Concept Pack*.
 Roda no PC e no celular. A versão 3D (v1, three.js) fica na raiz deste repositório (`jaapa07/fight_duel`).
+
+## Edição v7 · Menu de acesso rápido
+
+**Menus no mesmo estilo.** Equipe, Evolução, Talentos, Equipamento, Missões, Conquistas, Dojo, Desafios, Mapa, Pausa, Resultado e Derrota usam agora os mesmos cartões, botões e cabeçalho do menu inicial. Todos têm o botão **‹ Menu** no canto superior esquerdo. O fundo cobre a tela inteira em qualquer formato.
+
+**Celular em pé.** Os menus não ficam mais numa faixa pequena no meio da tela. Cada um é dividido em blocos ampliados que ocupam a altura do aparelho. As listas de Missões, Conquistas, Desafios e Dojo usam linhas de duas camadas, e os Desafios mostram mais itens por vez. A pausa e a derrota abrem um painel grande. Para testes, `V2.toCanvas(x, y)` converte uma posição da tela 640×360 para o canvas, já considerando esses blocos.
+
+**Jogar** inicia a fase mais avançada que você liberou. **Mapa** permite escolher outra fase. Abra **Equipe**, **Evolução**, **Talentos** ou **Equipamentos** para preparar o grupo. O número em Talentos mostra os pontos disponíveis do primeiro herói. A barra de missões diárias avisa quando há recompensas para receber.
+
+Use toque, mouse ou setas e Enter. O ícone de ajustes abre dificuldade, som e efeitos. Esc abre ou fecha os ajustes no início e pausa durante a luta. Na pausa, selecione a última opção para voltar ao menu. O progresso continua usando a chave da v6 no armazenamento do navegador.
+
+Para verificar o menu offline, rode `python tests/menu.py` com Playwright e Chromium. Para testar a movimentação por toque, inicie `python -m http.server 8765` na pasta do projeto e execute `node tests/mobile.js` com Playwright para Node em outro terminal. A variável CHROME permite selecionar o executável. Os testes usam perfis temporários.
 
 ## Edição v6 · Jornada pelas vilas
 
@@ -9,9 +21,9 @@ Abra **Ronin-do-Veu.html** ou rode o projeto pelo index.html em um servidor loca
 
 ### Primeiros passos
 
-1. Abra **Explorar vilas** e caminhe até o Mestre Itsu. Use A/D, as setas ou um toque no destino. Enter, Z ou espaço interagem com o ponto mais próximo.
+1. Abra **Vilas** e caminhe até o Mestre Itsu. Use A/D, as setas ou um toque no destino. Enter, Z ou espaço interagem com o ponto mais próximo.
 2. Use o ponto inicial de talento. No mercado, selecione Brasa e confirme para equipar a braçadeira gratuita.
-3. Vá até o portal Campanha ou volte ao menu e entre em História. Cada fase continua disponível pelas regras originais de desbloqueio.
+3. Vá até o portal Campanha ou volte ao menu e abra o Mapa. Cada fase continua disponível pelas regras originais de desbloqueio.
 4. Volte à vila para receber as recompensas no mural. Siga à direita para explorar a trilha e o Porto da Lua. Os sinos abrem duas passagens secretas.
 
 ### Talentos e equipamentos
@@ -75,8 +87,6 @@ A v3 guarda comandos durante o impacto e aceita golpes um pouco antes da janela 
 ## Desenvolvimento
 
 Depois de alterar os fontes, rode `python tools/offline.py` para reconstruir o HTML independente com Python 3.
-
-Nesta pasta do repositório os arquivos gerados não são versionados (estão no `.gitignore`): rode `python3 tools/offline.py` para criar o **Ronin-do-Veu.html** e `python3 tools/exportar.py` para gerar a pasta **sprites/** com as folhas PNG e a galeria.
 
 ## Como abrir o código em desenvolvimento
 - **GitHub Pages**: com esta branch no `main` (ou o Pages apontado para a branch em Settings → Pages),
@@ -191,3 +201,5 @@ node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
 node tests/audio.js     # os 17 efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota
 node tests/movimentos.js # aparar, defesa, devolver projétil, carga, corrida, mergulho, esquiva, assistência, Dojo
 ```
+
+Nesta pasta do repositório os arquivos gerados não são versionados (estão no `.gitignore`): rode `python3 tools/offline.py` para criar o **Ronin-do-Veu.html** e `python3 tools/exportar.py` para gerar a pasta **sprites/** com as folhas PNG e a galeria.

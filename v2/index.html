@@ -2,16 +2,105 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Ronin do Véu 2D</title>
 <style>
   html,body{margin:0;height:100%;background:#07070f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0b0c1c;display:block}
+  #home{position:absolute;container-type:size;color:#fff3da;--accent:#ffda91;font-family:Arial,sans-serif;pointer-events:none;touch-action:manipulation}
+  #home[hidden],#home [hidden]{display:none!important}
+  #home *{box-sizing:border-box}
+  #home button{position:relative;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:1.15cqh;border:1px solid #bfb0c644;border-radius:1.45cqh;background:linear-gradient(150deg,#29243cfa,#151329fa);color:#fff3e1;font:700 clamp(11px,2.9cqh,26px) Arial,sans-serif;padding:0;box-shadow:0 .46cqh 0 #060514aa,inset 0 1px #ffffff0c;transition:border-color .15s,filter .15s,transform .15s}
+  #home button:focus-visible,#home button.active{outline:.33cqh solid #ffdb85;outline-offset:.4cqh;border-color:#fcb853;filter:brightness(1.2)}
+  @media(hover:hover){#home button:hover{border-color:#fbd082;filter:brightness(1.22);transform:translateY(-.35cqh)}}
+  #home button:active{transform:scale(.965)}
+  #home .art{background:transparent;display:block;object-fit:contain;image-rendering:pixelated;width:7cqh;height:7cqh}
+  #home svg{width:5cqh;height:5cqh;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .brand{position:absolute;left:4%;top:4.4%;display:flex;align-items:center;gap:2cqh;text-shadow:0 3px 1px #4f172d}
+  .brand .mark{display:grid;place-items:center;background:#b32638;box-shadow:inset 0 0 0 .6cqh #b32638,inset 0 0 0 .8cqh #f9b976;border-radius:9%;width:10.6cqh;height:10.6cqh;transform:rotate(-5deg)}
+  #home .mark svg{width:7.7cqh;height:7.7cqh;color:#ffebbb}
+  .brand small{display:block;letter-spacing:.43em;font-size:2.05cqh;font-weight:700;color:#ffbd80;margin:0 0 .6cqh .3cqh}
+  .brand strong{font:900 7.25cqh/1 Georgia,serif;letter-spacing:-.025em}
+  .tools{position:absolute;top:4%;right:3.6%;display:flex;gap:1.45cqh;height:9.4%;align-items:stretch}
+  .tools button{aspect-ratio:1}
+  .bank{display:flex;align-items:center;gap:1cqh;padding:0 2.6cqh;background:#0c0a1fdc;border:1px solid #f8c66d59;border-radius:5cqh;color:#ffdb85;font-size:3.1cqh;font-weight:700}
+  #home .bank .art{width:4.6cqh;height:4.6cqh}
+  .board{position:absolute;left:4%;width:44%;top:21%;bottom:9%;display:grid;grid-template-rows:22% 1fr;gap:2.8cqh}
+  .startrow{display:grid;grid-template-columns:1fr 24%;gap:1.55cqh}
+  #home .play{position:relative;justify-content:space-between;text-align:left;overflow:hidden;padding:0 2.7cqh 0 3cqh;background:linear-gradient(114deg,#cf3d38,#951e38 77%,#721632);border:1px solid #f6b069;box-shadow:inset 0 -3px #621028,0 .6cqh 1.7cqh #09041a80}
+  .play::before{content:'';position:absolute;right:-9%;top:-45%;height:210%;aspect-ratio:1;border:1.5cqh double #ffde900f;border-radius:50%;box-shadow:0 0 0 1.4cqh #ffde900a,0 0 0 3cqh #ffde9009}
+  .play strong{display:block;color:#fff3dc;font-size:4.5cqh;line-height:1.1;letter-spacing:.025em}
+  .play small{display:block;font-size:2.54cqh;line-height:1.4;color:#ffe1b6;margin-top:.45cqh}
+  #home .play svg{width:6cqh;height:6cqh;fill:#ffdf98;stroke:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:1.5cqh}
+  #home .tiles button,#home .mapbtn{flex-direction:column;gap:.85cqh}
+  #home .mapbtn{background:linear-gradient(145deg,#413147,#251e36);border-color:#bb865eaa}
+  #home .mapbtn .art{height:6.4cqh;width:6.4cqh}
+  .dotbadge{position:absolute;top:9%;right:7%;background:#ffce7a;color:#40142a;border-radius:3cqh;min-width:3.9cqh;line-height:3.9cqh;font-size:2.35cqh}
+  #home .quests{position:absolute;bottom:9%;right:4%;width:41%;height:12.8%;background:linear-gradient(115deg,#211a32f7,#100d22f7);border-color:#fcb97769;justify-content:flex-start;padding:0 2cqh;gap:1.9cqh}
+  .quests div{flex:1;text-align:left}.quests span{color:#ffd088;font-size:2.7cqh}
+  .quests i{display:block;background:#45405b;height:.88cqh;margin-top:1.2cqh;border-radius:1cqh;overflow:hidden}.quests b{display:block;background:#ffbe64;height:100%}
+  #home .quests .art{height:6.8cqh;width:6.8cqh}
+  .keyhint{position:absolute;bottom:2%;width:100%;text-align:center;font-size:2.3cqh;font-weight:600;color:#c2bcd3;word-spacing:.21em}
+  .sheet{position:absolute;inset:0;background:#060415d9;display:grid;place-items:center;pointer-events:auto}
+  .sheet section{width:min(90cqw,90cqh);display:grid;gap:2.5cqh;background:#151326;padding:5cqh;border:1px solid #b3835b;border-radius:2cqh}
+  .sheet h2{margin:0 0 1cqh;font:700 5.5cqh Georgia,serif;text-align:center}
+  #home .sheet button{height:11cqh;justify-content:space-between;padding:0 4cqh}
+  .sheet b{color:#ffd790}
+  #home .sheet .back{justify-content:center;background:#9c2440}
+  @container (aspect-ratio < 1){
+    .brand{left:5%;top:3%;gap:2cqw}.brand .mark{width:10cqw;height:10cqw}
+    #home .mark svg{width:7cqw;height:7cqw}
+    .brand strong{font-size:5.25cqw}.brand small{font-size:2cqw;margin-bottom:.7cqw}
+    .tools{right:5%;top:2.8%;height:10cqw;gap:1.6cqw}
+    .bank{font-size:3.1cqw;padding:0 1.45cqw;gap:1cqw}
+    #home .bank .art{width:4.3cqw;height:4.3cqw}
+    #home svg{width:5.5cqw;height:5.5cqw}
+    #home button{font-size:3.45cqw;border-radius:2cqw}
+    .board{left:5%;width:90%;top:39%;bottom:15.5%;gap:1.9cqw;grid-template-rows:22% 1fr}
+    .startrow{gap:1.9cqw}.tiles{gap:1.8cqw}
+    #home .tiles button,#home .mapbtn{gap:.7cqw}
+    #home .art,#home .mapbtn .art{width:clamp(5cqw,5.3cqh,10cqw);height:clamp(5cqw,5.3cqh,10cqw)}
+    #home .play{padding:0 4cqw}.play strong{font-size:5cqw}.play small{font-size:3.05cqw}
+    #home .play svg{width:6cqw;height:6cqw}
+    #home .quests{width:90%;right:5%;bottom:5%;height:8.7%;gap:2cqw;padding:0 3cqw}
+    #home .quests .art{width:7cqw;height:7cqw}
+    .quests span{font-size:3.2cqw}.quests i{height:1.2cqw;margin-top:1.6cqw}
+    .dotbadge{min-width:5cqw;font-size:3cqw;line-height:5cqw}
+    .keyhint{font-size:2.7cqw;bottom:1.6%}
+    .sheet section{padding:5cqw;gap:3cqw}.sheet h2{font-size:7cqw}#home .sheet button{height:13cqw;font-size:4cqw;padding:0 5cqw}
+  }
+  @container (aspect-ratio < 1) and (aspect-ratio > .68){
+    .board{top:34%;bottom:13%}#home .quests{bottom:2%;height:9%}.keyhint{display:none}
+    #home button{font-size:3cqw}.play strong{font-size:4.4cqw}.play small{font-size:2.7cqw}
+  }
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="cv" width="640" height="360"></canvas></div>
+<div id="wrap"><canvas id="cv" width="640" height="360"></canvas><nav id="home" aria-label="Menu principal" hidden>
+ <div class="brand"><div class="mark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5Q12 8 22 5M4 10H20M8 7L6 21M16 7L18 21M12 7V10M5 21H8M16 21H19"/></svg></div><div><small>CRÔNICAS DO VÉU</small><strong>RONIN DO VÉU</strong></div></div>
+ <div class="board">
+ <div class="startrow">
+ <button class="play" data-id="play"><div><strong>JOGAR</strong><small></small></div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></button>
+ <button class="mapbtn" data-id="map" data-art="i_scroll">Mapa</button>
+ </div>
+ <div class="tiles"></div>
+ </div>
+ <button class="quests" data-id="daily" data-art="i_chest"><div>Missões diárias<i><b></b></i></div><span></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></svg></button>
+ <div class="tools">
+ <div class="bank" data-art="i_coin" title="Ouro disponível"><span></span></div>
+ <button data-id="mute" aria-label="Som"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves"/></svg></button>
+ <button data-id="prefs" aria-label="Configurações"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h9m4 0h5M3 12h3m4 0h11M3 18h11m4 0h3"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></button>
+ </div>
+ <div class="keyhint"></div>
+ <div class="sheet" hidden><section role="dialog" aria-label="Configurações" aria-modal="true">
+ <h2>Configurações</h2>
+ <button data-id="difficulty">Dificuldade<b></b></button><button data-id="sound">Som<b></b></button><button data-id="fx">Efeitos visuais<b></b></button>
+ <button data-id="back" class="back">Voltar ao menu</button>
+ </section></div>
+</nav>
+</div>
 <script src="assets/atlas.js"></script>
 <script src="assets/atlas2.js"></script>
 <script src="assets/atlas3.js"></script>
