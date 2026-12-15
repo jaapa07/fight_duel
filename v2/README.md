@@ -1,12 +1,87 @@
-# Ronin do Véu — Crônicas 2D (v2)
+# Ronin do Véu — Crônicas 2D (v6)
 
 Versão **totalmente 2D** (canvas 2D, pixel-art) feita com o *Game Pixel-Art Concept Pack*.
-Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como está.
+Roda no PC e no celular. A versão 3D (v1, three.js) fica na raiz deste repositório (`jaapa07/fight_duel`).
 
-## Como abrir
+## Edição v6 · Jornada pelas vilas
+
+Abra **Ronin-do-Veu.html** ou rode o projeto pelo index.html em um servidor local. O HTML independente funciona sem internet e inclui os sons. O jogo utiliza o mesmo identificador de progresso da v5. Se você já jogava em um site, mantenha a mesma origem e o mesmo perfil do navegador. Uma cópia local em um caminho diferente pode iniciar uma partida separada.
+
+### Primeiros passos
+
+1. Abra **Explorar vilas** e caminhe até o Mestre Itsu. Use A/D, as setas ou um toque no destino. Enter, Z ou espaço interagem com o ponto mais próximo.
+2. Use o ponto inicial de talento. No mercado, selecione Brasa e confirme para equipar a braçadeira gratuita.
+3. Vá até o portal Campanha ou volte ao menu e entre em História. Cada fase continua disponível pelas regras originais de desbloqueio.
+4. Volte à vila para receber as recompensas no mural. Siga à direita para explorar a trilha e o Porto da Lua. Os sinos abrem duas passagens secretas.
+
+### Talentos e equipamentos
+
+Use as setas para escolher, Enter para confirmar, Q para trocar de herói liberado, X e C para alternar abas e Esc para sair. Por toque, use as abas superiores, as setas junto ao personagem e o botão de confirmação. As duas lojas acessam o mesmo acervo.
+
+Cada herói tem cinco pontos possíveis, nos níveis 1, 3, 6, 10 e 15. As três colunas representam ataque, sobrevivência e energia. Aprenda cada coluna de cima para baixo. Para devolver pontos, retire os talentos de baixo para cima. A troca é gratuita. As três árvores usam as mesmas regras para todos os heróis, com escolhas salvas individualmente.
+
+Os 12 equipamentos têm quatro raridades. Braçadeiras aumentam o dano, mantos aumentam a vida e talismãs reduzem a recarga de E. A compra equipa a peça. Confirme de novo para removê-la. A coleção pode ser usada por vários heróis ao mesmo tempo. As cores e os detalhes são aplicados durante o jogo. A galeria de PNGs mostra as formas básicas sem os acessórios da coleção. A primeira vitória sobre cada tipo de chefe concede uma peça disponível enquanto houver peças elegíveis.
+
+### Missões e conquistas
+
+Três missões são selecionadas entre nove objetivos a cada dia, conforme a data local do dispositivo. Receba o ouro antes da virada do dia. As seis conquistas da vila são permanentes e complementam os desafios do menu principal. As recompensas não se repetem no mesmo ciclo.
+
+### Chefes e ambientes
+
+Os dez chefes passam para a segunda forma com 58% de vida e para a terceira com 24%. A mudança tem uma animação de preparação. Na última forma, saia das colunas demarcadas antes de a barra junto ao chão se completar. A quantidade de zonas de impacto varia conforme o chefe. As novas formas combinam o sprite de origem com camadas animadas de energia.
+
+As sete fases receberam iluminação, paisagem em camadas e efeitos ambientais. O modo Efeitos reduzidos no menu de pausa diminui a animação ambiente, os flashes e o tremor. A exploração é lateral, com duas vilas, uma trilha e dois locais escondidos. As batalhas acontecem na campanha e na Arena.
+
+### Testes adicionais
+
+Com Python, Playwright e Chromium disponíveis, rode `python tests/jornada.py`, `python tests/evolucao.py` e `python tests/evolucao_mobile.py` após gerar o HTML offline. Os testes usam um perfil temporário.
+
+
+### Evolução individual
+
+Abra Evolução no menu inicial para ver os bônus, as metas de XP e a prévia da forma final. Use as setas laterais e Enter ou toque na tela. A prévia é visual. Os valores exibidos correspondem ao progresso salvo.
+
+Cada herói vai do nível 1 ao 20 na campanha e na Arena. A dificuldade por onda e os bônus do Dojo continuam separados. O navegador grava o XP após as derrotas dos inimigos. Perfis anteriores à v5 começam no nível 1. O jogo lê os dados anteriores se estiver na mesma origem e perfil. Abrir o HTML com outro nome ou caminho pode criar outro armazenamento local. Não há sincronização entre dispositivos.
+
+O último herói a causar dano recebe 20 XP por inimigo comum, 50 por elite e 100 por chefe. Outros aliados vivos ganham metade. O primeiro avanço custa 40 XP, e cada novo avanço custa 10 a mais. O máximo exige 2.470 XP acumulados. Cada avanço acrescenta 2% da vida base e 2% de dano base. A vida máxima é arredondada.
+
+| Nível | Bônus |
+|---|---|
+| 2 | Fôlego recupera 4 SP por inimigo derrotado pelo herói. |
+| 3 | A tecla E ou o botão E ativa uma técnica exclusiva sem gastar SP. Recarga de 9 segundos de combate. |
+| 5 | Aparar ou executar uma esquiva perfeita cura 6 de vida. |
+| 10 | A guarda ancestral anula o primeiro golpe recebido em cada partida. |
+| 15 | Os golpes máximos causam 25% mais dano. |
+| 20 | A recarga da técnica diminui para 5 segundos. |
+
+### Arte e animação
+
+Para jogar, abra **Ronin-do-Veu.html**. Para ver o elenco sem desbloquear personagens e examinar cada movimento, abra **sprites/Galeria.html** depois de extrair o ZIP. A galeria não altera o progresso.
+
+O arquivo src/poses.js desenha o corpo por partes, usa os rostos dos atlas originais e mantém as poses recentes em memória. As 68 folhas PNG em sprites são exportações para reutilização. A forma inicial está na raiz de sprites. As demais ficam em nv3, nv10 e nv20. A galeria permite escolher a forma de cada herói. Cada linha representa uma sequência de 8 posições. A ordem está em sprites/layout.json. Cada célula tem 176 × 144 px e a origem dos pés é (72, 110). As poses são compartilhadas com variações de traje, cor e equipamento. O jogo sincroniza os quadros com os momentos de impacto e acrescenta os efeitos em tempo real. As células podem repetir poses de sustentação.
+
+O gerenciador de ações agora conserva eventos criados durante outra ação. Isso permite completar as investidas encadeadas. Os valores de dano e as caixas de colisão foram mantidos.
+
+Após atualizar o HTML offline, rode `python tools/exportar.py` para gerar os PNGs e o arquivo de coordenadas. Requer Playwright para Python e Chromium. A variável CHROME pode indicar o executável local.
+
+## Controles e recursos da v3
+
+Abra **Ronin-do-Veu.html** com dois cliques para jogar offline. As imagens e os 17 sons estão incorporados. O navegador pode separar o progresso por endereço ou arquivo. Para continuar um jogo salvo no site, use o mesmo navegador e endereço de antes.
+
+O menu exibe a equipe ativa. As marcas abaixo do ouro indicam o avanço pelas áreas da fase. A barra de SP tem divisões de 25 pontos. A pausa (P ou Esc) permite reduzir os flashes, desligar o tremor de câmera e controlar o som. Use as setas e Enter ou toque na opção. A partida pausa ao perder o foco.
+
+A v3 guarda comandos durante o impacto e aceita golpes um pouco antes da janela de combo. O estado dos chefes fica restrito à tentativa atual.
+
+## Desenvolvimento
+
+Depois de alterar os fontes, rode `python tools/offline.py` para reconstruir o HTML independente com Python 3.
+
+Nesta pasta do repositório os arquivos gerados não são versionados (estão no `.gitignore`): rode `python3 tools/offline.py` para criar o **Ronin-do-Veu.html** e `python3 tools/exportar.py` para gerar a pasta **sprites/** com as folhas PNG e a galeria.
+
+## Como abrir o código em desenvolvimento
 - **GitHub Pages**: com esta branch no `main` (ou o Pages apontado para a branch em Settings → Pages),
   a v2 fica em `https://jaapa07.github.io/fight_duel/v2/` e a v1 em `https://jaapa07.github.io/fight_duel/`.
-- **No PC**: `git clone`, entrar na branch e rodar `python3 -m http.server` dentro de `v2/`, depois abrir
+- **No PC**: `git clone https://github.com/jaapa07/fight_duel`, entre na branch e rode `python3 -m http.server` dentro de `v2/`, depois abra
   `http://localhost:8000`. Abrir o `index.html` com dois cliques não funciona (o navegador bloqueia as imagens).
 
 ## Como jogar
@@ -18,6 +93,7 @@ Roda no PC e no celular. Não depende da v1 (three.js/3D), que continua como est
 | Lançador / rasteira / aéreo | ↑+Z / ↓+Z / Z no ar | joystick + Z |
 | Especial (25 SP) | X | X |
 | Meditar (cura, 40 SP) | ↓+X | joystick ↓ + X |
+| Técnica individual (nível 3) | E | E |
 | Golpe máximo (100 SP) | C | C |
 | Esquiva (invencível) | Shift | » |
 | Esquiva perfeita (câmera lenta + contra-ataque) | Shift no último instante | » |
@@ -109,7 +185,7 @@ o jogo usa o som sintetizado antigo. Interface, moedas, pulo e o golpe máximo c
 cd v2 && python3 -m http.server 8765 &
 node tests/smoke.js    # bot joga as fases 1–3 e a arena, procura erros de página
 node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
-node tests/mobile.js   # toque real no celular deitado e em pé (título → mapa → jogar → joystick e Z)
+node tests/mobile.js   # toque em navegador com emulação de celular deitado e em pé (título → mapa → jogar → joystick e Z)
 node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo causam dano
 node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
 node tests/audio.js     # os 17 efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota

@@ -1,7 +1,7 @@
 // Efeitos gravados: carregam após o primeiro gesto e tocam nos golpes, impactos, esquiva, especial e derrota.
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));

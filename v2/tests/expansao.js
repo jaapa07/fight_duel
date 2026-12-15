@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 require('fs').mkdirSync(__dirname + '/out', { recursive: true });
 const OUT = __dirname + '/out/';
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({executablePath: process.env.CHROME});
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push('PAGEERR ' + e.message + '\n' + e.stack));

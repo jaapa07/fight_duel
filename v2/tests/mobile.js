@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
 require('fs').mkdirSync(__dirname + '/out', { recursive: true });
 const OUT = __dirname + '/out/';
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({executablePath: process.env.CHROME});
   let fail = 0;
   for (const [nome, dev] of [['deitado', devices['iPhone 13 landscape']], ['em_pe', devices['iPhone 13']]]) {
     const ctx = await b.newContext({ ...dev });
@@ -16,7 +16,7 @@ const OUT = __dirname + '/out/';
     const box = await p.locator('canvas').boundingBox();
     const tap = async (cx, cy) => p.touchscreen.tap(box.x + cx * box.width / L.CW, box.y + cy * box.height / L.CH);
     const vy = L.PORT ? Math.round((L.CH - 360) / 2) : L.OY;
-    await tap(L.OX + 320, vy + 190); await p.waitForTimeout(300);           // Modo História
+    await tap(L.PORT ? 320 : L.OX + 150, L.PORT ? L.CH - 48 - 8.5 * Math.min(60,(L.CH-280)/9) : 101); await p.waitForTimeout(300);           // Modo História
     const map = await p.evaluate(() => V2.scene === V2.scenes.mapScene);
     const btn = await p.evaluate(() => { const [px, py, pw, ph] = V2.scenes.mapScene.L().panel, k = V2.scenes.mapScene.L().k;
       return [px + pw - 68 * k, py + ph - 23 * k]; });
