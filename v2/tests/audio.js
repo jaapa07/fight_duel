@@ -1,4 +1,4 @@
-// Efeitos gravados: carregam após o primeiro gesto e tocam nos golpes, impactos, esquiva, especial e derrota.
+// Efeitos autorais (tools/compor_sfx.py): carregam após o primeiro gesto e tocam nos golpes, impactos, esquiva, especial e derrota.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:8765/index.html');
   await p.waitForFunction(() => window.V2 && V2.ready());
   await p.keyboard.press('ArrowDown'); // gesto: cria o áudio
-  await p.waitForFunction(() => V2.audio().loaded === 17, null, { timeout: 10000 });
+  await p.waitForFunction(() => V2.audio().loaded === V2.audio().total, null, { timeout: 10000 });
   await p.evaluate(() => { window.__manual = true; V2.save.heroes = V2.HEROES.map((h) => h.key); });
   const r = await p.evaluate(() => {
     V2.save.team = ['ren']; V2.start(99); const g = V2.game, h = g.hero; g.waveDelay = 1e9; g.enemies.length = 0;

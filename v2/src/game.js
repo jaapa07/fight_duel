@@ -91,13 +91,28 @@ function spr(name, x, y, o = {}) {
 
 // ------------------------------------------------------------ áudio
 let AC = null, master = null;
-// efeitos gravados (Combat SFX Pack): grupos com variantes, tom aleatório 0,94–1,06 e limitador no fim do mix
+// efeitos autorais (gerados por tools/compor_sfx.py): grupos com variantes, tom aleatório 0,94–1,06 e limitador no fim do mix
 const SFXF = {
   swing: ['sword_swing_01', 'sword_swing_02', 'sword_swing_03'], swingH: ['sword_swing_heavy'],
   light: ['hit_light_01', 'hit_light_02', 'hit_light_03', 'hit_light_04'], heavy: ['hit_heavy_01', 'hit_heavy_02', 'hit_heavy_03'],
   crit: ['hit_critical'], armor: ['hit_armor'], defeat: ['enemy_defeat'], dash: ['dash'], charge: ['magic_charge'], impact: ['magic_impact'],
+  boom: ['boom_01', 'boom_02'], jump: ['jump'], hurt: ['hurt_01', 'hurt_02'], ult: ['ult'], coin: ['coin_01', 'coin_02'], spark: ['spark'],
+  ui: ['ui_move'], ok: ['ui_ok'], deny: ['ui_deny'], parry: ['parry'], toss: ['toss'],
 };
-const SVOL = { swing: 0.42, swingH: 0.5, light: 0.72, heavy: 0.88, crit: 0.9, armor: 0.75, defeat: 0.6, dash: 0.5, charge: 0.55, impact: 0.7 };
+// disparos: um timbre por família de elemento
+const SHOT = { fogo: 'fogo', dragao: 'fogo', oni: 'fogo', sangue: 'fogo', fatuo: 'sombra', sombra: 'sombra', gelo: 'gelo', espirito: 'gelo',
+  raio: 'raio', vento: 'vento', petala: 'vento', luz: 'luz', alquimia: 'luz', terra: 'terra' };
+for (const k of new Set([...Object.values(SHOT), 'orb'])) SFXF['shot_' + k] = ['shot_' + k + '_01', 'shot_' + k + '_02'];
+const SVOL = { swing: 0.42, swingH: 0.5, light: 0.72, heavy: 0.88, crit: 0.9, armor: 0.75, defeat: 0.6, dash: 0.5, charge: 0.55, impact: 0.7,
+  boom: 0.78, jump: 0.32, hurt: 0.75, ult: 0.85, coin: 0.5, spark: 0.36, ui: 0.32, ok: 0.42, deny: 0.5, parry: 0.85, toss: 0.45 };
+// apelidos dos sons antigos sintetizados -> grupos novos
+const SALIAS = { hit: 'light', slash: 'swing', big: 'boom', coin: 'coin', jump: 'jump', ult: 'ult', hurt: 'hurt', magic: 'spark', ui: 'ui', ok: 'ok', deny: 'deny' };
+let lastShot = -1;
+function shotSfx(p) {
+  if (p.bomb) { play('toss', 0.8); return; }
+  const e = typeof p.elem === 'string' ? p.elem : p.owner && p.owner.d && p.owner.d.elem;
+  if (play('shot_' + (SHOT[e] || 'orb'), p.enemy ? 0.62 : 0.9) && AC) lastShot = AC.currentTime;
+}
 const BUF = {}, lastPlay = {}, playCount = {};
 let sfxLoading = false;
 function audioOut() {
@@ -122,19 +137,21 @@ function play(group, vol = 1, rate) {
     const list = SFXF[group], n = list[(Math.random() * list.length) | 0], buf = BUF[n];
     if (!buf) return false;
     const now = AC.currentTime;
-    if (lastPlay[group] && now - lastPlay[group] < 0.035) return true; // sem empilhar o mesmo som no mesmo instante
+    if (lastPlay[group] && now - lastPlay[group] < (group.startsWith('shot') ? 0.07 : 0.035)) return true; // sem empilhar o mesmo som no mesmo instante
     lastPlay[group] = now; playCount[group] = (playCount[group] || 0) + 1;
     const src = AC.createBufferSource(), g = AC.createGain();
     src.buffer = buf; src.playbackRate.value = rate || 0.94 + Math.random() * 0.12;
-    g.gain.value = SVOL[group] * vol; src.connect(g); g.connect(audioOut()); src.start();
+    g.gain.value = (SVOL[group] ?? 0.5) * vol; src.connect(g); g.connect(audioOut()); src.start();
     return true;
   } catch (e) { return false; }
 }
 function sfx(type) {
   try {
-    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); loadSamples(); }
+    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); loadSamples(); window.RoninMusica?.init(AC, audioOut()); }
     if (AC.state === 'suspended') AC.resume();
     if (save.mute || type === 'none') return;
+    if (type === 'magic' && AC.currentTime - lastShot < 0.08) return; // o disparo já soou neste instante
+    if (SALIAS[type] && play(SALIAS[type])) return;
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
     const P = {
       hit: ['square', 220, 90, 0.08, 0.10], slash: ['sawtooth', 600, 200, 0.06, 0.05],
@@ -733,7 +750,7 @@ class Hero {
   parry() {
     if(this.lv>=5)this.hp=Math.min(this.maxHp,this.hp+6);
     this.inv = 24; this.sp = Math.min(100, this.sp + 15); this.lastParry = game.frame; stat('parry');
-    pop(this.x, this.y - 92, 'APARADO!', '#ffffff', true); if (!play('armor', 1, 1.12)) sfx('big'); play('crit', 0.7, 1.2); flashScreen = 6; flashColor = '#cfe8ff';
+    pop(this.x, this.y - 92, 'APARADO!', '#ffffff', true); if (!play('parry')) sfx('big'); play('light', 0.6, 1.3); flashScreen = 6; flashColor = '#cfe8ff';
     addFx('v_circle', this.x + this.face * 14, this.y - 36, { sc: 0.5, life: 18, grow: 0.8 });
     addFx('v_spark2', this.x + this.face * 18, this.y - 40, { sc: 0.6, life: 16 });
     slowmo = Math.max(slowmo, 30); hitstop = Math.max(hitstop, 6);
@@ -1190,6 +1207,7 @@ class Proj {
   constructor(owner, name, x, y, vx, vy, o) {
     Object.assign(this, { owner, name, x, y, vx, vy, t: 0, sc: 1, life: 60, pierce: 0, hitSet: new Set(), multi: 0 }, o);
     this.enemy = !(owner instanceof Hero);
+    if (!this.silent) shotSfx(this);
   }
   update() {
     this.t++;
@@ -2660,6 +2678,7 @@ const titleScene={
    navButton('mute').setAttribute('aria-label',save.mute?'Ativar som':'Desativar som');
    navButton('difficulty').querySelector('b').textContent=DIFFS[mapScene.diff].nome;
    navButton('sound').querySelector('b').textContent=save.mute?'Desligado':'Ligado';
+   navButton('music').querySelector('b').textContent=save.music===false?'Desligada':'Ligada';
    navButton('fx').querySelector('b').textContent=save.calm?'Reduzidos':'Completos';
    home.querySelector('.keyhint').textContent=touchMode?'Toque em Jogar para começar ou escolha um atalho':'Setas  Navegar      •      Enter  Confirmar      •      Esc  Voltar      •      M  Som';
  },
@@ -2676,16 +2695,17 @@ const titleScene={
    if(!isReady()||scene!==this)return;
    this.sel=id;
    const slot=shortcuts.find(a=>a[0]===id);
-   if(slot){sfx('ui');return slot[3]();}
+   if(slot){sfx('ok');return slot[3]();}
    if(id==='map'||id==='play'){
      mapScene.sel=clamp(save.unlocked-1,0,STAGES.length-1);
-     if(id==='map'){sfx('ui');setScene(mapScene);}else mapScene.play();
+     if(id==='map'){sfx('ok');setScene(mapScene);}else mapScene.play();
      return;
    }
    if(id==='daily')return lodge.open(2);
    if(id==='prefs')return this.modal(true);
    if(id==='back')return this.modal(false);
    if(id==='fx')save.calm=!save.calm;
+   if(id==='music')save.music=save.music===false;
    if(id==='mute'||id==='sound')save.mute=!save.mute;
    if(id==='difficulty')mapScene.cycleDiff();
    persist();this.refresh();sfx('ui');
@@ -2695,7 +2715,7 @@ const titleScene={
    if(!this.t||this.t%90===0)this.refresh();
    if(KP.pause){this.modal(sheet.hidden);return;}
    if(KP.mute){save.mute=!save.mute;persist();this.refresh();}
-   const rows=sheet.hidden?[['mute','prefs'],['play','map'],['team','evolve','talent'],['gear','dojo','town'],['arena','challenge','medals'],['daily']]:[['difficulty'],['sound'],['fx'],['back']];
+   const rows=sheet.hidden?[['mute','prefs'],['play','map'],['team','evolve','talent'],['gear','dojo','town'],['arena','challenge','medals'],['daily']]:[['difficulty'],['sound'],['music'],['fx'],['back']];
    let y=rows.findIndex(a=>a.includes(this.sel));if(y<0)y=0;
    let x=rows[y].indexOf(this.sel);
    if(KP.left||KP.right||KP.up||KP.down){
@@ -2776,7 +2796,7 @@ const dojoScene = {
     const o = DOJO[i], U = UPG(), lv = U[o.k];
     if (lv >= DOJO_MAX) { this.msg = ['Já está no máximo', '#aab']; sfx('ui'); return; }
     const c = dojoCost(lv);
-    if (save.gold < c) { this.msg = ['Ouro insuficiente (' + save.gold + '/' + c + ')', '#ff7070']; sfx('hurt'); return; }
+    if (save.gold < c) { this.msg = ['Ouro insuficiente (' + save.gold + '/' + c + ')', '#ff7070']; sfx('deny'); return; }
     save.gold -= c; U[o.k] = lv + 1; save.up = U; persist();
     this.msg = [o.nome + ' nível ' + (lv + 1) + '!', '#7dff8a']; sfx('coin');
   },
@@ -2900,7 +2920,7 @@ const teamScene = {
   cell(i) { return [62 + (i % 6) * 103, 88 + ((i / 6) | 0) * 85]; },
   toggle(i) {
     const k = HEROES[i].key, j = this.pick.indexOf(k);
-    if (!heroOpen(k)) { sfx('hurt'); return; }
+    if (!heroOpen(k)) { sfx('deny'); return; }
     if (j >= 0) this.pick.splice(j, 1);
     else if (this.pick.length < 3) this.pick.push(k);
     else { this.pick.shift(); this.pick.push(k); }
@@ -2972,7 +2992,7 @@ const mapScene = {
   },
   play() {
     const i = this.sel;
-    if (!this.open(i)) { sfx('hurt'); return; }
+    if (!this.open(i)) { sfx('deny'); return; }
     sfx('ui');
     newGame(i >= STAGES.length ? ENDLESS : STAGES[i], this.diff); setScene(stageScene);
   },
@@ -3572,9 +3592,24 @@ function loseFocus(){
 addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus();});
 addEventListener('pagehide',persist);
+// trilha: escolhe a faixa pela cena; na luta, a camada de tambores acompanha a presença de inimigos
+function musicTick() {
+  const M = window.RoninMusica; if (!M || !AC) return;
+  let name = 'titulo', inten = 1;
+  if (scene === village || (scene === lodge && lodge.origin === village)) name = 'vila';
+  else if (scene === stageScene && game) {
+    const b = game.bossRef;
+    name = b && !b.dead ? 'chefe' : game.stage.endless || game.stage.id > 3 ? 'batalha2' : 'batalha1';
+    inten = game.enemies.some((e) => !e.dead) ? 1 : 0.25;
+  } else if (scene === resultScene) name = 'vitoria';
+  else if (scene === overScene) name = 'derrota';
+  M.play(name); M.intensity(inten);
+  M.set(!save.mute && save.music !== false, scene === stageScene && stageScene.paused ? 0.45 : 1);
+}
 function step() {
   if (!isReady()) return;
   scene.update();
+  musicTick();
   for (const k in KP) delete KP[k];
 }
 function render() {
@@ -3638,6 +3673,6 @@ window.V2 = {
   scenes: { village,lodge,evolutionScene,titleScene, mapScene, stageScene, resultScene, overScene, teamScene, dojoScene, chalScene }, checkUnlocks, CHALLENGES, setScene, Enemy, Item, Proj, save, get slowmo() { return slowmo; },
   // coordenadas do jogo (640×360) → canvas, já considerando os blocos ampliados dos menus em pé
   toCanvas(x, y) { const m = (portMap || []).find((m) => x >= m.sx && x < m.sx + m.sw && y >= m.sy && y < m.sy + m.sh); return m ? [m.dx + (x - m.sx) * m.s, m.dy + (y - m.sy) * m.s] : [x + OX, y + viewY()]; },
-  ready: () => isReady(), audio: () => ({ ctx: !!AC, loaded: Object.keys(BUF).length, plays: Object.assign({}, playCount) }), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
+  ready: () => isReady(), audio: () => ({ ctx: !!AC, loaded: Object.keys(BUF).length, total: Object.values(SFXF).flat().length, plays: Object.assign({}, playCount) }), music: () => window.RoninMusica && window.RoninMusica.state(), layout: () => ({ CW, CH, OX, OY, PIX, PORT, TB, STICK }),
 };
 })();

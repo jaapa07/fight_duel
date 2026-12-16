@@ -78,7 +78,7 @@ Após atualizar o HTML offline, rode `python tools/exportar.py` para gerar os PN
 
 ## Controles e recursos da v3
 
-Abra **Ronin-do-Veu.html** com dois cliques para jogar offline. As imagens e os 17 sons estão incorporados. O navegador pode separar o progresso por endereço ou arquivo. Para continuar um jogo salvo no site, use o mesmo navegador e endereço de antes.
+Abra **Ronin-do-Veu.html** com dois cliques para jogar offline. As imagens, os 47 efeitos e a trilha sonora estão incorporados. O navegador pode separar o progresso por endereço ou arquivo. Para continuar um jogo salvo no site, use o mesmo navegador e endereço de antes.
 
 O menu exibe a equipe ativa. As marcas abaixo do ouro indicam o avanço pelas áreas da fase. A barra de SP tem divisões de 25 pontos. A pausa (P ou Esc) permite reduzir os flashes, desligar o tremor de câmera e controlar o som. Use as setas e Enter ou toque na opção. A partida pausa ao perder o foco.
 
@@ -181,14 +181,39 @@ quadros de corrida — a corrida reaproveita o idle mais rápido. Os inimigos t�
 animação deles é procedural (balanço, inclinação, esmagar/esticar, flash). Para os outros 18 heróis
 da v1 virarem 2D, é preciso arte nova no mesmo estilo.
 
-## Áudio
-Os sons de combate vêm do **Combat SFX Pack** (17 efeitos originais sintetizados, sem samples de terceiros —
-ver `assets/sfx/LEIA-ME.txt`), convertidos para WAV mono 32 kHz (`ffmpeg -i x.wav -ar 32000 -ac 1 assets/sfx/x.wav`).
-Seguindo o guia do pack: o corte de espada toca no movimento e o impacto só quando acerta; as variantes se
-alternam com tom aleatório de 0,94–1,06; pesado no golpe final, crítico no crítico, metal em defesa/armadura,
-carga e impacto mágico no especial e no golpe máximo, derrota só ao derrotar, esquiva no dash. Um compressor
-no fim do mix segura os picos e o mesmo som não se empilha no mesmo instante. Se um arquivo ainda não carregou,
-o jogo usa o som sintetizado antigo. Interface, moedas, pulo e o golpe máximo continuam sintetizados.
+## Áudio (100% autoral)
+Todo o som do jogo é criado pelo próprio projeto, sem samples nem músicas de terceiros.
+
+**Trilha sonora** (`src/musica.js`). Sete composições originais em escalas japonesas, tocadas por síntese no
+navegador. Os instrumentos são koto e shamisen (corda Karplus-Strong), shakuhachi (seno com sopro), baixo,
+taiko odaiko e shime, chappa, kane (sino), hyoshigi e pad de cordas, com reverb gerado no próprio código.
+Nada é baixado.
+
+| Faixa | Onde toca | Escala |
+|---|---|---|
+| Lua sobre o Véu | menus e mapa | hirajoshi em Ré, 72 bpm |
+| Lanternas | vilas | yo em Sol, 100 bpm |
+| Lâmina Rubra | capítulo 1 | in-sen em Mi, 138 bpm |
+| Universo do Véu | capítulo 2 e Arena | in em Ré, 124 bpm |
+| Sombra do Shogun | chefes | iwato em Dó♯, 152 bpm |
+| Vitória / Derrota | fim da fase | vinhetas curtas |
+
+Na luta, a camada de combate (tambores, chappa e flauta solo) sobe quando há inimigos e baixa quando a área
+fica vazia. A música troca sozinha quando um chefe entra e fica mais baixa na pausa. Em **Configurações →
+Música** dá para desligar só a trilha. Os efeitos continuam ligados.
+
+**Efeitos** (`tools/compor_sfx.py` → `assets/sfx/`, 47 WAV mono 32 kHz). Todos são gerados por síntese:
+ruído filtrado, osciladores com envelope de tom, parciais inarmônicos para metal e sino, e corda dedilhada.
+Para regerar, rode `python3 tools/compor_sfx.py` (precisa de numpy).
+- Espada, acertos leves e pesados, crítico, armadura, aparar e derrota de inimigo.
+- **Disparos com timbre por elemento**: fogo, gelo, raio, vento, sombra, luz e terra. Bombas e projéteis
+  sem elemento usam um som de orbe. Projéteis inimigos soam mais baixos.
+- Explosões, pulo, dano no herói, golpe máximo, moedas, brilho mágico e botões de menu (mover, confirmar
+  e negar).
+
+Os grupos alternam variações com tom aleatório de 0,94 a 1,06. O mesmo som não se empilha no mesmo instante,
+e os disparos têm intervalo mínimo de 70 ms. Um compressor no fim do mix segura os picos. Os golpes têm corpo
+nos médios para soarem bem em alto-falante de celular.
 
 ## Testes
 ```
@@ -198,7 +223,8 @@ node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
 node tests/mobile.js   # toque em navegador com emulação de celular deitado e em pé (título → mapa → jogar → joystick e Z)
 node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo causam dano
 node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
-node tests/audio.js     # os 17 efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota
+node tests/audio.js     # os 47 efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota
+node tests/musica.js    # faixa certa por cena, intensidade da luta, chefe, botão Música, disparos por elemento e picos das faixas
 node tests/movimentos.js # aparar, defesa, devolver projétil, carga, corrida, mergulho, esquiva, assistência, Dojo
 ```
 
