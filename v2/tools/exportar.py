@@ -30,4 +30,10 @@ with sync_playwright() as pw:
         }""",[key,lv])
         if data[1]:print(key,lv,data[1],flush=True)
         (folder/(key+'.png')).write_bytes(base64.b64decode(data[0].split(',')[1]))
+    # folhas dos golpes: uma por elemento, 7 formas (linhas) × 8 quadros
+    (out/'golpes').mkdir(exist_ok=True)
+    for el in p.evaluate('Object.keys(RoninGolpes.EL)'):
+        url=p.evaluate("""el=>{const G=RoninGolpes,c=document.createElement('canvas');c.width=8*128;c.height=G.SHAPES.length*112;const g=c.getContext('2d');
+          G.SHAPES.forEach((s,r)=>{for(let f=0;f<8;f++){const k=G.make(el,s,f,44,40,2);g.drawImage(k,f*128+64-k.ox,r*112+56-k.oy);}});return c.toDataURL()}""",el)
+        (out/'golpes'/(el+'.png')).write_bytes(base64.b64decode(url.split(',')[1]))
     b.close()

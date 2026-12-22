@@ -29,6 +29,7 @@ const OUT = __dirname + '/out/';
           if (f % 600 === 300) KP.tag = true;
           if (f % 90 === 45) { K.up = true; KP.atk = true; }
         } else K.right = true;
+        if (g.pick) KP.ok = true; // escolhe a bênção destacada
         for (const t of g.team) if (t.hp < 30) t.hp = 60; // bot imortal-ish para percorrer a fase
         V2.step(6);
         return { sc: V2.scene === V2.scenes.stageScene ? 'stage' : 'other', zone: g.zone, done: g.done, x: h.x | 0, en: en.length };

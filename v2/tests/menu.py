@@ -44,7 +44,7 @@ with sync_playwright() as pw:
       tap(btn['x'],btn['y'],True)
      else:p.keyboard.press('Escape');ev('V2.step()')
      assert ev('S.stageScene.paused')
-     tap(320,199)
+     tap(320,214)
     elif key=='team':tap(568,330)
     else:tap(40,20,key=='map')
     assert ev('V2.scene===S.titleScene'),(key,'voltar',errors)
