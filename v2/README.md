@@ -1,7 +1,38 @@
-# Ronin do Véu — Crônicas 2D (v7)
+# Ronin do Véu — Crônicas 2D (v8)
 
 Versão **totalmente 2D** (canvas 2D, pixel-art) feita com o *Game Pixel-Art Concept Pack*.
 Roda no PC e no celular. A versão 3D (v1, three.js) fica na raiz deste repositório (`jaapa07/fight_duel`).
+
+## Edição v8 · Golpes, bênçãos e elites
+
+**Golpes por seta.** As setas mudam o golpe, solto ou no meio do combo. Depois de um golpe por seta, o próximo Z já é o arremate. A lista completa do herói fica em **Pausa → Golpes**. Lá também dá para ligar ou desligar as setas que aparecem em volta do herói durante o combo.
+
+| Comando | Golpe |
+|---|---|
+| Z Z Z Z | Corte, retorno, estocada e o **arremate exclusivo** do herói |
+| ↑ Z | Lançador. Pule logo depois para seguir o inimigo |
+| → (toque) Z | Avanço |
+| ← Z no combo | Recuo cortante, com um instante de invencibilidade |
+| ↓ Z | Rasteira |
+| → → Z | Investida |
+| Z Z Z no ar | Combo aéreo. O terceiro golpe crava o inimigo no chão e atinge quem está perto |
+| ↑ Z / → Z / ↓ Z no ar | Lua crescente / Corte rasante / Mergulho |
+| ↑ X | Pilar do elemento (25 SP) |
+| X no ar | Rajada aérea (25 SP). Hana e Goro mantêm a cura e a fúria |
+
+A esquiva cancela a recuperação assim que o golpe passa.
+
+**Arremates.** Ren: Trilha de Brasas. Yuki: Pico de Gelo. Kuro: Bote da Víbora. Akira: Cruz Carmesim. Hotaru: Estilhaços de Neve. Nami: Maré Negra. Hayate: Roda do Vendaval. Raiden: Corrente de Raios. Hana: Flor da Aurora. Tsubaki: Almas Gêmeas. Shiro: Três Chamas. Sakura: Ciranda de Pétalas. Daichi: Fenda da Montanha. Rin: Cruz de Sangue. Jun: Dragão Ascendente. Touya: Trio Explosivo. Goro: Abalo Oni.
+
+**Sprites de golpe.** `src/golpes.js` desenha em pixel art sete formas (arco, retorno, estocada, subida, giro, queda e impacto), com 8 quadros cada. A cor e a textura mudam com o elemento: chama, caco, raio, faixa, fumaça ou brilho. `tools/exportar.py` grava as folhas em `sprites/golpes/`.
+
+**Bênçãos.** Ao limpar uma área da fase, ou a cada três ondas da Arena, a luta para e você escolhe uma entre três bênçãos. São 12, com até três níveis, e valem só até o fim da partida.
+
+**Elites.** Na última onda de cada área um inimigo comum pode ganhar um poder: Veloz, Colosso, Blindado (golpe carregado e máximo quebram o escudo mais rápido) ou Explosivo (saia de perto quando ele cair). Elites valem 50 XP e largam mais moedas e um item.
+
+**Inimigos.** Eles se revezam: um ataca por vez no Fácil, dois no Normal e três no Difícil. O contorno pisca em vermelho antes do ataque.
+
+**Cenário e tela.** Barris de pólvora explodem ao apanhar e ferem os dois lados. Avisos de missão e de nível ficam no topo, sem cobrir a luta. As barras mostram o dano recente, as bordas ficam vermelhas com vida baixa, e a primeira partida ensina os comandos um por vez.
 
 ## Edição v7 · Menu de acesso rápido
 
@@ -99,8 +130,8 @@ Depois de alterar os fontes, rode `python tools/offline.py` para reconstruir o H
 |---|---|---|
 | Mover | ← → (ou A/D) | joystick esquerdo |
 | Pulo / pulo duplo | Espaço | ▲ |
-| Combo de 3 golpes | Z | Z |
-| Lançador / rasteira / aéreo | ↑+Z / ↓+Z / Z no ar | joystick + Z |
+| Combo de 4 golpes | Z | Z |
+| Golpes por seta | ↑ ↓ → ← + Z, no chão e no ar | joystick + Z |
 | Especial (25 SP) | X | X |
 | Meditar (cura, 40 SP) | ↓+X | joystick ↓ + X |
 | Técnica individual (nível 3) | E | E |
@@ -225,6 +256,8 @@ node tests/herois.js   # os 17 heróis: combo, lançador, especial e máximo cau
 node tests/expansao.js # fase 7, fases 2/5 e arena com equipes da expansão
 node tests/audio.js     # os 47 efeitos carregam e tocam nos golpes, impactos, esquiva, especial e derrota
 node tests/musica.js    # faixa certa por cena, intensidade da luta, chefe, botão Música, disparos por elemento e picos das faixas
+node tests/combate.js  # bênçãos, elites, barris, revezamento dos inimigos, dicas e toque nos cartões
+node tests/golpes.js   # combo de 4, arremates, golpes por seta, combo aéreo, lista de golpes e folhas de sprites
 node tests/movimentos.js # aparar, defesa, devolver projétil, carga, corrida, mergulho, esquiva, assistência, Dojo
 ```
 
