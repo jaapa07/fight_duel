@@ -77,6 +77,9 @@ require('fs').mkdirSync(OUT, { recursive: true });
   });
   ok(pad.mapa === 1 && pad.entrou && pad.modo && pad.nome === 'Y  usa o especial|B pula' && pad.andou && pad.bateu && pad.pulou && pad.defende && pad.pausa && pad.volta && pad.caiu, 'controle de videogame', pad);
 
+  // nenhum barril perto do ponto de partida: o primeiro golpe da partida não pode explodir em quem joga
+  const perto = await p.evaluate(() => { let n = 0; for (let k = 0; k < 140; k++) { V2.start(k % 7); if (V2.props.some((q) => q.keg && q.x < 380)) n++; } return n; }); ok(perto === 0, 'sem barril na largada', perto);
+
   // ---- código do progresso: ida e volta igual, e código estragado ou malicioso é recusado
   const cod = await p.evaluate(() => {
     V2.save.gold = 777; V2.save.unlocked = 5; V2.save.xp = { ren: 500 }; const c = V2.saveCode(), ref = JSON.stringify(V2.readCode(c)), o = { tam: c.length };

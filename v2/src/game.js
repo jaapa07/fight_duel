@@ -2529,7 +2529,7 @@ function newGame(stage, diff) {
   for (let cx = 420; cx < stage.len - 200; cx += rnd(380, 620)) props.push({ name: pick(['crate1', 'crate2']), x: cx, layer: 1, breakable: true });
   for (let fx2 = 120; fx2 < stage.len + 200; fx2 += rnd(260, 420)) props.push({ name: pick(['fence', 'bench', 't_rocks', 't_sign']), x: fx2, layer: 1 });
   if (stage.endless) addKeg(stage.len * 0.7);
-  stage.zones.forEach((z, i) => { addKeg(z.x - W + rnd(130, 260)); if (i % 2) addKeg(z.x - rnd(120, 220)); });
+  stage.zones.forEach((z, i) => { addKeg(Math.max(430, z.x - W + rnd(130, 260))); if (i % 2) addKeg(z.x - rnd(120, 220)); });
   stageBanner(stage);
 }
 function stageBanner(st) { showBanner(st.nome, st.sub, '#ffd24a', 130); }
