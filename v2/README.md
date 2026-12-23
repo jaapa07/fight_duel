@@ -1,7 +1,34 @@
-# Ronin do Véu — Crônicas 2D (v8)
+# Ronin do Véu — Crônicas 2D (v9)
 
 Versão **totalmente 2D** (canvas 2D, pixel-art) feita com o *Game Pixel-Art Concept Pack*.
 Roda no PC e no celular. A versão 3D (v1, three.js) fica na raiz deste repositório (`jaapa07/fight_duel`).
+
+## Edição v9 · Monstros, chefes, objetivos e história
+
+**Monstros inteiros e animados.** O recorte antigo deixava as criaturas meio transparentes, algumas viradas para o lado errado, e o ogro sem o martelo. `tools/restaurar.py` recorta tudo de novo das pranchas originais. `src/monstros.js` anima cada criatura em cinco estados (parado, andando, preparando, atacando e ferido), conforme o corpo: bípede, pesado, quadrúpede, alado, gosma, serpente, chama. O kamikaze voador agora é uma lanterna assombrada com desenho próprio.
+
+**Golpe-assinatura dos chefes.** Cada chefe tem um golpe só dele, com nome, dica e aviso na tela. Sai a cada quatro ataques e sempre que o chefe muda de fase.
+
+| Chefe | Golpe | Como escapar |
+|---|---|---|
+| Kagero | Corte do Sol Poente | Pule quando a linha acender |
+| Umbra | Noite Faminta | Não pare de andar |
+| Gorramu | Martelo-meteoro | Saia da sombra e pule a onda |
+| Colosso | Avalanche | Fique no espaço sem marca |
+| Lich | Coroa de Crânios | Esquive assim que fecharem |
+| Kurogane | Mil Lâminas | Troque de vão a cada salva |
+| Asmor | Rastro Infernal | Corra para um vão do fogo |
+| Dragão Lunar | Eclipse Lunar | Entre na sombra da lua |
+| Wyvern Escarlate | Rasante Escarlate | Saia do trajeto pontilhado |
+| Mizuchi | Maré de Mizuchi | Saia das bolhas e pule a onda |
+
+**Objetivos de área.** Uma área de cada fase muda o ritmo: quebrar três selos, resistir 20 segundos ou proteger uma lanterna. Cumprir dá ouro e vida para a equipe. Se a lanterna apagar, a fase continua, sem o prêmio.
+
+**História.** As sete fases têm conversas curtas na abertura, antes do chefe e no fim (`src/historia.js`). Cada uma aparece uma vez e dá para pular com Esc ou no botão Pular. No mapa, **Rever história** repete.
+
+**Controle, vibração e progresso.** O jogo aceita controle de videogame, e as dicas trocam as teclas pelos botões. O celular e o controle vibram nos golpes fortes. Em **Configurações → Levar progresso** você copia um código e cola em outro aparelho.
+
+**Telas.** A Vila em pé ficou ampliada, com placas para os destinos fora da vista. Os retratos mostram o rosto certo dos 17 heróis, e os avisos não cobrem mais os títulos.
 
 ## Edição v8 · Golpes, bênçãos e elites
 
@@ -146,16 +173,18 @@ Depois de alterar os fontes, rode `python tools/offline.py` para reconstruir o H
 | Trocar herói (tag) | Q | ⇄ |
 | Pausa | Esc / P | II |
 
+**Controle de videogame** (nomes do Xbox): analógico ou direcional para mover, A pula, X ataca, Y especial, B esquiva, RB técnica, LB troca, RT golpe máximo, LT defende, Start pausa. Nos menus, A confirma e B volta.
+
 ## Conteúdo
 - **3 heróis com troca em tempo real**: Ren (fogo, lâmina), Yuki (gelo, magia à distância), Kuro (sombra, lâminas duplas). Cada um tem combo, lançador, golpe aéreo, especial e golpe máximo próprios (Chuva de Cometas, Zero Absoluto, Dragão Sombrio). Quem está no banco regenera vida; quem entra dá um golpe de entrada.
 - **Elementos**: fogo queima, sombra envenena, gelo congela.
-- **7 inimigos + 3 chefes**: ninja, ronin (armadura), oni vermelho (investida), oni roxo (mago), diabrete (kamikaze voador), fantasma, kitsune (teletransporte). Chefes: Kagero (investidas e corte triplo), Umbra (teleporte e pilares sombrios telegrafados), Gorramu (ondas de choque, esmagar, invoca diabretes). Todos ganham fúria abaixo de 50% de vida.
+- **7 inimigos + 3 chefes**: ninja, ronin (armadura), oni vermelho (investida), oni roxo (mago), lanterna assombrada (kamikaze voadora), fantasma, kitsune (teletransporte). Chefes: Kagero (investidas e corte triplo), Umbra (teleporte e pilares sombrios telegrafados), Gorramu (ondas de choque, esmagar, invoca lanternas). Todos ganham fúria abaixo de 50% de vida.
 - **Capítulo 2 — Universo do Véu** (pack Universo): fases 4–6 (Templo Dourado, Cemitério do Shogun, Céu do Dragão Lunar) com fundos de parallax próprios, **27 monstros novos** (slimes que pulam e se dividem, goblins, cogumelos-bomba, esqueletos arqueiros, zumbis, cavaleiros, fogos-fátuos, olhos arcanos, wyverns, trolls que regeneram, golens…), 3 meio-chefes e **5 chefes**: Colosso de Pedra Ancestral, Lich do Véu Eterno, Shogun Kurogane, Asmor (Demônio Alado) e o Dragão Lunar. Golpes novos de chefe: rajada de orbes, chuva de meteoros/pedras telegrafada, sopro de fogo, onda no chão, invocação.
 - **Expansão (pack de assets expandido)**: **14 heróis novos jogáveis** — Akira (fogo), Hotaru (gelo), Nami (sombra), Hayate (vento, arqueiro), Raiden (raio), Hana (luz, cura), Tsubaki (espírito), Shiro (fogo-fátuo), Sakura (pétalas), Daichi (terra), Rin (sangue), Jun (dragão), Touya (alquimia, bombas) e Goro (oni). Cada um tem kit de luta (lâmina, pesado, lutador, mago, arqueiro, bombardeiro), especial e golpe máximo próprios (chuva, onda, fera, nova) e efeito elemental (crítico, roubo de vida, atordoar, queimar, ignorar armadura…).
 - **Movimentos avançados (todos os heróis)**: defesa com escudo elemental; **aparar** no tempo certo atordoa quem está perto, dá SP, deixa o tempo lento e devolve projéteis; **esquiva perfeita** com câmera lenta; após aparar/esquivar, 1,5 s de **contra-ataque** (+50% de dano); **golpe carregado** em dois níveis que quebra armadura; **corrida** com **investida**; **mergulho** que cria onda de choque ao cair; **assistência**: um parceiro do banco entra, lança os inimigos para o alto e volta (recarga de 7 s).
 - **Dojo do Véu**: o ouro das fases fica guardado e compra melhorias permanentes para a equipe — Vigor (+8% vida), Lâmina afiada (+6% dano), Couraça (−5% dano recebido) e Espírito desperto (+10 SP no início), 5 níveis cada.
 - **Mapa do Véu**: trilha com uma bolinha por fase (cor e letra do rank conquistado, número nas liberadas, cadeado nas bloqueadas) e a Arena no fim. O fundo muda conforme a fase escolhida e um painel mostra chefe, tipos de inimigo, melhor rank/pontuação e a recompensa da fase. No celular: toque numa bolinha e toque de novo (ou em JOGAR).
-- **Desafios e heróis secretos**: o jogo começa com Ren, Yuki e Kuro; os outros 14 heróis são liberados por desafios, e mais 8 desafios dão ouro. Veja tudo (com barra de progresso) em **Desafios** no título.
+- **Desafios e heróis secretos**: o jogo começa com Ren, Yuki e Kuro; os outros 14 heróis são liberados por desafios, e mais 9 desafios dão ouro. Veja tudo (com barra de progresso) em **Desafios** no título.
 
 | Desafio | Recompensa |
 |---|---|
@@ -167,7 +196,7 @@ Depois de alterar os fontes, rode `python tools/offline.py` para reconstruir o H
 | Rank S numa fase | Sakura |
 | 15 golpes carregados no nível máximo | Touya |
 | Onda 10 da Arena | Jun |
-| 20 assistências · 30 mergulhos · 5 melhorias no Dojo · 10 chefes · rank S em 4 fases · fase 7 · onda 20 · 1500 inimigos | 150 a 600 de ouro |
+| 20 assistências · 30 mergulhos · 5 melhorias no Dojo · 10 chefes · rank S em 4 fases · fase 7 · onda 20 · 1500 inimigos · 10 objetivos de área | 150 a 600 de ouro |
 
 - **Celular deitado e em pé**: a tela é desenhada na resolução real do aparelho (texto e pixel-art nítidos). Deitado, o jogo ocupa a tela toda e os controles vão para as bordas; em pé, o placar fica em cima, o jogo no meio e controles grandes embaixo, sem tampar a luta.
 - **Escolha de equipe**: no título, “Equipe” abre a grade com os 17 heróis; escolha até 3 (fica salvo).
@@ -249,6 +278,7 @@ nos médios para soarem bem em alto-falante de celular.
 ## Testes
 ```
 cd v2 && python3 -m http.server 8765 &
+node tests/edicao9.js  # quadros dos monstros, golpe-assinatura dos 10 chefes em 3 fases, objetivos, história, controle e código do progresso
 node tests/smoke.js    # bot joga as fases 1–3 e a arena, procura erros de página
 node tests/universo.js # bot joga as fases 4–6 (pack Universo) e a arena
 node tests/mobile.js   # toque em navegador com emulação de celular deitado e em pé (título → mapa → jogar → joystick e Z)

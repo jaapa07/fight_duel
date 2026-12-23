@@ -50,6 +50,11 @@
   #home .sheet button{height:11cqh;justify-content:space-between;padding:0 4cqh}
   .sheet b{color:#ffd790}
   #home .sheet .back{justify-content:center;background:#9c2440}
+  .sheet section{grid-template-columns:1fr 1fr;width:min(90cqw,130cqh)}.sheet section[hidden]{display:none}
+  .sheet h2,.sheet p,.sheet textarea,#home .sheet .back{grid-column:1/-1}
+  .sheet p{margin:0;font-size:3.4cqh;line-height:1.35;color:#d9d2ea;text-align:center}.sheet .msg{min-height:4.6cqh;color:#ffd790;font-weight:700}
+  .sheet textarea{height:21cqh;resize:none;background:#0a0818;color:#cfe6ff;border:1px solid #6a5a8a;border-radius:1.6cqh;padding:2cqh;font:max(16px,3cqh)/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:text;-webkit-user-select:text}
+  #home .sheet .code button{justify-content:center}
   @container (aspect-ratio < 1){
     .brand{left:5%;top:3%;gap:2cqw}.brand .mark{width:10cqw;height:10cqw}
     #home .mark svg{width:7cqw;height:7cqw}
@@ -71,6 +76,7 @@
     .dotbadge{min-width:5cqw;font-size:3cqw;line-height:5cqw}
     .keyhint{font-size:2.7cqw;bottom:1.6%}
     .sheet section{padding:5cqw;gap:3cqw}.sheet h2{font-size:7cqw}#home .sheet button{height:13cqw;font-size:4cqw;padding:0 5cqw}
+    .sheet section{grid-template-columns:1fr;width:90cqw}.sheet p{font-size:3.7cqw}.sheet .msg{min-height:10cqw}.sheet textarea{height:34cqw}
   }
   @container (aspect-ratio < 1) and (aspect-ratio > .68){
     .board{top:34%;bottom:13%}#home .quests{bottom:2%;height:9%}.keyhint{display:none}
@@ -97,8 +103,15 @@
  <div class="keyhint"></div>
  <div class="sheet" hidden><section role="dialog" aria-label="Configurações" aria-modal="true">
  <h2>Configurações</h2>
- <button data-id="difficulty">Dificuldade<b></b></button><button data-id="sound">Som<b></b></button><button data-id="music">Música<b></b></button><button data-id="fx">Efeitos visuais<b></b></button>
+ <button data-id="difficulty">Dificuldade<b></b></button><button data-id="sound">Som<b></b></button><button data-id="music">Música<b></b></button><button data-id="fx">Efeitos visuais<b></b></button><button data-id="vib">Vibração<b></b></button><button data-id="code">Levar progresso<b>›</b></button>
  <button data-id="back" class="back">Voltar ao menu</button>
+ </section><section class="code" role="dialog" aria-label="Levar progresso" aria-modal="true" hidden>
+ <h2>Levar progresso</h2>
+ <p>Copie o código abaixo e cole nesta mesma tela em outro aparelho.</p>
+ <textarea id="codebox" aria-label="Código do progresso" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+ <p class="msg" role="status"></p>
+ <button data-id="codecopy">Copiar meu código</button><button data-id="codeuse">Usar código colado</button>
+ <button data-id="codeback" class="back">Voltar</button>
  </section></div>
 </nav>
 </div>
@@ -108,6 +121,8 @@
 <script src="src/poses.js"></script>
 <script src="src/musica.js"></script>
 <script src="src/golpes.js"></script>
+<script src="src/monstros.js"></script>
+<script src="src/historia.js"></script>
 <script src="src/game.js"></script>
 </body>
 </html>

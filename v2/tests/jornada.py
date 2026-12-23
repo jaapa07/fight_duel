@@ -23,7 +23,9 @@ with sync_playwright() as pw:
   assert ev('V2.scene===S.lodge&&S.lodge.tab===0')
   tap(519,306)
   assert ev('j.builds.ren.tree.includes(0)')
-  tap(45,20);tap(530,221,75)
+  tap(45,20)
+  if layout['PORT']: tap(400,287,75)  # em pé, a placa na borda leva ao destino que ficou fora da vista
+  else: tap(530,221,75)
   assert ev('V2.scene===S.lodge&&S.lodge.tab===1')
   tap(532,310)
   assert ev('j.builds.ren.wear[0]===0')

@@ -22,6 +22,11 @@ const OUT = __dirname + '/out/';
       return [px + pw - 68 * k, py + ph - 23 * k]; });
     await tap(btn[0], btn[1]); await p.waitForTimeout(500);                // JOGAR
     const stage = await p.evaluate(() => V2.scene === V2.scenes.stageScene);
+    // a história abre a fase: um toque completa a fala e o botão Pular fecha a conversa
+    const falou = await p.evaluate(() => !!V2.game.talk);
+    const pular = await p.evaluate(() => (V2.layout().PORT ? V2.toCanvas(150 + 340 - 73, 206 + 126 - 16) : V2.toCanvas(24 + 592 - 73, 252 + 88 - 16)));
+    await p.screenshot({ path: OUT + 'historia_' + nome + '.png' }); await tap(pular[0], pular[1]); await p.waitForTimeout(200);
+    const pulou = falou && await p.evaluate(() => !V2.game.talk);
     const L2 = await p.evaluate(() => V2.layout());
     const S = L2.STICK, Z = L2.TB.find((t) => t.a === 'atk');
     await p.evaluate(([S, CW, CH]) => {
@@ -35,9 +40,9 @@ const OUT = __dirname + '/out/';
     await p.waitForTimeout(450);
     await p.screenshot({ path: OUT + 'mobile_' + nome + '.png' });
     const r = await p.evaluate(() => ({ andou: Math.round(V2.game.hero.x - window.__x0), estado: [...window.__seen].find((s) => s === 'atk' || s === 'charge') || [...window.__seen].join('/') }));
-    const ok = map && stage && r.andou > 60 && ['atk', 'charge'].includes(r.estado) && !errs.length;
+    const ok = map && stage && pulou && r.andou > 60 && ['atk', 'charge'].includes(r.estado) && !errs.length;
     if (!ok) fail++;
-    console.log(nome, JSON.stringify({ CW: L.CW, CH: L.CH, PIX: L.PIX, mapa: map, fase: stage, ...r }), ok ? 'ok' : 'FALHOU', errs.join('\n'));
+    console.log(nome, JSON.stringify({ CW: L.CW, CH: L.CH, PIX: L.PIX, mapa: map, fase: stage, historia: pulou, ...r }), ok ? 'ok' : 'FALHOU', errs.join('\n'));
     await ctx.close();
   }
   console.log(fail ? 'FALHOU' : 'sem erros');

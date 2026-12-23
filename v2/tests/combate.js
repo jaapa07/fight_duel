@@ -13,7 +13,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
       window.arena = (team = ['ren'], type = 'ogre') => {
         V2.save.team = team; V2.start(99); const g = V2.game, h = g.hero; g.waveDelay = 1e9; g.enemies.length = 0; V2.props.length = 0;
         for (const k in V2.K) V2.K[k] = false; h.x = 300; h.face = 1;
-        const e = new V2.Enemy(type, 345); e.spawnT = 0; e.maxHp = e.hp = 1e5; e.cd = 1e6; g.enemies.push(e); V2.step(1); return { g, h, e };
+        const e = new V2.Enemy(type, 345); e.spawnT = 0; e.maxHp = e.hp = 1e5; e.cd = 1e6; g.enemies.push(e); V2.tick(1); return { g, h, e };
       };
       window.media = (fn, n = 60) => { let s = 0; for (let i = 0; i < n; i++) s += fn(); return s / n; };
     });
@@ -23,8 +23,8 @@ require('fs').mkdirSync(OUT, { recursive: true });
 
   let r = await p.evaluate(() => {
     V2.start(0); const g = V2.game; g.enemies.length = 0; g.locked = true; g.wave = 1; g.waveDelay = 0; V2.step(60);
-    const pick = g.pick && g.pick.opts.slice(), frame = g.frame; V2.KP.atk = true; V2.step(1); const cedo = !!g.pick; V2.step(40); const parado = g.frame === frame;
-    V2.KP.right = true; V2.step(1); const sel = g.pick.sel; V2.KP.atk = true; V2.step(1);
+    const pick = g.pick && g.pick.opts.slice(), frame = g.frame; V2.KP.atk = true; V2.tick(1); const cedo = !!g.pick; V2.step(40); const parado = g.frame === frame;
+    V2.KP.right = true; V2.tick(1); const sel = g.pick.sel; V2.KP.atk = true; V2.tick(1);
     return { pick, zona: g.zone, cedo, parado, sel, boons: g.boons, fechou: !g.pick };
   });
   ok(r.pick && new Set(r.pick).size === 3 && r.zona === 1, 'área limpa oferece 3 bênçãos diferentes', r);
@@ -38,12 +38,12 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const hit = () => { e.hp = 1e5; e.state = 'walk'; const s0 = h.sp; h.state = 'idle'; h.move = null; e.x = h.x + 45; e.y = 318; e.air = false; V2.KP.atk = true; V2.step(14); return h.sp - s0; };
     ({ g, h, e } = arena()); h.sp = 0; hit(); const a = h.sp; ({ g, h, e } = arena()); g.boons.fonte = 1; h.sp = 0; hit(); o.fonte = h.sp - a;
     ({ g, h, e } = arena()); g.boons.sede = 1; h.hp = 20; for (let i = 0; i < 6; i++) hit(); o.sede = h.hp - 20;
-    ({ g, h, e } = arena()); g.boons.eco = 1; h.combo = 3; h.comboT = 40; V2.KP.atk = true; let n = 0; for (let i = 0; i < 20; i++) { V2.step(1); n = Math.max(n, V2.projs.length); } o.eco = n;
+    ({ g, h, e } = arena()); g.boons.eco = 1; h.combo = 3; h.comboT = 40; V2.KP.atk = true; let n = 0; for (let i = 0; i < 20; i++) { V2.tick(1); n = Math.max(n, V2.projs.length); } o.eco = n;
     ({ g, h, e } = arena()); g.boons.trovao = 1; const k = new V2.Enemy('ninja', e.x - 10); k.spawnT = 0; g.enemies.push(k); k.die(); V2.step(12); o.trovao = 1e5 - e.hp;
     ({ g, h, e } = arena()); g.boons.passo = 1; V2.KP.dash = true; V2.step(20); o.passo = 1e5 - e.hp;
     ({ g, h, e } = arena()); g.boons.espelho = 1; V2.K.down = true; V2.step(13); h.hurt(20, -1); V2.K.down = false; o.espelho = 1e5 - e.hp;
     ({ g, h, e } = arena()); e.x = 800; h.ward = false; g.boons.jade = 3; V2.step(60 * 7); o.jade = h.ward;
-    ({ g, h, e } = arena(['ren', 'yuki'])); g.boons.jura = 1; V2.KP.tag = true; V2.step(1); o.jura = g.tagCd;
+    ({ g, h, e } = arena(['ren', 'yuki'])); g.boons.jura = 1; V2.KP.tag = true; V2.tick(1); o.jura = g.tagCd;
     ({ g, h, e } = arena()); g.boons.olho = 3; let c = 0; for (let i = 0; i < 200; i++) { const q = e.hp; V2.KP.atk = true; h.state = 'idle'; h.move = null; e.x = h.x + 45; e.y = 318; e.air = false; V2.step(9); if (q - e.hp > 17 * 1.02 * 1.08) c++; } o.olho = c / 200;
     return o;
   });
@@ -64,7 +64,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     // revezamento: no máximo 2 atacando no Normal
     ({ g, h, e } = arena(['ren'], 'ninja')); g.enemies.length = 0; let mx = 0, ata = 0;
     for (let i = 0; i < 6; i++) { const q = new V2.Enemy('ninja', 200 + i * 40); q.cd = 0; g.enemies.push(q); }
-    for (let i = 0; i < 900; i++) { h.hp = 99; V2.step(1); const n = g.enemies.filter((q) => q.state === 'wind' || q.state === 'attack').length; mx = Math.max(mx, n); if (n) ata++; }
+    for (let i = 0; i < 900; i++) { h.hp = 99; V2.tick(1); const n = g.enemies.filter((q) => q.state === 'wind' || q.state === 'attack').length; mx = Math.max(mx, n); if (n) ata++; }
     o.max = mx; o.ata = ata; return o;
   });
   ok(r.escudo[0] && r.escudo[1] && r.quebrou, 'blindado: escudo segura o dano e quebra', r);
@@ -84,7 +84,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const pt = await q.evaluate(() => { V2.start(3); V2.step(40); V2.openPick(); V2.step(40); const [x, y] = V2.toCanvas(320, 180), L = V2.layout(), c = document.getElementById('cv').getBoundingClientRect(); return [c.left + x * c.width / L.CW, c.top + y * c.height / L.CH, V2.game.pick.opts[1]]; });
     await q.screenshot({ path: OUT + 'bencao_' + n + '.png' });
     await q.touchscreen.tap(pt[0], pt[1]);
-    const g = await q.evaluate(() => { V2.step(1); return { b: V2.game.boons, k: Object.keys(V2.K).filter((k) => V2.K[k] === true) }; });
+    const g = await q.evaluate(() => { V2.tick(1); return { b: V2.game.boons, k: Object.keys(V2.K).filter((k) => V2.K[k] === true) }; });
     ok(g.b[pt[2]] === 1 && !g.k.length, 'toque escolhe o cartão certo (' + n + ')', [g, pt]);
   }
   console.log(errs.length ? errs.join('\n') : 'sem erros — tudo OK');

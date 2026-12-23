@@ -41,37 +41,37 @@ require('fs').mkdirSync(OUT, { recursive: true });
     const h = V2.game.hero, e = window.__e; V2.K.down = true; V2.step(2);
     const pr = new V2.Proj(e, null, h.x + 30, h.y - 30, -3.6, 0, { dmg: 10, r: 7, color: '#c070ff', life: 120 });
     V2.projs.push(pr); const hp0 = e.hp;
-    for (let i = 0; i < 80 && e.hp === hp0; i++) V2.step(1);
+    for (let i = 0; i < 80 && e.hp === hp0; i++) V2.tick(1);
     V2.K.down = false; return { virouDoHeroi: !pr.enemy, inimigoLevouDano: e.hp < hp0 };
   });
   // 3) golpe carregado
   await setup(['akira']);
   R.carregado = await ev(() => {
     const h = V2.game.hero, e = window.__e; V2.K.atk = true; V2.KP.atk = true;
-    let maxT = 0; for (let i = 0; i < 110; i++) { V2.step(1); if (h.state === 'charge') maxT = h.chargeT; }
-    const hp0 = e.hp; V2.K.atk = false; V2.step(1); const lv = h.move && h.move.charged; V2.step(40);
+    let maxT = 0; for (let i = 0; i < 110; i++) { V2.tick(1); if (h.state === 'charge') maxT = h.chargeT; }
+    const hp0 = e.hp; V2.K.atk = false; V2.tick(1); const lv = h.move && h.move.charged; V2.step(40);
     return { carregou: maxT, nivel: lv, dano: hp0 - e.hp };
   });
   await setup(['ren']);
   await ev(() => { V2.K.atk = true; V2.KP.atk = true; V2.step(90); });
   await p.screenshot({ path: OUT + 'mov_carga.png' });
-  await ev(() => { V2.K.atk = false; V2.step(1); });
+  await ev(() => { V2.K.atk = false; V2.tick(1); });
   // 4) corrida + investida
   await setup(['raiden']);
   R.corrida = await ev(() => {
     const h = V2.game.hero, e = window.__e; h.x = 150;
-    V2.KP.right = V2.K.right = true; V2.step(1); V2.K.right = false; V2.step(3);
-    V2.KP.right = V2.K.right = true; V2.step(1); const sprint = h.sprint; const x0 = h.x; V2.step(10); const vel = (h.x - x0) / 10;
-    for (let i = 0; i < 60 && Math.abs(e.x - h.x) > 70; i++) V2.step(1);
-    const hp0 = e.hp; V2.KP.atk = true; V2.step(1); const rush = !!(h.move && h.move.rush); V2.step(30); V2.K.right = false;
+    V2.KP.right = V2.K.right = true; V2.tick(1); V2.K.right = false; V2.step(3);
+    V2.KP.right = V2.K.right = true; V2.tick(1); const sprint = h.sprint; const x0 = h.x; V2.step(10); const vel = (h.x - x0) / 10;
+    for (let i = 0; i < 60 && Math.abs(e.x - h.x) > 70; i++) V2.tick(1);
+    const hp0 = e.hp; V2.KP.atk = true; V2.tick(1); const rush = !!(h.move && h.move.rush); V2.step(30); V2.K.right = false;
     return { correndo: sprint, velocidade: +vel.toFixed(2), investida: rush, dano: hp0 - e.hp };
   });
   // 5) mergulho
   await setup(['daichi']);
   R.mergulho = await ev(() => {
     const h = V2.game.hero, e = window.__e; h.x = 320; V2.KP.jump = true; V2.step(14);
-    const hp0 = e.hp; V2.K.down = true; V2.KP.atk = true; V2.step(1); const dive = !!(h.move && h.move.dive);
-    for (let i = 0; i < 60 && h.air; i++) V2.step(1); V2.K.down = false; V2.step(5);
+    const hp0 = e.hp; V2.K.down = true; V2.KP.atk = true; V2.tick(1); const dive = !!(h.move && h.move.dive);
+    for (let i = 0; i < 60 && h.air; i++) V2.tick(1); V2.K.down = false; V2.step(5);
     return { mergulhou: dive, aterrissou: !h.air, dano: hp0 - e.hp };
   });
   // 6) esquiva perfeita
@@ -89,11 +89,11 @@ require('fs').mkdirSync(OUT, { recursive: true });
   });
   // 8) dojo
   R.dojo = await ev(() => {
-    V2.save.gold = 1000; V2.setScene(V2.scenes.dojoScene); V2.scenes.dojoScene.sel = 0; V2.KP.ok = true; V2.step(1);
-    V2.scenes.dojoScene.sel = 1; V2.KP.ok = true; V2.step(1); V2.KP.ok = true; V2.step(1);
+    V2.save.gold = 1000; V2.setScene(V2.scenes.dojoScene); V2.scenes.dojoScene.sel = 0; V2.KP.ok = true; V2.tick(1);
+    V2.scenes.dojoScene.sel = 1; V2.KP.ok = true; V2.tick(1); V2.KP.ok = true; V2.tick(1);
     const up = Object.assign({}, V2.save.up), gold = V2.save.gold;
     V2.save.team = ['ren']; V2.start(99); const hp = V2.game.hero.maxHp;
-    V2.setScene(V2.scenes.dojoScene); V2.step(1);
+    V2.setScene(V2.scenes.dojoScene); V2.tick(1);
     return { up, ouro: gold, vidaRen: hp };
   });
   await p.screenshot({ path: OUT + 'mov_dojo.png' });

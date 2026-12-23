@@ -30,7 +30,7 @@ const OUT = __dirname + '/out/';
         } else K.right = true;
         if (g.pick) KP.ok = true; // escolhe a bênção destacada
         for (const t of g.team) if (t.hp < 30) t.hp = 60; // bot imortal-ish para percorrer a fase
-        V2.step(6);
+        V2.tick(6);
         return { sc: V2.scene === V2.scenes.stageScene ? 'stage' : 'other', zone: g.zone, done: g.done, x: h.x | 0, en: en.length };
       }, f);
       if (shotsAt.includes(f)) { await p.evaluate(() => { window.__manual = false; }); await p.waitForTimeout(60); await p.evaluate(() => { window.__manual = true; }); await p.screenshot({ path: OUT + `s${stage}_${f}.png` }); }
